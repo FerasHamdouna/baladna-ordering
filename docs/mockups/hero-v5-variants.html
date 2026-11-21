@@ -1,0 +1,371 @@
+<!doctype html>
+<html lang="ar" dir="rtl" data-v="1">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>بلدنا — نسخة 5: خمس أفكار مع الشريط</title>
+<script>
+  (function () {
+    var q = new URLSearchParams(location.search);
+    document.documentElement.dataset.v = q.get('v') || '1';
+    if (q.get('shot')) document.documentElement.dataset.shot = '1';
+  })();
+</script>
+<style>
+  @font-face { font-family: 'Lalezar'; src: url(fonts/lalezar-ar.woff2) format('woff2'); font-display: block; }
+  @font-face { font-family: 'Tajawal'; font-weight: 500; src: url(fonts/tajawal-500-ar.woff2) format('woff2'); }
+  @font-face { font-family: 'Tajawal'; font-weight: 700; src: url(fonts/tajawal-700-ar.woff2) format('woff2'); }
+  @font-face { font-family: 'Tajawal'; font-weight: 800; src: url(fonts/tajawal-800-ar.woff2) format('woff2'); }
+
+  :root {
+    --orange: #EA5B2F; --orange-600: #C94A1F; --orange-400: #F07A52; --peach: #FBE3D3; --cream-ink: #FFF6EF;
+    --brown: #4E3127; --brown-700: #3A241C; --cream: #F7F2EE; --text-2: #5C5C5C; --border: #E8E4E1;
+    --font-display: 'Lalezar', sans-serif; --font-body: 'Tajawal', 'Segoe UI', sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; }
+  html, body { overflow-x: clip; }
+  body { background: var(--cream); color: var(--brown); font-family: var(--font-body); min-height: 100svh; }
+
+  /* ---------- nav ---------- */
+  nav { position: relative; z-index: 5; display: flex; align-items: center; justify-content: space-between; padding: 18px clamp(16px, 4vw, 56px); }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 18px; }
+  .brand .mark { width: 40px; height: 40px; border-radius: 50%; background: var(--orange); display: grid; place-items: center; }
+  .links { display: flex; gap: 28px; font-weight: 700; font-size: 15px; }
+  .links a { color: var(--brown); text-decoration: none; } .links a.on { color: var(--orange); }
+  .icon-btn { width: 44px; height: 44px; border-radius: 12px; border: 1.5px solid var(--border); background: #fff; display: grid; place-items: center; position: relative; }
+  .icon-btn .badge { position: absolute; top: -6px; left: -6px; background: var(--orange); color: #fff; font-size: 11px; font-weight: 800; border-radius: 99px; min-width: 20px; height: 20px; display: grid; place-items: center; }
+
+  /* ---------- hero (split) ---------- */
+  .hero { position: relative; z-index: 2; display: grid; grid-template-columns: 1fr 1.15fr; align-items: center; column-gap: clamp(24px, 4vw, 56px);
+          max-width: 1320px; margin-inline: auto; padding: clamp(20px, 5vh, 60px) clamp(16px, 4vw, 56px) clamp(36px, 6vh, 64px); }
+  .text-col { display: grid; gap: 20px; justify-items: start; }
+  .label { background: var(--orange); color: #fff; font-weight: 800; font-size: clamp(13px, 1.4vw, 16px); padding: 8px 22px 16px;
+           clip-path: polygon(0 0,100% 0,100% 72%,50% 100%,0 72%); border-radius: 6px; }
+  .tagline { font-family: var(--font-display); font-size: clamp(40px, 5.4vw, 84px); line-height: 1.05; color: var(--brown); }
+  .sub { color: var(--text-2); font-size: clamp(15px, 1.5vw, 19px); max-width: 34ch; line-height: 1.7; font-weight: 500; }
+  .ctas { display: flex; gap: 12px; flex-wrap: wrap; }
+  .btn { font-family: var(--font-body); font-weight: 800; font-size: 17px; border-radius: 14px; padding: 15px 26px; border: 0; display: inline-flex; gap: 10px; align-items: center; cursor: pointer; }
+  .btn.primary { background: var(--orange); color: #fff; box-shadow: 0 8px 24px rgba(234,91,47,.32); }
+  .btn.ghost { background: #fff; color: var(--brown); border: 1.5px solid var(--border); }
+  .chips { display: flex; gap: 8px; flex-wrap: wrap; }
+  .chip { background: #fff; border: 1px solid var(--border); border-radius: 99px; padding: 7px 14px; font-size: 14px; font-weight: 700; display: inline-flex; gap: 7px; align-items: center; }
+  .chip i { width: 8px; height: 8px; border-radius: 50%; background: var(--orange); }
+
+  /* ---------- the card with the lockup ---------- */
+  .card { position: relative; justify-self: center; width: 100%; max-width: 640px; padding: 8% 7% 9%; display: grid; place-items: center; }
+  .card::before { content: ''; position: absolute; inset: 0; background: var(--orange); border-radius: 44px; box-shadow: 10px 10px 0 var(--brown-700); z-index: 0; }
+  .lockup { --fs: clamp(64px, 9.4vw, 148px); position: relative; z-index: 1; display: flex; align-items: flex-end; font-size: var(--fs); line-height: 1; }
+  .word { font-family: var(--font-display); color: var(--cream-ink); white-space: nowrap; line-height: .9; }
+  .spit { width: .62em; height: 1.7em; margin-inline-start: -.24em; margin-bottom: .085em; flex: none; position: relative; z-index: 1; }
+  .grill { width: .66em; height: 1.62em; margin-inline-start: .06em; margin-bottom: .02em; flex: none; }
+  .spit svg, .grill svg { width: 100%; height: 100%; display: block; overflow: visible; }
+
+  .rod { fill: var(--cream-ink); } .cap, .tray, .rail, .frame { fill: var(--brown-700); }
+  .cone { fill: url(#meatGrad); }
+  .s-dark { stroke: #5E2F1B; stroke-width: 5; fill: none; opacity: .5; stroke-linecap: round; }
+  .s-light { stroke: #F4A36B; stroke-width: 4; fill: none; opacity: .5; stroke-linecap: round; }
+  .char { fill: #3A241C; opacity: .75; } .sheen { fill: #FFE7D2; opacity: .35; }
+  .panel { fill: url(#glowGrad); } .mesh { fill: url(#meshPat); }
+  .knob1 { fill: var(--orange-400); } .knob2 { fill: var(--peach); opacity: .6; }
+  .wave { fill: none; stroke: var(--cream-ink); stroke-width: 3; stroke-linecap: round; opacity: .6; }
+  .heat { fill: #FFD2A8; opacity: .45; }
+  .knife, .slice { display: none; }
+
+  .sticker { position: absolute; z-index: 3; font-family: var(--font-display); font-size: clamp(15px, 1.5vw, 22px); background: var(--peach); color: var(--orange-600);
+     padding: 6px 16px 8px; border-radius: 99px; border: 3px solid var(--brown-700); box-shadow: 4px 4px 0 var(--brown-700); white-space: nowrap; }
+  .st1 { --r: -10deg; top: -4%; right: 6%; } .st2 { --r: 6deg; bottom: -5%; right: 10%; background: #fff; }
+  .st3 { --r: -6deg; top: -4%; left: 8%; background: var(--brown-700); color: #fff; box-shadow: 4px 4px 0 var(--orange-600); }
+  .extra { display: none; }
+
+  /* ---------- tapes (marquee strips) ---------- */
+  .tapes { position: relative; z-index: 3; height: clamp(86px, 9vw, 120px); margin-top: -10px; }
+  .tape { position: absolute; left: -4%; right: -4%; top: 50%; translate: 0 -50%; overflow: hidden; direction: ltr;
+          background: var(--orange); color: #fff; font-family: var(--font-display); font-size: clamp(20px, 2.3vw, 30px); padding: 10px 0; rotate: -2deg; }
+  .track { display: flex; width: max-content; animation: marquee 38s linear infinite; }
+  .tape.rev .track { animation-direction: reverse; }
+  .item { direction: rtl; display: inline-flex; align-items: center; gap: 26px; padding-inline: 13px; white-space: nowrap; }
+  .item .dot { width: 9px; height: 9px; border-radius: 50%; background: currentColor; opacity: .7; }
+  .item .ico { width: 1.15em; height: 1.15em; flex: none; }
+  .item .price { font-family: var(--font-body); font-weight: 800; font-size: .7em; background: var(--peach); color: var(--orange-600); border-radius: 99px; padding: 2px 10px 0; }
+  .tape.two { display: none; }
+  /* Arabic ticker moves left→right so the first word leads */
+  @keyframes marquee { from { transform: translateX(-50%); } to { transform: translateX(0); } }
+
+  /* ---------- motion ---------- */
+  @keyframes write { from { clip-path: inset(-20% 0 -20% 100%); } to { clip-path: inset(-20% 0 -20% 0); } }
+  @keyframes rise { from { transform: translateY(40%); opacity: 0; } to { transform: none; opacity: 1; } }
+  @keyframes fadeIn { from { opacity: 0; } }
+  @keyframes up { from { transform: translateY(14px); opacity: 0; } }
+  @keyframes pop { 0% { transform: scale(.4) rotate(var(--r)); opacity: 0; } 70% { transform: scale(1.12) rotate(var(--r)); } 100% { transform: scale(1) rotate(var(--r)); opacity: 1; } }
+  @keyframes sway { 0%,100% { transform: rotate(var(--r)); } 50% { transform: rotate(calc(var(--r) + 4deg)); } }
+  @keyframes flicker { 0%,100% { filter: brightness(1); } 40% { filter: brightness(1.18); } 70% { filter: brightness(.95); } }
+  @keyframes sheen { from { transform: translateX(-60px); } to { transform: translateX(140px); } }
+  @keyframes heat { 0% { transform: translateY(8px); opacity: 0; } 40% { opacity: .7; } 100% { transform: translateY(-14px); opacity: 0; } }
+  @keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(90,220,120,.7); } 100% { box-shadow: 0 0 0 12px rgba(90,220,120,0); } }
+  @keyframes slice { 0%,100% { transform: translate(0,0) rotate(-18deg); } 50% { transform: translate(-6px,150px) rotate(-12deg); } }
+  @keyframes fall { 0% { transform: translate(0,0) rotate(0); opacity: 0; } 15% { opacity: 1; } 100% { transform: translate(var(--dx), 120px) rotate(var(--rot)); opacity: 0; } }
+
+  .card::before { animation: fadeIn .5s ease both; }
+  .word { animation: write .9s cubic-bezier(.22,1,.36,1) .25s both; }
+  .spit { animation: rise .8s cubic-bezier(.22,1,.36,1) .9s both; }
+  .grill { animation: fadeIn .6s ease 1.3s both; }
+  .panel { animation: flicker 2.6s ease-in-out 1.9s infinite; }
+  .sheen { animation: sheen 2.8s linear infinite; }
+  .wave { animation: heat 2.2s ease-out infinite; transform-box: fill-box; }
+  .wave:nth-of-type(2) { animation-delay: .7s; } .wave:nth-of-type(3) { animation-delay: 1.4s; }
+  .sticker { animation: pop .5s cubic-bezier(.34,1.56,.64,1) both, sway 3.4s ease-in-out infinite; animation-delay: 1.6s, 2.1s; }
+  .st2 { animation-delay: 1.8s, 2.3s; } .st3 { animation-delay: 2s, 2.5s; }
+  .text-col > * { animation: up .6s cubic-bezier(.22,1,.36,1) both; }
+  .text-col > :nth-child(2) { animation-delay: .1s; } .text-col > :nth-child(3) { animation-delay: .2s; }
+  .text-col > :nth-child(4) { animation-delay: .3s; } .text-col > :nth-child(5) { animation-delay: .4s; }
+
+  /* =========================================================
+     2 — Two crossing tapes (orange + brown, opposite directions)
+     ========================================================= */
+  [data-v="2"] .tapes { height: clamp(130px, 13vw, 170px); }
+  [data-v="2"] .tape.one { rotate: 3deg; }
+  [data-v="2"] .tape.two { display: block; rotate: -3deg; background: var(--brown-700); color: var(--orange-400); z-index: 1; }
+  [data-v="2"] .tape.two .track { animation-direction: reverse; animation-duration: 44s; }
+  [data-v="2"] .tape.one { z-index: 2; box-shadow: 0 6px 0 rgba(58,36,28,.15); }
+
+  /* =========================================================
+     3 — Order ticket: receipt tape with real prices + stamp
+     ========================================================= */
+  [data-v="3"] .tape { background: #fff; color: var(--brown-700); rotate: -1.5deg; padding: 14px 0;
+     --z: 8px; -webkit-mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50%/calc(2*var(--z)) 100%, conic-gradient(from 135deg at top, #0000, #000 1deg 89deg, #0000 90deg) 50%/calc(2*var(--z)) 100%;
+     -webkit-mask-composite: source-in; mask-composite: intersect; filter: drop-shadow(0 6px 10px rgba(58,36,28,.12)); }
+  [data-v="3"] .item .dot { width: auto; height: auto; background: none; opacity: .35; }
+  [data-v="3"] .item .dot::before { content: '- - - -'; letter-spacing: 2px; font-family: var(--font-body); }
+  [data-v="3"] .extra.ticket { display: block; position: absolute; z-index: 3; top: -7%; left: -3%; background: #fff; color: var(--brown-700);
+     font-family: var(--font-body); font-weight: 800; font-size: clamp(12px, 1.1vw, 15px); border-radius: 10px; padding: 10px 14px 14px; rotate: -4deg;
+     box-shadow: 4px 4px 0 var(--brown-700); border: 2px solid var(--brown-700); line-height: 1.5; text-align: start; }
+  [data-v="3"] .extra.ticket b { display: block; font-family: var(--font-display); font-size: 1.6em; color: var(--orange); font-weight: 400; }
+  [data-v="3"] .extra.stamp { display: grid; place-items: center; position: absolute; z-index: 3; bottom: -9%; left: -2%; width: clamp(78px, 7vw, 104px); aspect-ratio: 1;
+     border-radius: 50%; border: 4px double var(--cream-ink); color: var(--cream-ink); font-family: var(--font-display); font-size: clamp(16px, 1.5vw, 22px);
+     rotate: 14deg; background: var(--brown-700); text-align: center; line-height: 1; animation: pop .5s cubic-bezier(.34,1.56,.64,1) 2.3s both; --r: 0deg; }
+  [data-v="3"] .st3 { display: none; }
+
+  /* =========================================================
+     4 — Icon tape + "kitchen is live" + card tilts with the pointer
+     ========================================================= */
+  [data-v="4"] .tape { background: var(--brown-700); color: var(--cream-ink); rotate: -2deg; }
+  [data-v="4"] .item .dot { display: none; }
+  [data-v="4"] .item .ico { display: block; color: var(--orange-400); }
+  [data-v="4"] .card { transform-style: preserve-3d; transition: transform .25s ease-out; }
+  [data-v="4"] .extra.live { display: inline-flex; position: absolute; z-index: 3; top: -4%; left: 4%; align-items: center; gap: 8px; background: var(--brown-700); color: #fff;
+     font-weight: 800; font-size: clamp(12px, 1.1vw, 15px); border-radius: 99px; padding: 8px 14px; }
+  [data-v="4"] .extra.live i { width: 9px; height: 9px; border-radius: 50%; background: #5ADC78; animation: pulse 1.4s ease-out infinite; }
+  [data-v="4"] .extra.pita { display: block; position: absolute; z-index: 3; bottom: -9%; left: -4%; width: clamp(90px, 9vw, 130px); rotate: -8deg; }
+  [data-v="4"] .st3 { display: none; }
+
+  /* =========================================================
+     5 — The knife slices the cone, slices fall (bridge to "sandwich builds on scroll")
+     ========================================================= */
+  [data-v="5"] .knife { display: block; animation: slice 2.4s ease-in-out 2s infinite; transform-box: view-box; transform-origin: 112px 70px; }
+  [data-v="5"] .slice { display: block; opacity: 0; transform-box: view-box; animation: fall 2.4s ease-in 2.4s infinite; }
+  [data-v="5"] .slice:nth-of-type(2) { --dx: -10px; --rot: 40deg; animation-delay: 2.9s; }
+  [data-v="5"] .slice:nth-of-type(3) { --dx: 14px; --rot: -30deg; animation-delay: 3.4s; }
+  [data-v="5"] .slice:nth-of-type(1) { --dx: 4px; --rot: 70deg; }
+  [data-v="5"] .tape { background: var(--brown-700); color: var(--cream-ink); }
+  [data-v="5"] .tape .item .dot { background: var(--orange); opacity: 1; }
+  [data-v="5"] .extra.scrollcue { display: inline-flex; position: absolute; z-index: 3; bottom: -7%; left: 50%; translate: -50% 0; gap: 8px; align-items: center;
+     background: #fff; border: 3px solid var(--brown-700); box-shadow: 4px 4px 0 var(--brown-700); border-radius: 99px; padding: 7px 16px; font-family: var(--font-display);
+     font-size: clamp(14px, 1.3vw, 19px); color: var(--brown-700); white-space: nowrap; }
+  [data-v="5"] .st2 { display: none; }
+
+  /* =========================================================
+     6 — Pentagon card (the brand section-label shape) + vertical MENU BALADNA tape
+     ========================================================= */
+  [data-v="6"] .card::before { border-radius: 0; clip-path: polygon(0 0,100% 0,100% 80%,50% 100%,0 80%); box-shadow: none;
+     filter: drop-shadow(10px 10px 0 var(--brown-700)); }
+  [data-v="6"] .card { padding: 7% 7% 18%; filter: drop-shadow(10px 10px 0 var(--brown-700)); }
+  [data-v="6"] .card::before { filter: none; }
+  [data-v="6"] .st2 { bottom: 14%; right: 4%; }
+  [data-v="6"] .vtape { display: block; }
+  [data-v="6"] .tape { rotate: 0deg; background: var(--brown-700); color: var(--orange-400); }
+  .vtape { display: none; position: fixed; z-index: 4; top: 0; bottom: 0; left: 0; width: 46px; background: var(--orange); overflow: hidden; }
+  .vtape .vtrack { display: flex; flex-direction: column; align-items: center; gap: 28px; animation: vmarquee 26s linear infinite; padding-top: 20px; }
+  .vtape span { writing-mode: vertical-rl; rotate: 180deg; font-family: 'Segoe UI', system-ui, sans-serif; color: #fff; white-space: nowrap; letter-spacing: .25em; font-size: 15px; }
+  .vtape span b { font-weight: 900; } .vtape span em { font-style: normal; font-weight: 300; }
+  @keyframes vmarquee { from { transform: translateY(0); } to { transform: translateY(-50%); } }
+  [data-v="6"] body { padding-left: 46px; }
+
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; } }
+
+  /* ---------- mobile ---------- */
+  @media (max-width: 760px) {
+    .links { display: none; }
+    .hero { grid-template-columns: 1fr; text-align: center; padding-top: 18px; row-gap: 26px; }
+    .text-col { justify-items: center; order: 2; }
+    .card { order: 1; padding: 11% 5% 11%; }
+    .card::before { border-radius: 28px; box-shadow: 6px 6px 0 var(--brown-700); }
+    .lockup { --fs: 20.5vw; }
+    .ctas, .chips { justify-content: center; }
+    .btn { flex: 1 1 100%; justify-content: center; }
+    .ctas { width: 100%; }
+    .tagline { font-size: 44px; }
+    .tapes { height: 84px; }
+    [data-v="2"] .tapes { height: 120px; }
+    [data-v="6"] body { padding-left: 0; padding-bottom: 0; }
+    [data-v="6"] .vtape { display: none; }
+    [data-v="6"] .card { padding-bottom: 20%; }
+  }
+
+  /* picker (for choosing) */
+  .switcher { position: fixed; z-index: 10; bottom: 14px; left: 50%; transform: translateX(-50%); display: flex; gap: 6px; align-items: center;
+     background: #1A1A1A; color: #fff; border-radius: 99px; padding: 6px 8px 6px 14px; font: 700 13px var(--font-body); box-shadow: 0 8px 24px rgba(0,0,0,.25); }
+  .switcher a { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; color: #fff; text-decoration: none; font-family: system-ui, sans-serif; }
+  .switcher a.on { background: var(--orange); }
+  [data-shot] .switcher { display: none; }
+</style>
+</head>
+<body>
+
+<div class="vtape" aria-hidden="true"><div class="vtrack" id="vtrack"></div></div>
+
+<nav>
+  <div class="brand">
+    <span class="mark" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" fill="none"><path d="M7 2.5v19" stroke="#fff" stroke-width="3.4" stroke-linecap="round"/><circle cx="13.2" cy="14.6" r="6.3" stroke="#fff" stroke-width="3.4"/></svg></span>
+    بلدنا
+  </div>
+  <div class="links"><a class="on" href="#">الرئيسية</a><a href="#">المنيو</a><a href="#">اطلب للاستلام</a><a href="#">تتبّع طلبي</a><a href="#">تواصل</a></div>
+  <span class="icon-btn" aria-label="السلة">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#4E3127" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 7h14l-1.2 11.2a2 2 0 0 1-2 1.8H8.2a2 2 0 0 1-2-1.8L5 7Z"/><path d="M9 7V6a3 3 0 0 1 6 0v1"/></svg>
+    <span class="badge">2</span>
+  </span>
+</nav>
+
+<main class="hero">
+  <div class="text-col">
+    <span class="label">شاورما طازة كل يوم</span>
+    <h2 class="tagline">الطعم على أصولـــه</h2>
+    <p class="sub">شاورما، كريسبي، ومأكولات شرقية من مطبخ بلدنا في غزة. اطلب من طاولتك أو جهّز طلبك من البيت واستلمه سخن.</p>
+    <div class="ctas">
+      <button class="btn primary">اطلب الآن <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <button class="btn ghost"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#4E3127" stroke-width="2.2" stroke-linecap="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><path d="M14 14h3v3M21 14v.01M14 21h7v-4"/></svg> امسح QR الطاولة</button>
+    </div>
+    <div class="chips"><span class="chip"><i></i>استلام من المطعم</span><span class="chip"><i></i>طلب مسبق من البيت</span><span class="chip"><i></i>مفتوح الآن</span></div>
+  </div>
+
+  <div class="card" id="card">
+    <span class="sticker st1">طازة!</span>
+    <span class="sticker st2">سخنة من الصاج</span>
+    <span class="sticker st3">+ ثومية</span>
+
+    <!-- v3 extras -->
+    <div class="extra ticket">طلب رقم<b>#027</b>طاولة 7 · بالمطبخ</div>
+    <div class="extra stamp">جاهز<br>✓</div>
+    <!-- v4 extras -->
+    <div class="extra live"><i></i>المطبخ شغّال الآن</div>
+    <svg class="extra pita" viewBox="0 0 130 70" aria-hidden="true">
+      <path d="M8 40c0-20 26-30 57-30s57 10 57 30-26 26-57 26S8 60 8 40Z" fill="#F7D9B4" stroke="#3A241C" stroke-width="4"/>
+      <path d="M22 36c12-9 30-13 43-13s32 4 43 13" fill="none" stroke="#B8612F" stroke-width="7" stroke-linecap="round"/>
+      <path d="M30 30c10-6 22-8 35-8" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" opacity=".9"/>
+      <circle cx="44" cy="44" r="4" fill="#C94A1F"/><circle cx="84" cy="46" r="4" fill="#C94A1F"/><circle cx="64" cy="50" r="3" fill="#7FA54A"/>
+    </svg>
+    <!-- v5 extras -->
+    <div class="extra scrollcue">انزل وشوف الساندويش بيتركّب ↓</div>
+
+    <h1 class="lockup" aria-label="بلدنا">
+      <span class="word" aria-hidden="true">بلدنـــــ</span>
+      <span class="spit" aria-hidden="true">
+        <svg viewBox="0 0 124 340">
+          <defs>
+            <linearGradient id="meatGrad" x1="0" x2="1"><stop offset="0" stop-color="#7A3F25"/><stop offset=".45" stop-color="#A65A33"/><stop offset=".8" stop-color="#C8743F"/><stop offset="1" stop-color="#E08A4E"/></linearGradient>
+            <clipPath id="coneClip"><path d="M8 66 C8 48 116 48 116 66 L96 266 C94 284 30 284 28 266 Z"/></clipPath>
+          </defs>
+          <rect class="rod" x="50" y="0" width="24" height="340" rx="12"/>
+          <rect class="cap" x="18" y="44" width="88" height="14" rx="7"/>
+          <path class="cone" d="M8 66 C8 48 116 48 116 66 L96 266 C94 284 30 284 28 266 Z"/>
+          <g clip-path="url(#coneClip)">
+            <path class="s-dark" d="M0 86 q31 10 62 0 t62 0"/><path class="s-light" d="M0 116 q31 9 62 0 t62 0"/>
+            <path class="s-dark" d="M0 146 q31 10 62 0 t62 0"/><path class="s-light" d="M0 176 q31 9 62 0 t62 0"/>
+            <path class="s-dark" d="M0 206 q31 10 62 0 t62 0"/><path class="s-light" d="M0 236 q31 9 62 0 t62 0"/>
+            <ellipse class="char" cx="22" cy="100" rx="9" ry="5"/><ellipse class="char" cx="30" cy="160" rx="7" ry="4"/>
+            <ellipse class="char" cx="24" cy="214" rx="8" ry="4.5"/><ellipse class="char" cx="40" cy="128" rx="5" ry="3"/><ellipse class="char" cx="38" cy="244" rx="6" ry="3.5"/>
+            <rect class="sheen" x="0" y="40" width="16" height="260" rx="8"/>
+          </g>
+          <rect class="tray" x="30" y="290" width="64" height="10" rx="5"/>
+          <!-- v5: falling slices + knife (front/right side of the cone) -->
+          <g>
+            <path class="slice" d="M100 150c10-4 22-2 28 4-8 3-20 3-28-4Z" fill="#B8612F" stroke="#3A241C" stroke-width="2.5"/>
+            <path class="slice" d="M98 150c9-5 20-4 27 2-8 4-19 4-27-2Z" fill="#C8743F" stroke="#3A241C" stroke-width="2.5"/>
+            <path class="slice" d="M102 150c10-3 20-1 25 5-8 2-18 2-25-5Z" fill="#9C5230" stroke="#3A241C" stroke-width="2.5"/>
+          </g>
+          <g class="knife">
+            <path d="M104 64 L150 50 C156 48 160 54 156 58 L112 92 Z" fill="#F4F1EE" stroke="#3A241C" stroke-width="3.5" stroke-linejoin="round"/>
+            <rect x="150" y="36" width="44" height="16" rx="7" transform="rotate(-18 150 36)" fill="#3A241C"/>
+          </g>
+        </svg>
+      </span>
+      <span class="grill" aria-hidden="true">
+        <svg viewBox="0 0 130 320">
+          <defs>
+            <radialGradient id="glowGrad" cx=".55" cy=".5" r=".7"><stop offset="0" stop-color="#FFD2A8"/><stop offset=".35" stop-color="#F07A52"/><stop offset=".75" stop-color="#EA5B2F"/><stop offset="1" stop-color="#C94A1F"/></radialGradient>
+            <pattern id="meshPat" width="10" height="10" patternUnits="userSpaceOnUse"><path d="M0 0H10M0 0V10" stroke="#9E3517" stroke-width="1.6" opacity=".55"/></pattern>
+            <filter id="blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="9"/></filter>
+          </defs>
+          <ellipse class="heat" cx="118" cy="160" rx="34" ry="120" filter="url(#blur)"/>
+          <rect class="frame" x="10" y="8" width="100" height="292" rx="16"/>
+          <rect class="panel" x="24" y="24" width="72" height="80" rx="8"/><rect class="mesh" x="24" y="24" width="72" height="80" rx="8"/>
+          <rect class="panel" x="24" y="116" width="72" height="80" rx="8"/><rect class="mesh" x="24" y="116" width="72" height="80" rx="8"/>
+          <rect class="panel" x="24" y="208" width="72" height="80" rx="8"/><rect class="mesh" x="24" y="208" width="72" height="80" rx="8"/>
+          <rect class="rail" x="16" y="300" width="88" height="10" rx="5"/>
+          <circle class="knob1" cx="30" cy="16" r="3.5"/><circle class="knob2" cx="44" cy="16" r="3.5"/>
+          <g><path class="wave" d="M118 70 q8 10 0 20 t0 20"/><path class="wave" d="M120 150 q8 10 0 20 t0 20"/><path class="wave" d="M118 230 q8 10 0 20 t0 20"/></g>
+        </svg>
+      </span>
+    </h1>
+  </div>
+</main>
+
+<div class="tapes" aria-hidden="true">
+  <div class="tape one"><div class="track" data-kind="main"></div></div>
+  <div class="tape two"><div class="track" data-kind="alt"></div></div>
+</div>
+
+<div class="switcher">الفكرة:
+  <a href="?v=1">1</a><a href="?v=2">2</a><a href="?v=3">3</a><a href="?v=4">4</a><a href="?v=5">5</a><a href="?v=6">6</a>
+</div>
+
+<script>
+  var v = document.documentElement.dataset.v;
+  // item names & prices from docs/menu-data.json
+  var names = ['شاورما', 'كريسبي', 'مشاوي', 'فرشوحة', 'صاروخ شاورما', 'الطعم على أصوله'];
+  var alt = ['فرشوحة دبل الدبل', 'وجبة زنجر', 'دبوس كرسبي', 'فينو شاورما', 'ألا كينج', 'ليمون بالنعنع'];
+  var priced = [['بيتا شاورما', 12], ['فرشوحة شاورما', 20], ['فرشوحة دبل الدبل', 27], ['ألا كينج', 30], ['وجبة زنجر', 50], ['ليمون بالنعنع', 15]];
+  var icons = [
+    '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v20"/><path d="M6 6c0-1.5 12-1.5 12 0l-2 11c-.3 1.5-7.7 1.5-8 0z"/></svg>',
+    '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13c0-4 4-7 9-7s9 3 9 7-4 5-9 5-9-1-9-5z"/><path d="M7 12c2-2 8-2 10 0"/></svg>',
+    '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3c2 3 5 5 5 9a5 5 0 0 1-10 0c0-2 1-3 2-4 0 2 1 3 2 3 0-3-1-5 1-8z"/></svg>',
+    '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4h10l-1.5 16h-7z"/><path d="M12 4l2-2"/><path d="M8 9h8"/></svg>'
+  ];
+  function build(kind) {
+    var html = '';
+    if (v === '3' && kind === 'main') {
+      priced.forEach(function (p) { html += '<span class="item">' + p[0] + '<span class="dot"></span><span class="price">' + p[1] + ' ₪</span></span>'; });
+    } else if (v === '4') {
+      names.forEach(function (n, i) { html += '<span class="item">' + n + icons[i % icons.length] + '</span>'; });
+    } else {
+      (kind === 'alt' ? alt : names).forEach(function (n) { html += '<span class="item">' + n + '<span class="dot"></span></span>'; });
+    }
+    return html + html + html + html; // repeated so the loop is seamless at any width
+  }
+  document.querySelectorAll('.track').forEach(function (t) { t.innerHTML = build(t.dataset.kind); });
+  var vt = '<span><b>MENU</b> <em>BALADNA</em></span><span>منيو بلدنا</span>';
+  document.getElementById('vtrack').innerHTML = new Array(9).join(vt);
+
+  // v4: card tilts toward the pointer
+  if (v === '4' && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    var card = document.getElementById('card');
+    card.addEventListener('pointermove', function (e) {
+      var r = card.getBoundingClientRect(), x = (e.clientX - r.left) / r.width - .5, y = (e.clientY - r.top) / r.height - .5;
+      card.style.transform = 'perspective(900px) rotateY(' + (x * 10) + 'deg) rotateX(' + (-y * 10) + 'deg)';
+    });
+    card.addEventListener('pointerleave', function () { card.style.transform = ''; });
+  }
+
+  document.querySelectorAll('.switcher a').forEach(function (a) { if (a.textContent === v) a.classList.add('on'); });
+</script>
+</body>
+</html>

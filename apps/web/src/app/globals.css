@@ -1,0 +1,46 @@
+@import 'tailwindcss';
+
+/* Brand tokens — source: docs/brand-identity.md (section 8.1) */
+@theme {
+  --color-orange: #ea5b2f;
+  --color-orange-600: #c94a1f;
+  --color-orange-400: #f07a52;
+  --color-orange-100: #fde9df;
+  --color-peach: #fbe3d3;
+  --color-cream: #f7f2ee;
+  --color-cream-ink: #fff6ef;
+  --color-brown: #4e3127;
+  --color-brown-700: #3a241c;
+  --color-ink: #1a1a1a;
+  --color-muted: #5c5c5c;
+  --color-line: #e8e4e1;
+
+  --font-display: var(--font-lalezar), 'Lalezar', sans-serif;
+  --font-body: var(--font-tajawal), 'Tajawal', 'Segoe UI', sans-serif;
+
+  --radius-card: 44px;
+  --shadow-brand: 0 8px 24px rgba(234, 91, 47, 0.32);
+  --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-pop: cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+html,
+body {
+  overflow-x: clip;
+}
+
+body {
+  background: var(--color-cream);
+  color: var(--color-brown);
+  font-family: var(--font-body);
+  -webkit-font-smoothing: antialiased;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}

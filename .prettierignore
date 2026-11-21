@@ -1,0 +1,8 @@
+node_modules
+.next
+dist
+package-lock.json
+docs/mockups
+docs/inspiration
+docs/brand-refs
+docs

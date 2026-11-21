@@ -1,0 +1,218 @@
+{
+  "restaurant": {
+    "name_ar": "مطعم ومطبخ بلدنا",
+    "name_en": "Baladna",
+    "tagline_ar": "الطعم على أصوله",
+    "currency": "ILS",
+    "currency_label_ar": "شيكل",
+    "phone": "0597766566",
+    "phone_intl": "+970597766566",
+    "whatsapp": "https://wa.me/970597766566",
+    "instagram": "https://www.instagram.com/baladna.rest",
+    "facebook": "https://www.facebook.com/Baladna.Rest",
+    "address_ar": "غزة - الرمال، الجندي المجهول، شارع عبد القادر الحسيني",
+    "delivery_note_ar": "متوفر خدمة التوصيل | للحجز والتواصي 0597766566"
+  },
+  "source": {
+    "primary": "صورتا المنيو المطبوع (الصفحة 1 والصفحة 2 المقلوبة) — المرجع المعتمد للأسعار",
+    "secondary": "الموقع القديم motioncraft-ai.kulshy.online (يحتوي جزءاً من المنيو بأسعار مختلفة أحياناً — انظر discrepancies)",
+    "transcribed_on": "2026-11-20",
+    "notes": "الأسعار بالشيكل. العناصر غير المقروءة بوضوح عليها uncertain: true. الأوصاف الصغيرة تحت أصناف الكرسبي باهتة في الصورة ولم تُقرأ."
+  },
+  "categories": [
+    {
+      "id": "shawarma",
+      "name_ar": "الشاورما",
+      "page": 1,
+      "items": [
+        { "name_ar": "بيتا شاورما", "price": 12 },
+        { "name_ar": "فرشوحة شاورما", "price": 20 },
+        { "name_ar": "فينو شاورما", "price": 20 },
+        { "name_ar": "فرشوحة دبل", "price": 22 },
+        { "name_ar": "فرشوحة دبل لحمة", "price": 25 },
+        { "name_ar": "فرشوحة دبل الدبل", "price": 27 },
+        { "name_ar": "وجبة شاورما لشخص", "price": 30 },
+        { "name_ar": "سوري عادي", "price": 30 },
+        { "name_ar": "جامبو بلدنا", "price": 30 },
+        { "name_ar": "صفيحة عادي", "price": 30 },
+        { "name_ar": "شاورما نابلسي", "price": 35 },
+        { "name_ar": "سوري جبنة وزيتون", "price": 35 },
+        { "name_ar": "صفيحة جبنة وزيتون", "price": 35 },
+        { "name_ar": "عربي بلدنا (أساور)", "price": 35 },
+        { "name_ar": "صاروخ شاورما", "price": 35 },
+        { "name_ar": "كيلو شاورما", "price": 100 }
+      ]
+    },
+    {
+      "id": "shawarma_lamb",
+      "name_ar": "شاورما ضاني",
+      "page": 1,
+      "items": [
+        { "name_ar": "بيتا شاورما ضاني", "price": 20 },
+        { "name_ar": "فرشوحة ضاني", "price": 30 },
+        { "name_ar": "فرشوحة دبل ضاني", "price": 35 },
+        { "name_ar": "كيلو شاورما ضاني", "price": 170 }
+      ]
+    },
+    {
+      "id": "sandwiches",
+      "name_ar": "الساندويتشات",
+      "page": 1,
+      "footnote_ar": "سطر صغير أسفل القسم غير مقروء (يبدو: «تقدم مع كل ساندويش بطاطا وصوص ...»)",
+      "footnote_uncertain": true,
+      "items": [
+        { "name_ar": "ألا كينج", "price": 30 },
+        { "name_ar": "تشكين بيتزا", "price": 30 },
+        { "name_ar": "دجاج بالجبنة", "price": 30 },
+        { "name_ar": "اسكالوبيني", "price": 30 },
+        { "name_ar": "برجر دجاج (كرسبي)", "price": 30 },
+        { "name_ar": "برجر لحمة", "price": 30 },
+        { "name_ar": "زنجر", "price": 30 },
+        { "name_ar": "دجاج بالكاري", "price": 30 },
+        { "name_ar": "بلدنا الملكي", "price": 30 },
+        { "name_ar": "تشكن فاهيتا", "price": 30 },
+        { "name_ar": "فطيرة ذهبية", "price": 35 },
+        { "name_ar": "فطيرة مسحب بالجبنة", "price": 35 },
+        { "name_ar": "تشكن رول ذهبي", "price": 35 }
+      ]
+    },
+    {
+      "id": "crispy",
+      "name_ar": "كرسبي",
+      "page": 1,
+      "items": [
+        { "name_ar": "وجبة كريسبيانو", "pieces": 3, "price": 50, "description_ar": null, "description_uncertain": true },
+        { "name_ar": "وجبة زنجر", "pieces": 6, "price": 50, "description_ar": null, "description_uncertain": true },
+        { "name_ar": "أصابع كرسبي", "pieces": 6, "price": 30, "uncertain": true, "uncertain_reason": "الكلمة الأولى مغطاة بانعكاس ضوء؛ الأرجح «أصابع»" },
+        { "name_ar": "دبوس كرسبي", "pieces": 4, "price": 45, "description_ar": null, "description_uncertain": true },
+        { "name_ar": "وجبة كرسبي عائلي", "pieces": 8, "price": 120, "description_ar": null, "description_uncertain": true }
+      ]
+    },
+    {
+      "id": "cake",
+      "name_ar": "كيك بلدنا",
+      "page": 1,
+      "items": [
+        {
+          "name_ar": "قالب كيك",
+          "variants": [
+            { "label_ar": "كبير", "price": 120 },
+            { "label_ar": "وسط", "price": 90 },
+            { "label_ar": "صغير", "price": 60 }
+          ]
+        },
+        {
+          "name_ar": "بلاطة كيك",
+          "variants": [
+            { "label_ar": "كاملة", "price": 400 },
+            { "label_ar": "نصف", "price": 200 }
+          ]
+        },
+        {
+          "name_ar": "علبة حلويات",
+          "price": 10,
+          "flavors_ar": ["بستاشيو", "لوتس", "موس شوكليت", "ترايفل"]
+        }
+      ]
+    },
+    {
+      "id": "drinks",
+      "name_ar": "العصائر والمشروبات",
+      "page": 1,
+      "printed_header_ar": "كيك بلدنا",
+      "note": "عنوان القسم مطبوع خطأً «كيك بلدنا» (مكرر) في المنيو؛ المحتوى مشروبات",
+      "items": [
+        { "name_ar": "عصير مانجا", "price": 15 },
+        { "name_ar": "ليمون بالنعنع", "price": 15 },
+        { "name_ar": "عصير موسمي", "price": 15 },
+        { "name_ar": "مشروب غازي", "price": 4 }
+      ]
+    },
+    {
+      "id": "meals",
+      "name_ar": "الوجبات",
+      "page": 2,
+      "items": [
+        { "name_ar": "ستيك دجاج بالمشروم", "price": 45 },
+        { "name_ar": "تشكين سترجنوف", "price": 45 },
+        { "name_ar": "مشاوي دجاج مشكل", "price": 45 },
+        { "name_ar": "مسحب دجاج", "description_ar": "مع خضار مشوي", "price": 45 },
+        { "name_ar": "سكالوبيني", "price": 45 },
+        { "name_ar": "مشكل مشاوي", "description_ar": "كباب، ستيك، شيش، مسحب دجاج", "price": 40 }
+      ]
+    },
+    {
+      "id": "pizza",
+      "name_ar": "البيتزا",
+      "page": 2,
+      "items": [
+        { "name_ar": "بيتزا خضار", "variants": [ { "label": "S", "price": 15 }, { "label": "M", "price": 30 } ] },
+        { "name_ar": "بيتزا مرجاريتا", "variants": [ { "label": "S", "price": 15 }, { "label": "M", "price": 30 } ] }
+      ]
+    },
+    {
+      "id": "sharqi",
+      "name_ar": "الشرقي",
+      "page": 2,
+      "groups": [
+        {
+          "name_ar": "دجاج",
+          "variant_labels_ar": ["دجاجة", "نصف", "ربع"],
+          "items": [
+            { "name_ar": "أرز مع دجاج", "variants": [ { "label_ar": "دجاجة", "price": 80 }, { "label_ar": "نصف", "price": 40 }, { "label_ar": "ربع", "price": 25 } ] },
+            { "name_ar": "فتة مع دجاج", "variants": [ { "label_ar": "دجاجة", "price": 90 }, { "label_ar": "نصف", "price": 45 }, { "label_ar": "ربع", "price": 30 } ] },
+            { "name_ar": "مسخن فلسطيني", "variants": [ { "label_ar": "دجاجة", "price": 80 }, { "label_ar": "نصف", "price": 40 }, { "label_ar": "ربع", "price": 25 } ] }
+          ]
+        },
+        {
+          "name_ar": "لحوم",
+          "note_ar": "الطلب على التوصية",
+          "items": [
+            { "name_ar": "أرز مع لحمة عجل", "variants": [ { "label_ar": "كيلو", "price": 80 }, { "label_ar": "نصف", "price": 40 }, { "label_ar": "ربع", "price": 25 } ] },
+            { "name_ar": "فتة مع لحمة عجل", "variants": [ { "label_ar": "كيلو", "price": 90 }, { "label_ar": "نصف", "price": 45 }, { "label_ar": "ربع", "price": 30 } ] },
+            { "name_ar": "منسف بلحمة عجل", "variants": [ { "label_ar": "كيلو", "price": 140 }, { "label_ar": "نصف", "price": 70 }, { "label_ar": "ربع", "price": 40 } ] },
+            { "name_ar": "منسف بلحمة ضاني", "variants": [ { "label_ar": "كيلو", "price": 180 }, { "label_ar": "نصف", "price": 90 }, { "label_ar": "ربع", "price": 50 } ] }
+          ]
+        },
+        {
+          "name_ar": "فخارات ووجبات فردية",
+          "items": [
+            { "name_ar": "فخارة مع دجاجة وخضار", "variants": [ { "label_ar": "كيلو", "price": 140 }, { "label_ar": "نصف", "price": 70 } ] },
+            { "name_ar": "فخارة مع لحمة عجل وخضار", "variants": [ { "label_ar": "كيلو", "price": 140 }, { "label_ar": "نصف", "price": 70 } ] },
+            { "name_ar": "وجبة كفتة لشخص واحد", "price": 30, "description_ar": "طحينة، خضار، صلصة" }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "grills",
+      "name_ar": "المشاوي",
+      "page": 2,
+      "items": [
+        { "name_ar": "كيلو مشاوي مشكل", "price": 70 },
+        { "name_ar": "كيلو مشاوي", "price": 70, "description_ar": "كباب، شيش طاووق، صدر" }
+      ]
+    },
+    {
+      "id": "salads",
+      "name_ar": "السلطات",
+      "page": 2,
+      "items": [
+        { "name_ar": "سلطة خضراء", "price": 12 },
+        { "name_ar": "خيار باللبن", "price": 10 },
+        { "name_ar": "ذرة بالمايونيز", "price": 10 },
+        { "name_ar": "ملفوف بالمايونيز", "price": 10 },
+        { "name_ar": "سلطة كولسلو", "price": 10 },
+        { "name_ar": "سلطة مشكل", "price": 10 },
+        { "name_ar": "صوص ثومية", "price": 5 },
+        { "name_ar": "صوص بيكانتي", "price": 5 }
+      ]
+    }
+  ],
+  "discrepancies_vs_old_site": [
+    { "item": "فتة مع دجاج", "printed": "90 / 45 / 30", "old_site": "100 / 50 / 30" },
+    { "item": "مسخن فلسطيني", "printed": "80 / 40 / 25", "old_site": "100 / 50 / 35" },
+    { "item": "فتة مع لحمة عجل", "printed": "90 / 45 / 30", "old_site": "100 / 50 / 30" },
+    { "note": "يجب تأكيد الأسعار الحالية مع المطعم قبل الإطلاق؛ اعتمدنا المطبوع." }
+  ]
+}

@@ -1,0 +1,244 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>بلدنا — Hero mockup v1</title>
+<style>
+  @font-face { font-family: 'Lalezar'; src: url(fonts/lalezar-ar.woff2) format('woff2'); font-display: block; }
+  @font-face { font-family: 'Tajawal'; font-weight: 500; src: url(fonts/tajawal-500-ar.woff2) format('woff2'); }
+  @font-face { font-family: 'Tajawal'; font-weight: 700; src: url(fonts/tajawal-700-ar.woff2) format('woff2'); }
+  @font-face { font-family: 'Tajawal'; font-weight: 800; src: url(fonts/tajawal-800-ar.woff2) format('woff2'); }
+
+  :root {
+    --orange: #EA5B2F; --orange-600: #C94A1F; --orange-400: #F07A52; --orange-100: #FDE9DF;
+    --peach: #FBE3D3; --brown: #4E3127; --brown-700: #3A241C; --meat: #8A4B2E;
+    --cream: #F7F2EE; --text: #1A1A1A; --text-2: #5C5C5C; --border: #E8E4E1;
+    --font-display: 'Lalezar', sans-serif;
+    --font-body: 'Tajawal', 'Segoe UI', sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; }
+  html, body { background: var(--cream); color: var(--text); font-family: var(--font-body); }
+  html, body { overflow-x: clip; }
+  body { min-height: 100svh; }
+
+  /* faint line-art pattern feel: scattered orange strokes */
+  .bg-pattern { position: fixed; inset: 0; pointer-events: none; opacity: .07;
+    background-image:
+      radial-gradient(circle at 12% 18%, transparent 18px, var(--orange) 19px 21px, transparent 22px),
+      radial-gradient(circle at 88% 72%, transparent 26px, var(--orange) 27px 29px, transparent 30px),
+      radial-gradient(circle at 70% 12%, transparent 12px, var(--orange) 13px 15px, transparent 16px);
+  }
+
+  /* ---------- nav ---------- */
+  nav { position: relative; z-index: 2; display: flex; align-items: center; justify-content: space-between;
+        padding: 18px clamp(16px, 4vw, 56px); }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 800; color: var(--brown); font-size: 18px; }
+  .brand .mark { width: 40px; height: 40px; border-radius: 50%; background: var(--orange); display: grid; place-items: center; }
+  .links { display: flex; gap: 28px; font-weight: 700; color: var(--brown); font-size: 15px; }
+  .links a { color: inherit; text-decoration: none; }
+  .links a.on { color: var(--orange); }
+  .nav-actions { display: flex; gap: 10px; align-items: center; }
+  .icon-btn { width: 44px; height: 44px; border-radius: 12px; border: 1.5px solid var(--border); background: #fff;
+              display: grid; place-items: center; position: relative; }
+  .icon-btn .badge { position: absolute; top: -6px; left: -6px; background: var(--orange); color: #fff; font-size: 11px;
+              font-weight: 800; border-radius: 99px; min-width: 20px; height: 20px; display: grid; place-items: center; }
+
+  /* ---------- hero ---------- */
+  .hero { position: relative; z-index: 1; display: grid; justify-items: center; text-align: center;
+          padding: clamp(24px, 5vh, 64px) clamp(16px, 4vw, 56px) 48px; gap: clamp(14px, 2.4vh, 26px); }
+
+  .label { --clip: polygon(0 0,100% 0,100% 72%,50% 100%,0 72%);
+           background: var(--orange); color: #fff; font-weight: 800; font-size: clamp(13px, 1.4vw, 16px);
+           padding: 8px 22px 16px; clip-path: var(--clip); border-radius: 6px; }
+
+  /* The lockup: word (right) — kashida — alif-skewer — grill (left) */
+  .lockup { --fs: clamp(78px, 12.5vw, 188px);
+            display: flex; align-items: flex-end; direction: rtl; gap: 0; font-size: var(--fs); line-height: 1; }
+  .word { font-family: var(--font-display); color: var(--orange); font-weight: 400; white-space: nowrap;
+          line-height: .9; letter-spacing: 0; }
+  /* the skewer (alif) and grill are sized in em so they scale with the word */
+  .spit { width: .62em; height: 1.7em; margin-inline-start: -.24em; margin-bottom: .085em; flex: none; }
+  .grill { width: .66em; height: 1.62em; margin-inline-start: .06em; margin-bottom: .02em; flex: none; }
+  .spit svg, .grill svg { width: 100%; height: 100%; display: block; overflow: visible; }
+
+  .tagline { font-family: var(--font-display); color: var(--brown); font-size: clamp(26px, 3.6vw, 52px); line-height: 1.2; }
+  .sub { color: var(--text-2); font-size: clamp(15px, 1.5vw, 19px); max-width: 34ch; line-height: 1.7; font-weight: 500; }
+
+  .ctas { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; }
+  .btn { font-family: var(--font-body); font-weight: 800; font-size: 17px; border-radius: 14px; padding: 15px 26px;
+         border: 0; display: inline-flex; gap: 10px; align-items: center; cursor: pointer; }
+  .btn.primary { background: var(--orange); color: #fff; box-shadow: 0 8px 24px rgba(234,91,47,.32); }
+  .btn.ghost { background: #fff; color: var(--brown); border: 1.5px solid var(--border); }
+
+  .chips { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+  .chip { background: #fff; border: 1px solid var(--border); border-radius: 99px; padding: 7px 14px; font-size: 14px;
+          font-weight: 700; color: var(--brown); display: inline-flex; gap: 7px; align-items: center; }
+  .chip i { width: 8px; height: 8px; border-radius: 50%; background: var(--orange); display: inline-block; }
+
+  .scroll-hint { color: var(--orange-600); font-weight: 700; font-size: 14px; display: grid; justify-items: center; gap: 6px; opacity: .85; }
+
+  /* marquee strip */
+  .strip { position: relative; z-index: 1; background: var(--orange); color: #fff; font-family: var(--font-display);
+           font-size: clamp(20px, 2.4vw, 30px); white-space: nowrap; overflow: hidden; padding: 10px 0; transform: rotate(-1.2deg); margin: 8px -10px 0; }
+  .strip span { display: inline-block; padding-inline: 18px; }
+  .strip span::after { content: '•'; padding-inline-start: 36px; opacity: .7; }
+
+  /* ---------- mobile ---------- */
+  @media (max-width: 760px) {
+    .links { display: none; }
+    .lockup { --fs: 24.5vw; }
+    .hero { padding-top: 28px; }
+    .btn { flex: 1 1 100%; justify-content: center; }
+    .ctas { width: 100%; max-width: 420px; }
+    .sticky-order { display: flex; }
+  }
+  .sticky-order { display: none; position: fixed; z-index: 5; inset: auto 12px 12px 12px; background: var(--brown-700); color: #fff;
+                  border-radius: 18px; padding: 10px 10px 10px 16px; align-items: center; justify-content: space-between;
+                  box-shadow: 0 10px 30px rgba(58,36,28,.35); font-weight: 700; }
+  .sticky-order .btn { flex: none; padding: 11px 18px; font-size: 15px; }
+</style>
+</head>
+<body>
+<div class="bg-pattern"></div>
+
+<nav>
+  <div class="brand">
+    <span class="mark" aria-hidden="true">
+      <!-- simplified "b" mark with fork+spoon (placeholder until the real SVG logo) -->
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+        <path d="M7 2.5v19" stroke="#fff" stroke-width="3.4" stroke-linecap="round"/>
+        <circle cx="13.2" cy="14.6" r="6.3" stroke="#fff" stroke-width="3.4"/>
+      </svg>
+    </span>
+    بلدنا
+  </div>
+  <div class="links">
+    <a class="on" href="#">الرئيسية</a><a href="#">المنيو</a><a href="#">اطلب للاستلام</a><a href="#">تتبّع طلبي</a><a href="#">تواصل</a>
+  </div>
+  <div class="nav-actions">
+    <span class="icon-btn" aria-label="السلة">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#4E3127" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 7h14l-1.2 11.2a2 2 0 0 1-2 1.8H8.2a2 2 0 0 1-2-1.8L5 7Z"/><path d="M9 7V6a3 3 0 0 1 6 0v1"/></svg>
+      <span class="badge">2</span>
+    </span>
+  </div>
+</nav>
+
+<main class="hero">
+  <span class="label">شاورما طازة كل يوم</span>
+
+  <h1 class="lockup" aria-label="بلدنا">
+    <!-- word: "بلدن" + tatweel chain = the long kashida between ن and ا -->
+    <span class="word" aria-hidden="true">بلدنـــــ</span>
+
+    <!-- ا = the shawarma skewer -->
+    <span class="spit" aria-hidden="true">
+      <svg viewBox="0 0 124 340">
+        <defs>
+          <linearGradient id="meat" x1="0" x2="1">
+            <stop offset="0" stop-color="#7A3F25"/>
+            <stop offset=".45" stop-color="#A65A33"/>
+            <stop offset=".8" stop-color="#C8743F"/>
+            <stop offset="1" stop-color="#E08A4E"/>
+          </linearGradient>
+          <clipPath id="cone"><path d="M8 66 C8 48 116 48 116 66 L96 266 C94 284 30 284 28 266 Z"/></clipPath>
+        </defs>
+        <!-- rod = the alif stroke, same orange as the word -->
+        <rect x="50" y="0" width="24" height="340" rx="12" fill="#EA5B2F"/>
+        <!-- top cap -->
+        <rect x="18" y="44" width="88" height="14" rx="7" fill="#3A241C"/>
+        <!-- meat cone -->
+        <g clip-path="url(#cone)">
+          <rect x="0" y="40" width="124" height="260" fill="url(#meat)"/>
+          <!-- layered slices -->
+          <g fill="none" stroke-linecap="round">
+            <path d="M8 86 q26 10 54 0 t56 0" stroke="#5E2F1B" stroke-width="5" opacity=".55"/>
+            <path d="M8 116 q26 9 54 0 t56 0" stroke="#F4A36B" stroke-width="4" opacity=".55"/>
+            <path d="M8 146 q26 10 54 0 t56 0" stroke="#5E2F1B" stroke-width="5" opacity=".5"/>
+            <path d="M8 176 q26 9 54 0 t56 0" stroke="#F4A36B" stroke-width="4" opacity=".5"/>
+            <path d="M8 206 q26 10 54 0 t56 0" stroke="#5E2F1B" stroke-width="5" opacity=".5"/>
+            <path d="M8 236 q26 9 54 0 t56 0" stroke="#F4A36B" stroke-width="4" opacity=".45"/>
+          </g>
+          <!-- charred bits on the grill-facing (left) side -->
+          <g fill="#3A241C" opacity=".75">
+            <ellipse cx="22" cy="100" rx="9" ry="5"/><ellipse cx="30" cy="160" rx="7" ry="4"/>
+            <ellipse cx="20" cy="214" rx="8" ry="4.5"/><ellipse cx="40" cy="128" rx="5" ry="3"/>
+            <ellipse cx="36" cy="244" rx="6" ry="3.5"/>
+          </g>
+          <!-- highlight on the right -->
+          <path d="M96 70 L88 262" stroke="#FBE3D3" stroke-width="6" stroke-linecap="round" opacity=".35"/>
+        </g>
+        <!-- drip tray -->
+        <rect x="30" y="290" width="64" height="10" rx="5" fill="#3A241C"/>
+      </svg>
+    </span>
+
+    <!-- the vertical grill, to the left of the skewer -->
+    <span class="grill" aria-hidden="true">
+      <svg viewBox="0 0 130 320">
+        <defs>
+          <radialGradient id="glow" cx=".55" cy=".5" r=".7">
+            <stop offset="0" stop-color="#FFD2A8"/>
+            <stop offset=".35" stop-color="#F07A52"/>
+            <stop offset=".75" stop-color="#EA5B2F"/>
+            <stop offset="1" stop-color="#C94A1F"/>
+          </radialGradient>
+          <pattern id="mesh" width="10" height="10" patternUnits="userSpaceOnUse">
+            <path d="M0 0H10M0 0V10" stroke="#9E3517" stroke-width="1.6" opacity=".55"/>
+          </pattern>
+          <filter id="blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="9"/></filter>
+        </defs>
+        <!-- heat glow spilling toward the meat (right side) -->
+        <ellipse cx="118" cy="160" rx="34" ry="120" fill="#F07A52" opacity=".35" filter="url(#blur)"/>
+        <!-- frame -->
+        <rect x="10" y="8" width="100" height="292" rx="16" fill="#3A241C"/>
+        <!-- three burner panels -->
+        <g>
+          <rect x="24" y="24" width="72" height="80" rx="8" fill="url(#glow)"/><rect x="24" y="24" width="72" height="80" rx="8" fill="url(#mesh)"/>
+          <rect x="24" y="116" width="72" height="80" rx="8" fill="url(#glow)"/><rect x="24" y="116" width="72" height="80" rx="8" fill="url(#mesh)"/>
+          <rect x="24" y="208" width="72" height="80" rx="8" fill="url(#glow)"/><rect x="24" y="208" width="72" height="80" rx="8" fill="url(#mesh)"/>
+        </g>
+        <!-- side rail + knobs -->
+        <rect x="16" y="300" width="88" height="10" rx="5" fill="#3A241C"/>
+        <circle cx="30" cy="16" r="3.5" fill="#F07A52"/><circle cx="44" cy="16" r="3.5" fill="#FBE3D3" opacity=".6"/>
+        <!-- heat waves -->
+        <g fill="none" stroke="#EA5B2F" stroke-width="3" stroke-linecap="round" opacity=".55">
+          <path d="M118 70 q8 10 0 20 t0 20"/>
+          <path d="M120 150 q8 10 0 20 t0 20"/>
+          <path d="M118 230 q8 10 0 20 t0 20"/>
+        </g>
+      </svg>
+    </span>
+  </h1>
+
+  <p class="tagline">الطعم على أصولـــه</p>
+  <p class="sub">شاورما، كريسبي، ومأكولات شرقية من مطبخ بلدنا في غزة. اطلب من طاولتك أو جهّز طلبك من البيت واستلمه سخن.</p>
+
+  <div class="ctas">
+    <button class="btn primary">اطلب الآن
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>
+    </button>
+    <button class="btn ghost">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#4E3127" stroke-width="2.2" stroke-linecap="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><path d="M14 14h3v3M21 14v.01M14 21h7v-4"/></svg>
+      امسح QR الطاولة
+    </button>
+  </div>
+
+  <div class="chips">
+    <span class="chip"><i></i>استلام من المطعم</span>
+    <span class="chip"><i></i>طلب مسبق من البيت</span>
+    <span class="chip"><i></i>مفتوح الآن · حتى 12 بالليل</span>
+  </div>
+
+  <div class="scroll-hint">انزل وشوف الساندويش كيف بتركّب
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#C94A1F" stroke-width="2.4" stroke-linecap="round"><path d="M6 9l6 6 6-6"/></svg>
+  </div>
+</main>
+
+<div class="strip" aria-hidden="true">
+  <span>شاورما</span><span>كريسبي</span><span>مشاوي</span><span>فرشوحة</span><span>صاروخ شاورما</span><span>الطعم على أصوله</span><span>شاورما</span><span>كريسبي</span><span>مشاوي</span>
+</div>
+
+<div class="sticky-order"><span>طلبك: 2 أصناف · 38 ₪</span><button class="btn primary">كمّل الطلب</button></div>
+</body>
+</html>

@@ -1,0 +1,38 @@
+import { z } from 'zod'
+
+/** Menu shapes shared by the API and the web app (PRD §9). Prices are in ILS. */
+export const ItemVariant = z.object({
+  id: z.string(),
+  label: z.string(), // ربع / نص / كامل، صغير / وسط / كبير
+  price: z.number().nonnegative(),
+})
+export type ItemVariant = z.infer<typeof ItemVariant>
+
+export const ItemAddon = z.object({
+  id: z.string(),
+  name: z.string(),
+  price: z.number().nonnegative(),
+})
+export type ItemAddon = z.infer<typeof ItemAddon>
+
+export const MenuItem = z.object({
+  id: z.string(),
+  categoryId: z.string(),
+  nameAr: z.string(),
+  nameEn: z.string().optional(),
+  description: z.string().optional(),
+  imageUrl: z.string().url().optional(),
+  isAvailable: z.boolean(),
+  isFeatured: z.boolean(),
+  variants: z.array(ItemVariant).min(1),
+  addons: z.array(ItemAddon),
+})
+export type MenuItem = z.infer<typeof MenuItem>
+
+export const Category = z.object({
+  id: z.string(),
+  nameAr: z.string(),
+  nameEn: z.string().optional(),
+  sort: z.number().int(),
+})
+export type Category = z.infer<typeof Category>

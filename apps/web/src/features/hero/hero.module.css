@@ -1,0 +1,270 @@
+/* Hero: orange card with the بلدنا lockup (kashida + alif-as-skewer + grill)
+   and two crossing marquee tapes. Approved mockup: docs/mockups/hero-v5-variants.html?v=2
+   Motion is CSS-only; globals.css turns it off under prefers-reduced-motion. */
+
+/* ---------- card ---------- */
+.card {
+  position: relative;
+  justify-self: center;
+  width: 100%;
+  max-width: 640px;
+  padding: 8% 7% 9%;
+  display: grid;
+  place-items: center;
+}
+.card::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  background: var(--color-orange);
+  border-radius: var(--radius-card);
+  box-shadow: 10px 10px 0 var(--color-brown-700);
+  animation: fade 0.5s ease both;
+}
+
+/* ---------- lockup ---------- */
+.lockup {
+  --fs: clamp(64px, 9.4vw, 148px);
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: flex-end;
+  font-size: var(--fs);
+  line-height: 1;
+}
+.word {
+  font-family: var(--font-display);
+  color: var(--color-cream-ink);
+  white-space: nowrap;
+  line-height: 0.9;
+  animation: write 0.9s var(--ease-out-soft) 0.25s both;
+}
+.spit {
+  position: relative;
+  z-index: 1;
+  flex: none;
+  width: 0.62em;
+  height: 1.7em;
+  margin-inline-start: -0.24em; /* the kashida runs under the rod */
+  margin-bottom: 0.085em;
+  animation: rise 0.8s var(--ease-out-soft) 0.9s both;
+}
+.grill {
+  flex: none;
+  width: 0.66em;
+  height: 1.62em;
+  margin-inline-start: 0.06em;
+  margin-bottom: 0.02em;
+  animation: fade 0.6s ease 1.3s both;
+}
+.spit svg,
+.grill svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+/* ---------- svg parts ---------- */
+.rod {
+  fill: var(--color-cream-ink);
+}
+.dark {
+  fill: var(--color-brown-700);
+}
+.sliceDark {
+  fill: none;
+  stroke: #5e2f1b;
+  stroke-width: 5;
+  opacity: 0.5;
+  stroke-linecap: round;
+}
+.sliceLight {
+  fill: none;
+  stroke: #f4a36b;
+  stroke-width: 4;
+  opacity: 0.5;
+  stroke-linecap: round;
+}
+.char {
+  fill: var(--color-brown-700);
+  opacity: 0.75;
+}
+.sheen {
+  fill: #ffe7d2;
+  opacity: 0.35;
+  animation: sheen 2.8s linear infinite;
+}
+.panel {
+  animation: flicker 2.6s ease-in-out 1.9s infinite;
+}
+.wave {
+  fill: none;
+  stroke: var(--color-cream-ink);
+  stroke-width: 3;
+  stroke-linecap: round;
+  opacity: 0.6;
+  transform-box: fill-box;
+  animation: heat 2.2s ease-out infinite;
+}
+.wave:nth-of-type(2) {
+  animation-delay: 0.7s;
+}
+.wave:nth-of-type(3) {
+  animation-delay: 1.4s;
+}
+
+/* ---------- crossing tapes ---------- */
+.tapes {
+  position: relative;
+  z-index: 3;
+  height: clamp(120px, 13vw, 170px);
+  margin-top: -10px;
+}
+.tape {
+  position: absolute;
+  left: -4%;
+  right: -4%;
+  top: 50%;
+  translate: 0 -50%;
+  overflow: hidden;
+  direction: ltr;
+  padding: 10px 0;
+  font-family: var(--font-display);
+  font-size: clamp(20px, 2.3vw, 30px);
+}
+.tapeFront {
+  z-index: 2;
+  rotate: 3deg;
+  background: var(--color-orange);
+  color: #fff;
+  box-shadow: 0 6px 0 rgba(58, 36, 28, 0.15);
+}
+.tapeBack {
+  z-index: 1;
+  rotate: -3deg;
+  background: var(--color-brown-700);
+  color: var(--color-orange-400);
+}
+.track {
+  display: flex;
+  width: max-content;
+  animation: marquee 38s linear infinite;
+}
+.tapeBack .track {
+  animation-duration: 44s;
+  animation-direction: reverse;
+}
+.item {
+  direction: rtl;
+  display: inline-flex;
+  align-items: center;
+  gap: 26px;
+  padding-inline: 13px;
+  white-space: nowrap;
+}
+.item::after {
+  content: '';
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: currentColor;
+  opacity: 0.7;
+}
+
+/* entrance for the text column */
+.enter {
+  animation: up 0.6s var(--ease-out-soft) both;
+}
+
+/* ---------- keyframes ---------- */
+/* Arabic ticker moves left→right so the first word leads */
+@keyframes marquee {
+  from {
+    transform: translateX(-50%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+/* RTL "writing": reveal from the right edge to the left */
+@keyframes write {
+  from {
+    clip-path: inset(-20% 0 -20% 100%);
+  }
+  to {
+    clip-path: inset(-20% 0 -20% 0);
+  }
+}
+@keyframes rise {
+  from {
+    transform: translateY(40%);
+    opacity: 0;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes up {
+  from {
+    transform: translateY(14px);
+    opacity: 0;
+  }
+}
+@keyframes flicker {
+  0%,
+  100% {
+    filter: brightness(1);
+  }
+  40% {
+    filter: brightness(1.18);
+  }
+  70% {
+    filter: brightness(0.95);
+  }
+}
+@keyframes sheen {
+  from {
+    transform: translateX(-60px);
+  }
+  to {
+    transform: translateX(140px);
+  }
+}
+@keyframes heat {
+  0% {
+    transform: translateY(8px);
+    opacity: 0;
+  }
+  40% {
+    opacity: 0.7;
+  }
+  100% {
+    transform: translateY(-14px);
+    opacity: 0;
+  }
+}
+
+/* ---------- mobile ---------- */
+@media (max-width: 767px) {
+  .card {
+    padding: 11% 5%;
+  }
+  .card::before {
+    border-radius: 28px;
+    box-shadow: 6px 6px 0 var(--color-brown-700);
+  }
+  .lockup {
+    --fs: 20.5vw;
+  }
+  .tapes {
+    height: 120px;
+  }
+}

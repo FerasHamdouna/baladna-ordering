@@ -1,0 +1,316 @@
+<!doctype html>
+<html lang="ar" dir="rtl" data-v="1">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>بلدنا — 5 نسخ للـ Hero</title>
+<script>
+  // ?v=1..5 picks the variant, ?shot=1 hides the switcher (for screenshots)
+  (function () {
+    var q = new URLSearchParams(location.search);
+    document.documentElement.dataset.v = q.get('v') || '1';
+    if (q.get('shot')) document.documentElement.dataset.shot = '1';
+  })();
+</script>
+<style>
+  @font-face { font-family: 'Lalezar'; src: url(fonts/lalezar-ar.woff2) format('woff2'); font-display: block; }
+  @font-face { font-family: 'Tajawal'; font-weight: 500; src: url(fonts/tajawal-500-ar.woff2) format('woff2'); }
+  @font-face { font-family: 'Tajawal'; font-weight: 700; src: url(fonts/tajawal-700-ar.woff2) format('woff2'); }
+  @font-face { font-family: 'Tajawal'; font-weight: 800; src: url(fonts/tajawal-800-ar.woff2) format('woff2'); }
+
+  :root {
+    --orange: #EA5B2F; --orange-600: #C94A1F; --orange-400: #F07A52; --peach: #FBE3D3;
+    --brown: #4E3127; --brown-700: #3A241C; --cream: #F7F2EE; --white: #fff;
+    --text-2: #5C5C5C; --border: #E8E4E1;
+    --font-display: 'Lalezar', sans-serif; --font-body: 'Tajawal', 'Segoe UI', sans-serif;
+
+    /* per-variant tokens (v1 defaults) */
+    --bg: var(--cream); --ink: var(--brown); --muted: var(--text-2);
+    --word: var(--orange); --rod: var(--orange); --frame: var(--brown-700); --cap: var(--brown-700);
+    --btn-bg: var(--orange); --btn-ink: #fff; --ghost-bg: #fff; --ghost-ink: var(--brown); --ghost-bd: var(--border);
+    --chip-bg: #fff; --chip-bd: var(--border); --label-bg: var(--orange); --label-ink: #fff;
+    --wave: var(--orange);
+  }
+  * { box-sizing: border-box; margin: 0; }
+  html, body { overflow-x: clip; }
+  body { background: var(--bg); color: var(--ink); font-family: var(--font-body); min-height: 100svh; transition: background .3s; }
+
+  /* ---------- nav ---------- */
+  nav { position: relative; z-index: 3; display: flex; align-items: center; justify-content: space-between; padding: 18px clamp(16px, 4vw, 56px); }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 18px; color: var(--ink); }
+  .brand .mark { width: 40px; height: 40px; border-radius: 50%; background: var(--orange); display: grid; place-items: center; }
+  .links { display: flex; gap: 28px; font-weight: 700; font-size: 15px; }
+  .links a { color: var(--ink); text-decoration: none; opacity: .9; }
+  .links a.on { color: var(--orange); opacity: 1; }
+  .icon-btn { width: 44px; height: 44px; border-radius: 12px; border: 1.5px solid var(--ghost-bd); background: var(--ghost-bg); display: grid; place-items: center; position: relative; }
+  .icon-btn svg { stroke: var(--ghost-ink); }
+  .icon-btn .badge { position: absolute; top: -6px; left: -6px; background: var(--orange); color: #fff; font-size: 11px; font-weight: 800; border-radius: 99px; min-width: 20px; height: 20px; display: grid; place-items: center; }
+
+  /* ---------- hero ---------- */
+  .hero { position: relative; z-index: 1; display: grid; justify-items: center; text-align: center;
+          padding: clamp(20px, 4vh, 56px) clamp(16px, 4vw, 56px) 40px; gap: clamp(14px, 2.4vh, 26px); }
+  .label { background: var(--label-bg); color: var(--label-ink); font-weight: 800; font-size: clamp(13px, 1.4vw, 16px);
+           padding: 8px 22px 16px; clip-path: polygon(0 0,100% 0,100% 72%,50% 100%,0 72%); border-radius: 6px; }
+
+  .lockup { --fs: clamp(78px, 12.5vw, 188px); position: relative; display: flex; align-items: flex-end; font-size: var(--fs); line-height: 1; }
+  .word { font-family: var(--font-display); color: var(--word); white-space: nowrap; line-height: .9; }
+  .spit { width: .62em; height: 1.7em; margin-inline-start: -.24em; margin-bottom: .085em; flex: none; position: relative; z-index: 1; }
+  .grill { width: .66em; height: 1.62em; margin-inline-start: .06em; margin-bottom: .02em; flex: none; }
+  .spit svg, .grill svg { width: 100%; height: 100%; display: block; overflow: visible; }
+
+  /* svg parts (classes so each variant can restyle) */
+  .rod { fill: var(--rod); }
+  .cap, .tray, .rail { fill: var(--cap); }
+  .cone { fill: url(#meatGrad); }
+  .s-dark { stroke: #5E2F1B; stroke-width: 5; fill: none; opacity: .5; stroke-linecap: round; }
+  .s-light { stroke: #F4A36B; stroke-width: 4; fill: none; opacity: .5; stroke-linecap: round; }
+  .char { fill: #3A241C; opacity: .75; }
+  .sheen { fill: #FFE7D2; opacity: .35; }
+  .frame { fill: var(--frame); }
+  .panel { fill: url(#glowGrad); }
+  .mesh { fill: url(#meshPat); }
+  .knob1 { fill: var(--orange-400); } .knob2 { fill: var(--peach); opacity: .6; }
+  .wave { fill: none; stroke: var(--wave); stroke-width: 3; stroke-linecap: round; opacity: .6; }
+  .heat { fill: var(--orange-400); opacity: .35; }
+
+  .tagline { font-family: var(--font-display); color: var(--ink); font-size: clamp(26px, 3.6vw, 52px); line-height: 1.2; }
+  .sub { color: var(--muted); font-size: clamp(15px, 1.5vw, 19px); max-width: 34ch; line-height: 1.7; font-weight: 500; }
+  .ctas { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; }
+  .btn { font-family: var(--font-body); font-weight: 800; font-size: 17px; border-radius: 14px; padding: 15px 26px; border: 0; display: inline-flex; gap: 10px; align-items: center; cursor: pointer; }
+  .btn.primary { background: var(--btn-bg); color: var(--btn-ink); box-shadow: 0 8px 24px rgba(58,36,28,.22); }
+  .btn.primary svg { stroke: var(--btn-ink); }
+  .btn.ghost { background: var(--ghost-bg); color: var(--ghost-ink); border: 1.5px solid var(--ghost-bd); }
+  .btn.ghost svg { stroke: var(--ghost-ink); }
+  .chips { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+  .chip { background: var(--chip-bg); border: 1px solid var(--chip-bd); color: var(--ink); border-radius: 99px; padding: 7px 14px; font-size: 14px; font-weight: 700; display: inline-flex; gap: 7px; align-items: center; }
+  .chip i { width: 8px; height: 8px; border-radius: 50%; background: var(--orange); }
+
+  .stickers { display: none; }
+  .bg-art { display: none; }
+
+  /* ---------- motion ---------- */
+  @keyframes write { from { clip-path: inset(-20% 0 -20% 100%); } to { clip-path: inset(-20% 0 -20% 0); } }
+  @keyframes rise { from { transform: translateY(40%); opacity: 0; } to { transform: none; opacity: 1; } }
+  @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes up { from { transform: translateY(14px); opacity: 0; } to { transform: none; opacity: 1; } }
+  @keyframes flicker { 0%,100% { filter: brightness(1); } 40% { filter: brightness(1.18); } 70% { filter: brightness(.95); } }
+  @keyframes sheen { from { transform: translateX(-60px); } to { transform: translateX(140px); } }
+  @keyframes heat { 0% { transform: translateY(8px); opacity: 0; } 40% { opacity: .7; } 100% { transform: translateY(-14px); opacity: 0; } }
+  @keyframes sway { 0%,100% { transform: rotate(var(--r, -6deg)); } 50% { transform: rotate(calc(var(--r, -6deg) + 4deg)); } }
+
+  .word { animation: write .9s cubic-bezier(.22,1,.36,1) .15s both; }
+  .spit { animation: rise .8s cubic-bezier(.22,1,.36,1) .8s both; }
+  .grill { animation: fadeIn .6s ease 1.2s both; }
+  .panel { animation: flicker 2.6s ease-in-out 1.8s infinite; }
+  .sheen { animation: sheen 2.8s linear infinite; }
+  .wave { animation: heat 2.2s ease-out infinite; transform-box: fill-box; }
+  .wave:nth-of-type(2) { animation-delay: .7s; } .wave:nth-of-type(3) { animation-delay: 1.4s; }
+  .hero > :not(.lockup-wrap):not(.lockup) { animation: up .6s cubic-bezier(.22,1,.36,1) both; }
+  .hero > .label { animation-delay: .1s; } .hero > .tagline { animation-delay: 1.4s; } .hero > .sub { animation-delay: 1.5s; }
+  .hero > .ctas { animation-delay: 1.6s; } .hero > .chips { animation-delay: 1.7s; }
+  .sticker { animation: sway 3.2s ease-in-out infinite; }
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; } }
+
+  /* =========================================================
+     V2 — Orange full bleed (bold, like the Instagram avatar)
+     ========================================================= */
+  [data-v="2"] { --bg: var(--orange); --ink: #fff; --muted: #FFE3D6; --word: #FFF6EF; --rod: #FFF6EF;
+    --frame: var(--brown-700); --cap: var(--brown-700); --btn-bg: var(--brown-700); --btn-ink: #fff;
+    --ghost-bg: transparent; --ghost-ink: #fff; --ghost-bd: rgba(255,255,255,.55);
+    --chip-bg: rgba(255,255,255,.14); --chip-bd: rgba(255,255,255,.35); --label-bg: #fff; --label-ink: var(--orange); --wave: #FFF6EF; }
+  [data-v="2"] .brand .mark { background: #fff; } [data-v="2"] .brand .mark path, [data-v="2"] .brand .mark circle { stroke: var(--orange); }
+  [data-v="2"] .links a.on { color: #fff; text-decoration: underline; text-underline-offset: 8px; text-decoration-thickness: 3px; }
+  [data-v="2"] .chip i { background: #fff; }
+  [data-v="2"] .heat { fill: #FFD2A8; opacity: .45; }
+  [data-v="2"] .bg-art { display: block; position: absolute; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; }
+  [data-v="2"] .bg-art span { position: absolute; font-family: var(--font-display); color: rgba(255,255,255,.07); font-size: 42vw; line-height: 1; white-space: nowrap; top: 8%; right: -6vw; }
+
+  /* =========================================================
+     V3 — Night kitchen (dark, the grill lights the scene)
+     ========================================================= */
+  [data-v="3"] { --bg: #1B120E; --ink: #F7EDE6; --muted: #C9B5A8; --word: var(--orange); --rod: var(--orange);
+    --frame: #0F0907; --cap: #0F0907; --ghost-bg: rgba(255,255,255,.04); --ghost-ink: #F7EDE6; --ghost-bd: rgba(255,255,255,.16);
+    --chip-bg: rgba(255,255,255,.05); --chip-bd: rgba(255,255,255,.12); }
+  [data-v="3"] body { background: radial-gradient(60% 55% at 38% 42%, rgba(234,91,47,.30), transparent 70%), #1B120E; }
+  [data-v="3"] .word { text-shadow: 0 0 .25em rgba(234,91,47,.45); }
+  [data-v="3"] .grill { filter: drop-shadow(0 0 .18em rgba(240,122,82,.7)); }
+  [data-v="3"] .heat { opacity: .6; }
+  [data-v="3"] .knob1 { fill: #FFB27D; }
+
+  /* =========================================================
+     V4 — Line-art (outline style of the packaging paper)
+     ========================================================= */
+  [data-v="4"] { --bg: #fff; --word: transparent; --rod: #fff; --frame: #fff; --cap: #fff; }
+  [data-v="4"] .word { -webkit-text-stroke: .06em var(--orange); paint-order: stroke fill; color: var(--peach); }
+  [data-v="4"] .rod, [data-v="4"] .cap, [data-v="4"] .tray, [data-v="4"] .rail, [data-v="4"] .frame { stroke: var(--orange); stroke-width: 5; }
+  [data-v="4"] .cone { fill: var(--peach); stroke: var(--orange); stroke-width: 5; }
+  [data-v="4"] .s-dark, [data-v="4"] .s-light { stroke: var(--orange); opacity: .9; stroke-width: 3.5; }
+  [data-v="4"] .char { fill: none; stroke: var(--orange); stroke-width: 3; opacity: .8; }
+  [data-v="4"] .sheen { display: none; }
+  [data-v="4"] .panel { fill: #FFF3EC; stroke: var(--orange); stroke-width: 4; }
+  [data-v="4"] .mesh { fill: none; }
+  [data-v="4"] .heat { display: none; }
+  [data-v="4"] .bg-art { display: block; position: absolute; inset: 0; z-index: 0; pointer-events: none; opacity: .14;
+     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220' viewBox='0 0 220 220' fill='none' stroke='%23EA5B2F' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M30 40c10-14 40-14 50 0l-6 34c-2 8-36 8-38 0z'/%3E%3Cpath d='M55 20v80'/%3E%3Cpath d='M140 30c20 0 40 10 44 30-20 6-50 6-70 0 4-20 14-30 26-30z'/%3E%3Cpath d='M116 66h70l-6 10h-58z'/%3E%3Cpath d='M40 150c30-16 70-16 100 0'/%3E%3Cpath d='M44 150c4 22 88 22 92 0'/%3E%3Ccircle cx='170' cy='170' r='22'/%3E%3Cpath d='M160 162l20 16M180 162l-20 16'/%3E%3C/svg%3E");
+     background-size: 220px; }
+
+  /* =========================================================
+     V5 — Split layout + stickers (playful, Crav-style)
+     ========================================================= */
+  [data-v="5"] .hero { grid-template-columns: 1fr 1.15fr; align-items: center; text-align: start; justify-items: start;
+     max-width: 1320px; margin-inline: auto; column-gap: 40px; padding-top: clamp(24px, 6vh, 72px); }
+  [data-v="5"] .text-col { display: grid; gap: 22px; justify-items: start; }
+  [data-v="5"] .hero > .label, [data-v="5"] .hero > .tagline, [data-v="5"] .hero > .sub, [data-v="5"] .hero > .ctas, [data-v="5"] .hero > .chips { grid-column: 1; }
+  [data-v="5"] .lockup-wrap { grid-column: 2; grid-row: 1 / span 5; justify-self: center; position: relative; padding: 7% 7% 8%; }
+  [data-v="5"] .lockup-wrap::before { content: ''; position: absolute; inset: 0; background: var(--orange); border-radius: 44px; z-index: 0; box-shadow: 10px 10px 0 var(--brown-700); }
+  [data-v="5"] .lockup { --fs: clamp(70px, 9.6vw, 150px); z-index: 1; }
+  [data-v="5"] { --word: #FFF6EF; --rod: #FFF6EF; }
+  [data-v="5"] .tagline { font-size: clamp(40px, 5.4vw, 84px); line-height: 1.05; }
+  [data-v="5"] .ctas, [data-v="5"] .chips { justify-content: flex-start; }
+  [data-v="5"] .stickers { display: block; }
+  .sticker { position: absolute; z-index: 2; font-family: var(--font-display); font-size: clamp(15px, 1.5vw, 22px); background: var(--peach); color: var(--orange-600);
+     padding: 6px 16px 8px; border-radius: 99px; border: 3px solid var(--brown-700); box-shadow: 4px 4px 0 var(--brown-700); white-space: nowrap; }
+  .st1 { --r: -10deg; top: -4%; right: 6%; } .st2 { --r: 6deg; bottom: -5%; right: 10%; background: #fff; } .st3 { --r: -6deg; top: -4%; left: 8%; background: var(--brown-700); color: #fff; border-color: var(--brown-700); box-shadow: 4px 4px 0 var(--orange-600); }
+
+  /* lockup-wrap is just a passthrough outside v5 */
+  .lockup-wrap { display: contents; }
+  [data-v="5"] .lockup-wrap { display: block; }
+
+  /* ---------- mobile ---------- */
+  @media (max-width: 760px) {
+    .links { display: none; }
+    .lockup { --fs: 24.5vw; }
+    .hero { padding-top: 24px; }
+    .btn { flex: 1 1 100%; justify-content: center; }
+    .ctas { width: 100%; max-width: 420px; }
+    [data-v="5"] .hero { grid-template-columns: 1fr; text-align: center; justify-items: center; }
+    [data-v="5"] .lockup-wrap { grid-column: 1; grid-row: 2; width: 100%; padding: 9% 4% 9%; margin-block: 10px; }
+    [data-v="5"] .lockup { --fs: 21vw; justify-content: center; }
+    [data-v="5"] .hero > * { grid-column: 1 !important; }
+    [data-v="5"] .ctas, [data-v="5"] .chips { justify-content: center; }
+    [data-v="5"] .tagline { font-size: 44px; }
+    [data-v="5"] .st3 { left: 4%; } [data-v="5"] .lockup-wrap::before { border-radius: 28px; box-shadow: 6px 6px 0 var(--brown-700); }
+  }
+
+  /* variant switcher (for choosing) */
+  .switcher { position: fixed; z-index: 10; bottom: 14px; left: 50%; transform: translateX(-50%); display: flex; gap: 6px; align-items: center;
+     background: #1A1A1A; color: #fff; border-radius: 99px; padding: 6px 8px 6px 14px; font: 700 13px var(--font-body); box-shadow: 0 8px 24px rgba(0,0,0,.25); }
+  .switcher a { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; color: #fff; text-decoration: none; font-family: system-ui, sans-serif; }
+  .switcher a.on { background: var(--orange); }
+  [data-shot] .switcher { display: none; }
+</style>
+</head>
+<body>
+<div class="bg-art"><span>بلدنا</span></div>
+
+<nav>
+  <div class="brand">
+    <span class="mark" aria-hidden="true">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none"><path d="M7 2.5v19" stroke="#fff" stroke-width="3.4" stroke-linecap="round"/><circle cx="13.2" cy="14.6" r="6.3" stroke="#fff" stroke-width="3.4"/></svg>
+    </span>
+    بلدنا
+  </div>
+  <div class="links"><a class="on" href="#">الرئيسية</a><a href="#">المنيو</a><a href="#">اطلب للاستلام</a><a href="#">تتبّع طلبي</a><a href="#">تواصل</a></div>
+  <span class="icon-btn" aria-label="السلة">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 7h14l-1.2 11.2a2 2 0 0 1-2 1.8H8.2a2 2 0 0 1-2-1.8L5 7Z"/><path d="M9 7V6a3 3 0 0 1 6 0v1"/></svg>
+    <span class="badge">2</span>
+  </span>
+</nav>
+
+<main class="hero">
+  <span class="label">شاورما طازة كل يوم</span>
+
+  <div class="lockup-wrap">
+    <div class="stickers" aria-hidden="true">
+      <span class="sticker st1">طازة!</span>
+      <span class="sticker st2">سخنة من الصاج</span>
+      <span class="sticker st3">+ ثومية</span>
+    </div>
+    <h1 class="lockup" aria-label="بلدنا">
+      <span class="word" aria-hidden="true">بلدنـــــ</span>
+
+      <!-- ا = the shawarma skewer -->
+      <span class="spit" aria-hidden="true">
+        <svg viewBox="0 0 124 340">
+          <defs>
+            <linearGradient id="meatGrad" x1="0" x2="1">
+              <stop offset="0" stop-color="#7A3F25"/><stop offset=".45" stop-color="#A65A33"/>
+              <stop offset=".8" stop-color="#C8743F"/><stop offset="1" stop-color="#E08A4E"/>
+            </linearGradient>
+            <clipPath id="coneClip"><path d="M8 66 C8 48 116 48 116 66 L96 266 C94 284 30 284 28 266 Z"/></clipPath>
+          </defs>
+          <rect class="rod" x="50" y="0" width="24" height="340" rx="12"/>
+          <rect class="cap" x="18" y="44" width="88" height="14" rx="7"/>
+          <path class="cone" d="M8 66 C8 48 116 48 116 66 L96 266 C94 284 30 284 28 266 Z"/>
+          <g clip-path="url(#coneClip)">
+            <path class="s-dark"  d="M0 86 q31 10 62 0 t62 0"/>
+            <path class="s-light" d="M0 116 q31 9 62 0 t62 0"/>
+            <path class="s-dark"  d="M0 146 q31 10 62 0 t62 0"/>
+            <path class="s-light" d="M0 176 q31 9 62 0 t62 0"/>
+            <path class="s-dark"  d="M0 206 q31 10 62 0 t62 0"/>
+            <path class="s-light" d="M0 236 q31 9 62 0 t62 0"/>
+            <ellipse class="char" cx="22" cy="100" rx="9" ry="5"/><ellipse class="char" cx="30" cy="160" rx="7" ry="4"/>
+            <ellipse class="char" cx="24" cy="214" rx="8" ry="4.5"/><ellipse class="char" cx="40" cy="128" rx="5" ry="3"/>
+            <ellipse class="char" cx="38" cy="244" rx="6" ry="3.5"/>
+            <rect class="sheen" x="0" y="40" width="16" height="260" rx="8"/>
+          </g>
+          <rect class="tray" x="30" y="290" width="64" height="10" rx="5"/>
+        </svg>
+      </span>
+
+      <!-- vertical grill -->
+      <span class="grill" aria-hidden="true">
+        <svg viewBox="0 0 130 320">
+          <defs>
+            <radialGradient id="glowGrad" cx=".55" cy=".5" r=".7">
+              <stop offset="0" stop-color="#FFD2A8"/><stop offset=".35" stop-color="#F07A52"/>
+              <stop offset=".75" stop-color="#EA5B2F"/><stop offset="1" stop-color="#C94A1F"/>
+            </radialGradient>
+            <pattern id="meshPat" width="10" height="10" patternUnits="userSpaceOnUse"><path d="M0 0H10M0 0V10" stroke="#9E3517" stroke-width="1.6" opacity=".55"/></pattern>
+            <filter id="blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="9"/></filter>
+          </defs>
+          <ellipse class="heat" cx="118" cy="160" rx="34" ry="120" filter="url(#blur)"/>
+          <rect class="frame" x="10" y="8" width="100" height="292" rx="16"/>
+          <rect class="panel" x="24" y="24" width="72" height="80" rx="8"/><rect class="mesh" x="24" y="24" width="72" height="80" rx="8"/>
+          <rect class="panel" x="24" y="116" width="72" height="80" rx="8"/><rect class="mesh" x="24" y="116" width="72" height="80" rx="8"/>
+          <rect class="panel" x="24" y="208" width="72" height="80" rx="8"/><rect class="mesh" x="24" y="208" width="72" height="80" rx="8"/>
+          <rect class="rail" x="16" y="300" width="88" height="10" rx="5"/>
+          <circle class="knob1" cx="30" cy="16" r="3.5"/><circle class="knob2" cx="44" cy="16" r="3.5"/>
+          <g>
+            <path class="wave" d="M118 70 q8 10 0 20 t0 20"/>
+            <path class="wave" d="M120 150 q8 10 0 20 t0 20"/>
+            <path class="wave" d="M118 230 q8 10 0 20 t0 20"/>
+          </g>
+        </svg>
+      </span>
+    </h1>
+  </div>
+
+  <p class="tagline">الطعم على أصولـــه</p>
+  <p class="sub">شاورما، كريسبي، ومأكولات شرقية من مطبخ بلدنا في غزة. اطلب من طاولتك أو جهّز طلبك من البيت واستلمه سخن.</p>
+  <div class="ctas">
+    <button class="btn primary">اطلب الآن
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>
+    </button>
+    <button class="btn ghost">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke-width="2.2" stroke-linecap="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><path d="M14 14h3v3M21 14v.01M14 21h7v-4"/></svg>
+      امسح QR الطاولة
+    </button>
+  </div>
+  <div class="chips">
+    <span class="chip"><i></i>استلام من المطعم</span>
+    <span class="chip"><i></i>طلب مسبق من البيت</span>
+    <span class="chip"><i></i>مفتوح الآن</span>
+  </div>
+</main>
+
+<div class="switcher">النسخة:
+  <a href="?v=1">1</a><a href="?v=2">2</a><a href="?v=3">3</a><a href="?v=4">4</a><a href="?v=5">5</a>
+</div>
+<script>
+  document.querySelectorAll('.switcher a').forEach(function (a) {
+    if (a.textContent === document.documentElement.dataset.v) a.classList.add('on');
+  });
+</script>
+</body>
+</html>

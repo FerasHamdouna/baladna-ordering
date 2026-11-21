@@ -1,0 +1,51 @@
+.sticker {
+  position: absolute;
+  z-index: 3;
+  padding: 6px 16px 8px;
+  border: 3px solid var(--color-brown-700);
+  border-radius: 999px;
+  box-shadow: 4px 4px 0 var(--color-brown-700);
+  font-family: var(--font-display);
+  font-size: clamp(15px, 1.5vw, 22px);
+  white-space: nowrap;
+  animation:
+    pop 0.5s var(--ease-pop) var(--delay, 0s) both,
+    sway 3.4s ease-in-out calc(var(--delay, 0s) + 0.5s) infinite;
+}
+
+.peach {
+  background: var(--color-peach);
+  color: var(--color-orange-600);
+}
+.white {
+  background: #fff;
+  color: var(--color-orange-600);
+}
+.brown {
+  background: var(--color-brown-700);
+  color: #fff;
+  box-shadow: 4px 4px 0 var(--color-orange-600);
+}
+
+@keyframes pop {
+  0% {
+    transform: scale(0.4) rotate(var(--r));
+    opacity: 0;
+  }
+  70% {
+    transform: scale(1.12) rotate(var(--r));
+  }
+  100% {
+    transform: scale(1) rotate(var(--r));
+    opacity: 1;
+  }
+}
+@keyframes sway {
+  0%,
+  100% {
+    transform: rotate(var(--r));
+  }
+  50% {
+    transform: rotate(calc(var(--r) + 4deg));
+  }
+}
