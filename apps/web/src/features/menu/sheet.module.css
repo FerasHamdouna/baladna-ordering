@@ -1,0 +1,313 @@
+/*
+ * Item sheet: a full-viewport transparent native <dialog> holding the panel. Bottom sheet on phones,
+ * centred dialog from 760px (as in docs/mockups/menu-v1.html).
+ */
+.dialog {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  overflow: hidden;
+  color: var(--color-brown);
+}
+.dialog[open] {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+.dialog::backdrop {
+  background: rgb(26 16 12 / 0.5);
+  animation: fade 0.3s ease-out both;
+}
+.closing::backdrop {
+  animation: fade 0.22s ease-in reverse both;
+}
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-height: 92svh;
+  overflow: hidden;
+  border-radius: 28px 28px 0 0;
+  background: var(--color-cream);
+  box-shadow: 0 -10px 40px rgb(0 0 0 / 0.2);
+  animation: sheet-up 0.4s var(--ease-out-soft) both;
+}
+.closing .panel {
+  animation: sheet-down 0.25s ease-in both;
+}
+.grab {
+  width: 44px;
+  height: 5px;
+  border-radius: 99px;
+  background: #d8cfc9;
+  margin: 10px auto 0;
+  flex: none;
+}
+/* Bigger invisible grip so the handle is easy to catch with a thumb. */
+.grip {
+  flex: none;
+  padding-bottom: 6px;
+  touch-action: none;
+}
+.scroll {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 4px 18px 16px;
+  display: grid;
+  gap: 18px;
+}
+.hero {
+  position: relative;
+  height: 190px;
+  border-radius: 22px;
+  background: radial-gradient(circle at 30% 25%, rgb(255 255 255 / 0.7), transparent 55%), var(--color-peach);
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  color: var(--color-orange-600);
+}
+.hero > svg {
+  height: 58%;
+}
+.phNote {
+  position: absolute;
+  bottom: 10px;
+  right: 12px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--color-orange-600);
+  background: rgb(255 255 255 / 0.8);
+  border-radius: 99px;
+  padding: 3px 10px;
+}
+.x {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 0;
+  background: #fff;
+  color: var(--color-brown);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  box-shadow: 0 4px 12px rgb(0 0 0 / 0.12);
+}
+.cat {
+  color: var(--color-orange-600);
+  font-weight: 800;
+  font-size: 14px;
+}
+.name {
+  font-family: var(--font-display);
+  font-size: 34px;
+  font-weight: 400;
+  line-height: 1.1;
+}
+.desc {
+  color: var(--color-muted);
+  font-weight: 600;
+  line-height: 1.6;
+}
+.blk {
+  display: grid;
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+}
+.blkHead {
+  font-weight: 800;
+  font-size: 16px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  width: 100%;
+  padding: 0;
+  margin-bottom: 10px;
+}
+.blkHead small {
+  color: var(--color-muted);
+  font-weight: 700;
+  font-size: 12px;
+}
+.opts {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  gap: 8px;
+}
+.opts.wrapOpts {
+  grid-auto-flow: row;
+  grid-template-columns: repeat(2, 1fr);
+}
+.opt {
+  min-height: 58px;
+  border-radius: 14px;
+  border: 2px solid var(--color-line);
+  background: #fff;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 2px;
+  cursor: pointer;
+  font: inherit;
+  padding: 4px;
+  text-align: center;
+}
+.opt span {
+  font-weight: 800;
+  font-size: 14px;
+  color: var(--color-brown);
+}
+.opt b {
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: 20px;
+  color: var(--color-orange-600);
+  line-height: 1;
+}
+.opt[aria-pressed='true'] {
+  border-color: var(--color-orange);
+  background: #fff1ea;
+  box-shadow: 0 0 0 3px rgb(234 91 47 / 0.15);
+}
+.addons {
+  display: grid;
+  gap: 8px;
+}
+.addon {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: #fff;
+  border: 1.5px solid var(--color-line);
+  border-radius: 14px;
+  padding: 10px 14px;
+  min-height: 52px;
+  cursor: pointer;
+  font-weight: 800;
+}
+.addon:has(input:checked) {
+  border-color: var(--color-orange);
+}
+.addon input {
+  width: 22px;
+  height: 22px;
+  accent-color: var(--color-orange);
+}
+.addon em {
+  margin-inline-start: auto;
+  font-style: normal;
+  color: var(--color-orange-600);
+  font-weight: 800;
+}
+.note {
+  width: 100%;
+  min-height: 70px;
+  border: 1.5px solid var(--color-line);
+  border-radius: 14px;
+  padding: 12px;
+  font: 600 16px var(--font-body);
+  background: #fff;
+  resize: vertical;
+  color: var(--color-brown);
+}
+.note:focus {
+  outline: 0;
+  border-color: var(--color-orange);
+}
+.foot {
+  flex: none;
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  padding: 12px 18px calc(12px + env(safe-area-inset-bottom));
+  background: #fff;
+  border-top: 1px solid var(--color-line);
+}
+.go {
+  flex: 1;
+  min-height: 52px;
+  border: 0;
+  border-radius: 14px;
+  background: var(--color-orange);
+  color: #fff;
+  font: 800 17px var(--font-body);
+  cursor: pointer;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding: 0 18px;
+  box-shadow: 0 8px 20px rgb(234 91 47 / 0.3);
+}
+.go:active {
+  transform: scale(0.98);
+}
+.x:focus-visible,
+.opt:focus-visible,
+.go:focus-visible,
+.addon:has(input:focus-visible) {
+  outline: 3px solid var(--color-brown-700);
+  outline-offset: 2px;
+}
+
+@media (min-width: 760px) {
+  .dialog[open] {
+    align-items: center;
+  }
+  .panel {
+    width: min(520px, calc(100% - 48px));
+    max-height: 86vh;
+    border-radius: 28px;
+    animation: pop-in 0.3s var(--ease-out-soft) both;
+  }
+  .closing .panel {
+    animation: pop-out 0.22s ease-in both;
+  }
+  .grip {
+    display: none;
+  }
+  .scroll {
+    padding-top: 18px;
+  }
+}
+
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes sheet-up {
+  from {
+    transform: translateY(105%);
+  }
+}
+@keyframes sheet-down {
+  to {
+    transform: translateY(105%);
+  }
+}
+@keyframes pop-in {
+  from {
+    transform: translateY(4%) scale(0.96);
+    opacity: 0;
+  }
+}
+@keyframes pop-out {
+  to {
+    transform: translateY(4%) scale(0.96);
+    opacity: 0;
+  }
+}
