@@ -1,6 +1,6 @@
 # modules
 
-One folder per domain: `menu/`, `orders/`, `tables/`, `staff/`, `payments/`, `ratings/`.
+One folder per domain: `menu/`, `orders/`, `settings/`, `receipts/` (built); `staff/`, `ratings/` (later).
 
 Each module follows the same layers:
 

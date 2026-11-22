@@ -1,4 +1,5 @@
 import { existsSync } from 'node:fs'
+import { resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { z } from 'zod'
 
@@ -23,18 +24,41 @@ const EnvSchema = z.object({
         .map((o) => o.trim())
         .filter(Boolean),
     ),
+  /** Trust X-Forwarded-For (set to true on Render so rate limits see the real client IP). */
+  TRUST_PROXY: z.stringbool().default(false),
+  /** Max orders per IP per window (in-memory limiter, see src/rate-limit.ts). Generous: restaurant Wi-Fi shares one IP. */
+  ORDER_RATE_LIMIT_MAX: z.coerce.number().int().positive().default(10),
+  ORDER_RATE_LIMIT_WINDOW_SEC: z.coerce.number().int().positive().default(600),
+  /** Local receipt storage (dev). Keep it out of git. */
+  RECEIPTS_DIR: z
+    .string()
+    .default(fileURLToPath(new URL('../storage/receipts', import.meta.url)))
+    .transform((v) => resolve(v)),
+  /** HMAC key for signed receipt URLs. Required (32+ chars) in production. */
+  RECEIPT_URL_SECRET: z.string().min(32).optional(),
+  /** Lifetime of a signed receipt URL. */
+  RECEIPT_URL_TTL_SEC: z.coerce.number().int().positive().default(300),
 })
 
-export type Config = z.infer<typeof EnvSchema>
+export type Config = z.infer<typeof EnvSchema> & { RECEIPT_URL_SECRET: string }
 
-function loadConfig(): Config {
-  const parsed = EnvSchema.safeParse(process.env)
+/** Parses an env-like object. Exported for tests. */
+export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
+  const parsed = EnvSchema.safeParse(env)
   if (!parsed.success) {
     const issues = parsed.error.issues.map((i) => `  - ${i.path.join('.')}: ${i.message}`).join('\n')
     console.error(`Invalid environment configuration:\n${issues}\nSee apps/api/.env.example.`)
     process.exit(1)
   }
-  return parsed.data
+  const cfg = parsed.data
+  if (!cfg.RECEIPT_URL_SECRET) {
+    if (cfg.NODE_ENV === 'production') {
+      console.error('RECEIPT_URL_SECRET (32+ chars) is required in production. See apps/api/.env.example.')
+      process.exit(1)
+    }
+    cfg.RECEIPT_URL_SECRET = 'dev-only-receipt-secret-do-not-use-in-production'
+  }
+  return cfg as Config & { RECEIPT_URL_SECRET: string }
 }
 
 export const config = loadConfig()

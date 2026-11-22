@@ -12,6 +12,7 @@ import { relations, sql } from 'drizzle-orm'
 import {
   boolean,
   check,
+  date,
   index,
   integer,
   jsonb,
@@ -125,8 +126,14 @@ export const orders = pgTable(
   'orders',
   {
     id: uuid('id').primaryKey().defaultRandom(),
-    /** Short human code shown to the customer and the cashier. */
-    code: text('code').notNull().unique(),
+    /** Short human code shown to the customer and the cashier (`B-027`), unique per business day. */
+    code: text('code').notNull(),
+    /** Restaurant-local (Asia/Gaza) date the order was placed on; scopes `code`. */
+    businessDate: date('business_date').notNull(),
+    /** Random secret returned once to the customer; required to upload a receipt or mark "arrived". */
+    accessToken: text('access_token')
+      .notNull()
+      .default(sql`gen_random_uuid()::text`),
     type: orderType('type').notNull(),
     tableId: uuid('table_id').references(() => tables.id),
     customerName: text('customer_name'),
@@ -143,14 +150,21 @@ export const orders = pgTable(
     rejectReason: text('reject_reason'),
     isDemo: boolean('is_demo').notNull().default(false),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    /** pending_payment orders past this become expired (settings.payment_timeout_minutes). */
+    paymentDeadline: timestamp('payment_deadline', { withTimezone: true }).notNull(),
     paymentSubmittedAt: timestamp('payment_submitted_at', { withTimezone: true }),
+    rejectedAt: timestamp('rejected_at', { withTimezone: true }),
+    expiredAt: timestamp('expired_at', { withTimezone: true }),
     confirmedAt: timestamp('confirmed_at', { withTimezone: true }),
     arrivedAt: timestamp('arrived_at', { withTimezone: true }),
     preparingAt: timestamp('preparing_at', { withTimezone: true }),
     readyAt: timestamp('ready_at', { withTimezone: true }),
+    /** served (dine-in) or picked_up. */
     completedAt: timestamp('completed_at', { withTimezone: true }),
+    closedAt: timestamp('closed_at', { withTimezone: true }),
   },
   (t) => [
+    unique('orders_day_code_uq').on(t.businessDate, t.code),
     index('orders_status_idx').on(t.status),
     index('orders_created_at_idx').on(t.createdAt),
     check('orders_total_ck', sql`${t.total} >= 0`),

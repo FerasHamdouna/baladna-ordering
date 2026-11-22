@@ -9,20 +9,26 @@
     "typecheck": "tsc --noEmit",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "tsx src/db/migrate.ts",
-    "db:seed": "tsx src/db/seed.ts",
-    "db:studio": "drizzle-kit studio"
+    "db:seed": "tsx src/db/seed.ts && tsx src/db/seed-ordering.ts",
+    "db:studio": "drizzle-kit studio",
+    "db:seed:menu": "tsx src/db/seed.ts",
+    "db:seed:ordering": "tsx src/db/seed-ordering.ts",
+    "test": "node --import tsx --test --test-concurrency=1 test/*.test.ts"
   },
   "dependencies": {
     "@baladna/shared": "*",
     "@fastify/cors": "11.4.3",
+    "@fastify/multipart": "9.0.3",
     "drizzle-orm": "0.45.4",
     "fastify": "5.12.8",
     "postgres": "4.1.1",
+    "socket.io": "4.8.1",
     "zod": "4.6.7"
   },
   "devDependencies": {
     "@types/node": "20.19.43",
     "drizzle-kit": "0.31.11",
+    "socket.io-client": "4.8.1",
     "tsx": "4.23.15",
     "typescript": "5.9.3"
   }

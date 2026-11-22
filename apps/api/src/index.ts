@@ -1,4 +1,4 @@
-/** API entry point (PRD §8): Fastify + Drizzle on Postgres. Socket.IO lands in src/realtime/. */
+/** API entry point (PRD §8): Fastify + Drizzle on Postgres. Socket.IO shares the HTTP server (src/realtime/). */
 import { buildApp } from './app'
 import { config } from './config'
 import { db, sql } from './db/client'
