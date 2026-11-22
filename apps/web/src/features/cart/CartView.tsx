@@ -41,13 +41,7 @@ export function CartView() {
               <span className="text-lg font-extrabold text-brown">المجموع</span>
               <span className="font-display text-[30px] leading-none text-orange-600">{formatPrice(total)}</span>
             </div>
-            <button
-              type="button"
-              disabled
-              className="min-h-13 rounded-2xl bg-brown-700 px-5 text-[17px] font-extrabold text-white disabled:cursor-not-allowed disabled:opacity-60"
-            >
-              إتمام الطلب (قريباً)
-            </button>
+            <ButtonLink href="/checkout">إتمام الطلب ‹</ButtonLink>
             <ButtonLink href="/menu" variant="ghost">
               أضف أصناف ثانية
             </ButtonLink>

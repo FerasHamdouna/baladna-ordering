@@ -10,6 +10,7 @@ const LINKS: NavLink[] = [
   { href: '/#offers', label: 'العروض' },
   { href: '/#pay', label: 'طرق الدفع' },
   { href: '/#visit', label: 'زورونا' },
+  { href: '/track', label: 'تتبّع طلبي' },
 ]
 
 export function SiteNav() {
