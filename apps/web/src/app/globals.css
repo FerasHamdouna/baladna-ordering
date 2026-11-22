@@ -29,6 +29,11 @@ body {
   overflow-x: clip;
 }
 
+/* No page scroll behind an open modal sheet. */
+html:has(dialog[open]) {
+  overflow: hidden;
+}
+
 body {
   background: var(--color-cream);
   color: var(--color-brown);

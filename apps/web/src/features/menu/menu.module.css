@@ -1,0 +1,92 @@
+/* Item sheet: a full-viewport transparent <dialog> holding the panel. */
+.dialog {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  overflow: hidden;
+}
+.dialog[open] {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+.dialog::backdrop {
+  background: rgb(26 16 12 / 0.55);
+  animation: fade 0.24s ease-out both;
+}
+.closing::backdrop {
+  animation: fade 0.2s ease-in reverse both;
+}
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-height: 92dvh;
+  overflow: hidden;
+  border-radius: 28px 28px 0 0;
+  background: #fff;
+  box-shadow: 0 -10px 40px rgb(26 16 12 / 0.25);
+  animation: sheet-up 0.32s var(--ease-out-soft) both;
+}
+.closing .panel {
+  animation: sheet-down 0.22s ease-in both;
+}
+
+@media (min-width: 768px) {
+  .dialog[open] {
+    align-items: center;
+  }
+  .panel {
+    width: min(520px, calc(100% - 48px));
+    max-height: min(760px, 88dvh);
+    border-radius: 28px;
+    animation-name: pop-in;
+  }
+  .closing .panel {
+    animation-name: pop-out;
+  }
+}
+
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes sheet-up {
+  from {
+    transform: translateY(100%);
+  }
+}
+@keyframes sheet-down {
+  to {
+    transform: translateY(100%);
+  }
+}
+@keyframes pop-in {
+  from {
+    transform: translateY(16px) scale(0.96);
+    opacity: 0;
+  }
+}
+@keyframes pop-out {
+  to {
+    transform: translateY(16px) scale(0.96);
+    opacity: 0;
+  }
+}
+
+/* Category tabs: horizontal scroller without a visible scrollbar. */
+.tabs {
+  scrollbar-width: none;
+}
+.tabs::-webkit-scrollbar {
+  display: none;
+}

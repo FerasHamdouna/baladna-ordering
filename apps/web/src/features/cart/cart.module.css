@@ -1,0 +1,26 @@
+/* Re-keyed on every count change, so the pop replays when something is added. */
+.pop {
+  animation: pop 0.42s var(--ease-pop) both;
+}
+
+.barIn {
+  animation: bar-in 0.34s var(--ease-out-soft) both;
+}
+
+@keyframes pop {
+  0% {
+    transform: scale(0.5);
+  }
+  60% {
+    transform: scale(1.35);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes bar-in {
+  from {
+    transform: translateY(140%);
+  }
+}

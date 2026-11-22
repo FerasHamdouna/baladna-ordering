@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import { CartNavButton } from './CartNavButton'
 import { NavLinks, type NavLink } from './NavLinks'
 
 const LINKS: NavLink[] = [
@@ -9,7 +10,7 @@ const LINKS: NavLink[] = [
   { href: '/contact', label: 'تواصل' },
 ]
 
-export function SiteNav({ cartCount = 0 }: { cartCount?: number }) {
+export function SiteNav() {
   return (
     <nav className="relative z-10 flex items-center justify-between px-4 py-[18px] md:px-[clamp(16px,4vw,56px)]">
       <Link href="/" className="flex items-center gap-2.5 text-lg font-extrabold text-brown">
@@ -25,31 +26,7 @@ export function SiteNav({ cartCount = 0 }: { cartCount?: number }) {
 
       <NavLinks links={LINKS} />
 
-      <Link
-        href="/cart"
-        aria-label={`السلة (${cartCount})`}
-        className="relative grid size-11 place-items-center rounded-xl border-[1.5px] border-line bg-white"
-      >
-        <svg
-          width="20"
-          height="20"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          aria-hidden="true"
-        >
-          <path d="M5 7h14l-1.2 11.2a2 2 0 0 1-2 1.8H8.2a2 2 0 0 1-2-1.8L5 7Z" />
-          <path d="M9 7V6a3 3 0 0 1 6 0v1" />
-        </svg>
-        {cartCount > 0 && (
-          <span className="absolute -top-1.5 -left-1.5 grid h-5 min-w-5 place-items-center rounded-full bg-orange px-1 text-[11px] font-extrabold text-white">
-            {cartCount}
-          </span>
-        )}
-      </Link>
+      <CartNavButton />
     </nav>
   )
 }
