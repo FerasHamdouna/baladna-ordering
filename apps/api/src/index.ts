@@ -1,25 +1,21 @@
-/**
- * API entry point (skeleton).
- *
- * Planned stack (PRD §8): Fastify + Socket.IO + Drizzle on Neon Postgres.
- * Until those land, this is a dependency-free server exposing /health only,
- * which is also what the keep-awake cron will ping on Render.
- */
-import { createServer } from 'node:http'
-import { ORDER_STATUS_LABEL_AR } from '@baladna/shared'
+/** API entry point (PRD §8): Fastify + Drizzle on Postgres. Socket.IO lands in src/realtime/. */
+import { buildApp } from './app'
+import { config } from './config'
+import { db, sql } from './db/client'
 
-const PORT = Number(process.env.PORT ?? 4000)
+const app = await buildApp({ config, db })
 
-const server = createServer((req, res) => {
-  if (req.method === 'GET' && req.url === '/health') {
-    res.writeHead(200, { 'content-type': 'application/json' })
-    res.end(JSON.stringify({ ok: true, statuses: Object.keys(ORDER_STATUS_LABEL_AR).length }))
-    return
-  }
-  res.writeHead(404, { 'content-type': 'application/json' })
-  res.end(JSON.stringify({ error: 'not_found' }))
-})
+for (const signal of ['SIGINT', 'SIGTERM'] as const) {
+  process.once(signal, async () => {
+    await app.close()
+    await sql.end({ timeout: 5 })
+    process.exit(0)
+  })
+}
 
-server.listen(PORT, () => {
-  console.log(`api listening on http://localhost:${PORT}`)
-})
+try {
+  await app.listen({ port: config.PORT, host: '0.0.0.0' })
+} catch (err) {
+  app.log.error(err)
+  process.exit(1)
+}

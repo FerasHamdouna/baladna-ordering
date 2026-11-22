@@ -1,0 +1,270 @@
+/**
+ * Drizzle schema (PRD §9).
+ *
+ * Money: every price/total column is an INTEGER in agorot (1 ILS = 100 agorot), so sums never
+ * suffer from floating point. The API converts to ILS numbers at the edge (see `money.ts`), which
+ * is what the `@baladna/shared` schemas expect.
+ *
+ * IDs: categories use a readable slug (`shawarma`, `pizza`, ...) taken from docs/menu-data.json;
+ * every other table uses a UUID.
+ */
+import { relations, sql } from 'drizzle-orm'
+import {
+  boolean,
+  check,
+  index,
+  integer,
+  jsonb,
+  pgEnum,
+  pgTable,
+  smallint,
+  text,
+  timestamp,
+  unique,
+  uuid,
+} from 'drizzle-orm/pg-core'
+
+const timestamps = {
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp('updated_at', { withTimezone: true })
+    .notNull()
+    .defaultNow()
+    .$onUpdate(() => new Date()),
+}
+
+// ── Enums ────────────────────────────────────────────────────────────────────
+// Keep in sync with OrderType / OrderStatus in @baladna/shared (order.ts).
+export const orderType = pgEnum('order_type', ['dine_in', 'pickup', 'preorder'])
+export const orderStatus = pgEnum('order_status', [
+  'pending_payment',
+  'payment_submitted',
+  'expired',
+  'rejected',
+  'confirmed',
+  'preparing',
+  'ready',
+  'served',
+  'picked_up',
+  'closed',
+])
+export const tableCallType = pgEnum('table_call_type', ['waiter', 'bill'])
+export const staffRole = pgEnum('staff_role', ['cashier', 'kitchen', 'admin'])
+
+// ── Menu ─────────────────────────────────────────────────────────────────────
+export const categories = pgTable('categories', {
+  id: text('id').primaryKey(),
+  nameAr: text('name_ar').notNull(),
+  nameEn: text('name_en'),
+  sort: integer('sort').notNull().default(0),
+  isActive: boolean('is_active').notNull().default(true),
+  ...timestamps,
+})
+
+export const items = pgTable(
+  'items',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    categoryId: text('category_id')
+      .notNull()
+      .references(() => categories.id, { onUpdate: 'cascade' }),
+    nameAr: text('name_ar').notNull(),
+    nameEn: text('name_en'),
+    description: text('description'),
+    imageUrl: text('image_url'),
+    isAvailable: boolean('is_available').notNull().default(true),
+    isFeatured: boolean('is_featured').notNull().default(false),
+    sort: integer('sort').notNull().default(0),
+    ...timestamps,
+  },
+  (t) => [unique('items_category_name_uq').on(t.categoryId, t.nameAr), index('items_category_idx').on(t.categoryId)],
+)
+
+export const itemVariants = pgTable(
+  'item_variants',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    itemId: uuid('item_id')
+      .notNull()
+      .references(() => items.id, { onDelete: 'cascade' }),
+    label: text('label').notNull(),
+    /** Agorot. */
+    price: integer('price').notNull(),
+    sort: integer('sort').notNull().default(0),
+  },
+  (t) => [
+    unique('item_variants_item_label_uq').on(t.itemId, t.label),
+    check('item_variants_price_ck', sql`${t.price} >= 0`),
+  ],
+)
+
+export const itemAddons = pgTable(
+  'item_addons',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    itemId: uuid('item_id')
+      .notNull()
+      .references(() => items.id, { onDelete: 'cascade' }),
+    name: text('name').notNull(),
+    /** Agorot. */
+    price: integer('price').notNull(),
+    sort: integer('sort').notNull().default(0),
+    isAvailable: boolean('is_available').notNull().default(true),
+  },
+  (t) => [unique('item_addons_item_name_uq').on(t.itemId, t.name), check('item_addons_price_ck', sql`${t.price} >= 0`)],
+)
+
+// ── Tables & orders ──────────────────────────────────────────────────────────
+export const tables = pgTable('tables', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  number: integer('number').notNull().unique(),
+  qrToken: text('qr_token').notNull().unique(),
+  isActive: boolean('is_active').notNull().default(true),
+})
+
+export const orders = pgTable(
+  'orders',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    /** Short human code shown to the customer and the cashier. */
+    code: text('code').notNull().unique(),
+    type: orderType('type').notNull(),
+    tableId: uuid('table_id').references(() => tables.id),
+    customerName: text('customer_name'),
+    phone: text('phone'),
+    pickupTime: timestamp('pickup_time', { withTimezone: true }),
+    status: orderStatus('status').notNull().default('pending_payment'),
+    /** Agorot. */
+    total: integer('total').notNull(),
+    note: text('note'),
+    paymentMethod: text('payment_method'),
+    paymentRef: text('payment_ref'),
+    paymentSender: text('payment_sender'),
+    paymentProofUrl: text('payment_proof_url'),
+    rejectReason: text('reject_reason'),
+    isDemo: boolean('is_demo').notNull().default(false),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    paymentSubmittedAt: timestamp('payment_submitted_at', { withTimezone: true }),
+    confirmedAt: timestamp('confirmed_at', { withTimezone: true }),
+    arrivedAt: timestamp('arrived_at', { withTimezone: true }),
+    preparingAt: timestamp('preparing_at', { withTimezone: true }),
+    readyAt: timestamp('ready_at', { withTimezone: true }),
+    completedAt: timestamp('completed_at', { withTimezone: true }),
+  },
+  (t) => [
+    index('orders_status_idx').on(t.status),
+    index('orders_created_at_idx').on(t.createdAt),
+    check('orders_total_ck', sql`${t.total} >= 0`),
+  ],
+)
+
+export const orderItems = pgTable(
+  'order_items',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    orderId: uuid('order_id')
+      .notNull()
+      .references(() => orders.id, { onDelete: 'cascade' }),
+    itemId: uuid('item_id')
+      .notNull()
+      .references(() => items.id),
+    variantId: uuid('variant_id')
+      .notNull()
+      .references(() => itemVariants.id),
+    /** Snapshots, so an old order still reads correctly after the menu changes. */
+    itemNameAr: text('item_name_ar').notNull(),
+    variantLabel: text('variant_label').notNull(),
+    qty: integer('qty').notNull(),
+    /** Agorot, snapshot of variant price + chosen addons at order time (PRD §9). */
+    unitPrice: integer('unit_price').notNull(),
+    /** [{ id, name, price }] — prices in agorot. */
+    addonsJson: jsonb('addons_json').notNull().default([]),
+    note: text('note'),
+  },
+  (t) => [
+    index('order_items_order_idx').on(t.orderId),
+    check('order_items_qty_ck', sql`${t.qty} > 0`),
+    check('order_items_unit_price_ck', sql`${t.unitPrice} >= 0`),
+  ],
+)
+
+export const tableCalls = pgTable(
+  'table_calls',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    tableId: uuid('table_id')
+      .notNull()
+      .references(() => tables.id),
+    type: tableCallType('type').notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    resolvedAt: timestamp('resolved_at', { withTimezone: true }),
+  },
+  (t) => [index('table_calls_open_idx').on(t.resolvedAt)],
+)
+
+export const ratings = pgTable(
+  'ratings',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    orderId: uuid('order_id')
+      .notNull()
+      .unique()
+      .references(() => orders.id, { onDelete: 'cascade' }),
+    stars: smallint('stars').notNull(),
+    comment: text('comment'),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [check('ratings_stars_ck', sql`${t.stars} between 1 and 5`)],
+)
+
+// ── Staff & settings ─────────────────────────────────────────────────────────
+export const staff = pgTable('staff', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  name: text('name').notNull(),
+  role: staffRole('role').notNull(),
+  pinHash: text('pin_hash').notNull(),
+  isActive: boolean('is_active').notNull().default(true),
+  ...timestamps,
+})
+
+/** Key/value settings: wallets, opening hours, timeouts (PRD §9). */
+export const settings = pgTable('settings', {
+  key: text('key').primaryKey(),
+  value: jsonb('value').notNull(),
+  updatedAt: timestamp('updated_at', { withTimezone: true })
+    .notNull()
+    .defaultNow()
+    .$onUpdate(() => new Date()),
+})
+
+// ── Relations (for db.query.*) ───────────────────────────────────────────────
+export const categoriesRelations = relations(categories, ({ many }) => ({ items: many(items) }))
+
+export const itemsRelations = relations(items, ({ one, many }) => ({
+  category: one(categories, { fields: [items.categoryId], references: [categories.id] }),
+  variants: many(itemVariants),
+  addons: many(itemAddons),
+}))
+
+export const itemVariantsRelations = relations(itemVariants, ({ one }) => ({
+  item: one(items, { fields: [itemVariants.itemId], references: [items.id] }),
+}))
+
+export const itemAddonsRelations = relations(itemAddons, ({ one }) => ({
+  item: one(items, { fields: [itemAddons.itemId], references: [items.id] }),
+}))
+
+export const ordersRelations = relations(orders, ({ one, many }) => ({
+  table: one(tables, { fields: [orders.tableId], references: [tables.id] }),
+  items: many(orderItems),
+  rating: one(ratings),
+}))
+
+export const orderItemsRelations = relations(orderItems, ({ one }) => ({
+  order: one(orders, { fields: [orderItems.orderId], references: [orders.id] }),
+  item: one(items, { fields: [orderItems.itemId], references: [items.id] }),
+  variant: one(itemVariants, { fields: [orderItems.variantId], references: [itemVariants.id] }),
+}))
+
+export const ratingsRelations = relations(ratings, ({ one }) => ({
+  order: one(orders, { fields: [ratings.orderId], references: [orders.id] }),
+}))

@@ -36,3 +36,16 @@ export const Category = z.object({
   sort: z.number().int(),
 })
 export type Category = z.infer<typeof Category>
+
+/** A category as returned by `GET /menu`: the category plus its available items, in display order. */
+export const MenuCategory = Category.extend({
+  items: z.array(MenuItem),
+})
+export type MenuCategory = z.infer<typeof MenuCategory>
+
+/** Response body of `GET /menu`. Prices are ILS (shekels), as plain numbers. */
+export const MenuResponse = z.object({
+  currency: z.literal('ILS'),
+  categories: z.array(MenuCategory),
+})
+export type MenuResponse = z.infer<typeof MenuResponse>
