@@ -1,0 +1,32 @@
+/*
+ * Coupon: main part + dark price stub, with two half-circle notches cut where they meet.
+ * The stub sits on the physical left in RTL, so the notches are at its width from the left edge.
+ */
+.coupon {
+  --stub: 108px;
+  display: grid;
+  grid-template-columns: 1fr var(--stub);
+  overflow: hidden;
+  border-radius: 22px;
+  background: var(--color-orange);
+  color: #fff;
+  mask:
+    radial-gradient(circle 14px at var(--stub) 0, #0000 98%, #000) top / 100% 51% no-repeat,
+    radial-gradient(circle 14px at var(--stub) 100%, #0000 98%, #000) bottom / 100% 51% no-repeat;
+}
+[dir='ltr'] .coupon {
+  mask:
+    radial-gradient(circle 14px at calc(100% - var(--stub)) 0, #0000 98%, #000) top / 100% 51% no-repeat,
+    radial-gradient(circle 14px at calc(100% - var(--stub)) 100%, #0000 98%, #000) bottom / 100% 51% no-repeat;
+}
+
+.stub {
+  display: grid;
+  place-items: center;
+  align-content: center;
+  gap: 2px;
+  padding: 8px;
+  border-inline-start: 3px dashed rgba(255, 255, 255, 0.55);
+  background: var(--color-brown-700);
+  text-align: center;
+}

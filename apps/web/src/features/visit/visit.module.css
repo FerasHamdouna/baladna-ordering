@@ -1,0 +1,42 @@
+.pin {
+  position: absolute;
+  top: 44%;
+  left: 50%;
+  translate: -50% -100%;
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  animation: bob 2.4s ease-in-out infinite;
+}
+
+.drop {
+  display: grid;
+  place-items: center;
+  width: 54px;
+  height: 54px;
+  border-radius: 50% 50% 50% 0;
+  rotate: -45deg;
+  background: var(--color-orange);
+  box-shadow: 0 8px 18px rgba(234, 91, 47, 0.4);
+}
+.drop > * {
+  rotate: 45deg;
+}
+
+.openDot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #2dbe5b;
+  box-shadow: 0 0 0 4px rgba(45, 190, 91, 0.18);
+}
+
+@keyframes bob {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-8px);
+  }
+}
