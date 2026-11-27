@@ -22,6 +22,7 @@ import {
   text,
   timestamp,
   unique,
+  uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core'
 
@@ -148,6 +149,8 @@ export const orders = pgTable(
     paymentSender: text('payment_sender'),
     paymentProofUrl: text('payment_proof_url'),
     rejectReason: text('reject_reason'),
+    /** Staff member who confirmed or rejected the payment (audit). */
+    paymentReviewedBy: uuid('payment_reviewed_by').references(() => staff.id),
     isDemo: boolean('is_demo').notNull().default(false),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
     /** pending_payment orders past this become expired (settings.payment_timeout_minutes). */
@@ -211,8 +214,15 @@ export const tableCalls = pgTable(
     type: tableCallType('type').notNull(),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
     resolvedAt: timestamp('resolved_at', { withTimezone: true }),
+    resolvedBy: uuid('resolved_by').references(() => staff.id),
   },
-  (t) => [index('table_calls_open_idx').on(t.resolvedAt)],
+  (t) => [
+    index('table_calls_open_idx').on(t.resolvedAt),
+    /** At most one open call per type per table. */
+    uniqueIndex('table_calls_open_uq')
+      .on(t.tableId, t.type)
+      .where(sql`${t.resolvedAt} is null`),
+  ],
 )
 
 export const ratings = pgTable(
@@ -233,10 +243,13 @@ export const ratings = pgTable(
 // ── Staff & settings ─────────────────────────────────────────────────────────
 export const staff = pgTable('staff', {
   id: uuid('id').primaryKey().defaultRandom(),
-  name: text('name').notNull(),
+  name: text('name').notNull().unique(),
   role: staffRole('role').notNull(),
+  /** `scrypt$N$r$p$salt$hash` (see modules/staff/pin.ts). PINs must be unique among active staff. */
   pinHash: text('pin_hash').notNull(),
   isActive: boolean('is_active').notNull().default(true),
+  /** Sessions issued before this are rejected (set on logout). */
+  sessionsValidAfter: timestamp('sessions_valid_after', { withTimezone: true }),
   ...timestamps,
 })
 

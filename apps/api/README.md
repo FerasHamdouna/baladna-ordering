@@ -25,19 +25,24 @@ After changing `src/db/schema.ts`, run `npm run db:generate -w @baladna/api` to 
 
 Validated with zod at startup (`src/config.ts`); the process exits with a list of problems if any are invalid. `apps/api/.env` is loaded automatically when present.
 
-| Var                           | Required | Default                     | Notes                                                                                               |
-| ----------------------------- | -------- | --------------------------- | --------------------------------------------------------------------------------------------------- |
-| `DATABASE_URL`                | yes      |                             | `postgres://…`. On Neon add `?sslmode=require`.                                                     |
-| `PORT`                        | no       | `4000`                      | Render sets this.                                                                                   |
-| `CORS_ORIGIN`                 | no       | `http://localhost:3000`     | Comma-separated list of allowed browser origins (web dev + Vercel URL).                             |
-| `NODE_ENV`                    | no       | `development`               |                                                                                                     |
-| `TRUST_PROXY`                 | no       | `false`                     | Set `true` on Render so `req.ip` (rate limits) is the client, not the proxy.                        |
-| `ORDER_RATE_LIMIT_MAX`        | no       | `10`                        | Orders per IP per window. Generous on purpose: restaurant Wi‑Fi and mobile CGNAT share IPs.         |
-| `ORDER_RATE_LIMIT_WINDOW_SEC` | no       | `600`                       | Window for the limit above.                                                                         |
-| `RECEIPTS_DIR`                | no       | `apps/api/storage/receipts` | Local receipt storage (dev). Git-ignored (`apps/api/.gitignore`).                                   |
-| `RECEIPT_URL_SECRET`          | **prod** | dev-only fallback           | HMAC key for signed receipt links, 32+ chars. The server refuses to start in production without it. |
-| `RECEIPT_URL_TTL_SEC`         | no       | `300`                       | Lifetime of a signed receipt link (for the staff endpoints that will mint them).                    |
-| `WEB_URL`                     | no       | `http://localhost:3000`     | Only read by `db:seed:ordering` to print the QR URLs (`${WEB_URL}/t/<token>`).                      |
+| Var                           | Required | Default                     | Notes                                                                                                                            |
+| ----------------------------- | -------- | --------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| `DATABASE_URL`                | yes      |                             | `postgres://…`. On Neon add `?sslmode=require`.                                                                                  |
+| `PORT`                        | no       | `4000`                      | Render sets this.                                                                                                                |
+| `CORS_ORIGIN`                 | no       | `http://localhost:3000`     | Comma-separated list of allowed browser origins (web dev + Vercel URL).                                                          |
+| `NODE_ENV`                    | no       | `development`               |                                                                                                                                  |
+| `TRUST_PROXY`                 | no       | `false`                     | Set `true` on Render so `req.ip` (rate limits) is the client, not the proxy.                                                     |
+| `ORDER_RATE_LIMIT_MAX`        | no       | `10`                        | Orders per IP per window. Generous on purpose: restaurant Wi‑Fi and mobile CGNAT share IPs.                                      |
+| `ORDER_RATE_LIMIT_WINDOW_SEC` | no       | `600`                       | Window for the limit above.                                                                                                      |
+| `RECEIPTS_DIR`                | no       | `apps/api/storage/receipts` | Local receipt storage (dev). Git-ignored (`apps/api/.gitignore`).                                                                |
+| `RECEIPT_URL_SECRET`          | **prod** | dev-only fallback           | HMAC key for signed receipt links, 32+ chars. The server refuses to start in production without it.                              |
+| `RECEIPT_URL_TTL_SEC`         | no       | `300`                       | Lifetime of a signed receipt link on the cashier board.                                                                          |
+| `STAFF_SESSION_SECRET`        | **prod** | dev-only fallback           | HMAC key for staff sessions, 32+ chars, different from the receipt secret. The server refuses to start in production without it. |
+| `STAFF_SESSION_TTL_HOURS`     | no       | `14`                        | Staff session lifetime (one shift).                                                                                              |
+| `STAFF_COOKIE_SAMESITE`       | no       | `lax`                       | `lax` for localhost / same-site. Set `none` (adds `Secure`) when web and API are on different sites (Vercel + Render).           |
+| `STAFF_LOGIN_MAX_FAILURES`    | no       | `5`                         | Wrong PINs per IP before a lockout.                                                                                              |
+| `STAFF_LOGIN_LOCKOUT_SEC`     | no       | `900`                       | Lockout window.                                                                                                                  |
+| `WEB_URL`                     | no       | `http://localhost:3000`     | Only read by `db:seed:ordering` to print the QR URLs (`${WEB_URL}/t/<token>`).                                                   |
 
 ## Money
 
@@ -57,6 +62,7 @@ src/
   db/migrate.ts     applies migrations
   db/seed.ts        idempotent menu seed
   db/seed-ordering.ts  tables 1–12 (QR tokens) + payment settings, idempotent
+  db/seed-staff.ts  three DEV-ONLY staff accounts with public PINs (refuses in production)
   errors.ts         HttpError + error handler (every error is { error, message, details? })
   rate-limit.ts     in-memory per-IP sliding window
   time.ts           Asia/Gaza business date / opening hours
@@ -66,6 +72,8 @@ src/
   modules/orders/   POST /orders, GET /orders/:code, receipt, arrived
   modules/settings/ GET /settings/payment
   modules/receipts/ GET /receipts/* (signed links only)
+  modules/staff/    PIN login, sessions, requireRole guard, cashier board, kitchen, order actions
+  modules/table-calls/  POST /tables/:token/call, staff list/resolve
 test/               node:test suites (npm test)
 ```
 
@@ -147,7 +155,7 @@ Contracts live in `@baladna/shared` (`src/ordering.ts`): `CreateOrderInput`, `Cr
 1. `GET /settings/payment` → show the wallets.
 2. `POST /orders` → the server prices everything from the DB, allocates a code (`B-001`, `B-002`, … restarting every day in Asia/Gaza time), sets `pending_payment` and `paymentDeadline = now + payment_timeout_minutes` (20). The response holds an **`accessToken`**: keep it on the device (localStorage, keyed by code).
 3. The customer transfers the money in their bank/PalPay app, then `POST /orders/:code/receipt` with the token → `payment_submitted`.
-4. The cashier confirms (→ `confirmed`) or rejects with a reason (→ `rejected`; the customer can upload again). _Staff endpoints are not built yet (see TODO)._
+4. The cashier confirms (→ `confirmed`) or rejects with a reason (→ `rejected`; the customer can upload again). See [Staff](#staff).
 5. Preorder only: at the restaurant the customer taps "وصلت" → `POST /orders/:code/arrived` sets `arrivedAt`; the kitchen starts after that.
 6. Unpaid orders past `paymentDeadline` become `expired` (checked on every read, and by a 60 s sweep).
 
@@ -304,7 +312,7 @@ socket.on(SOCKET_EVENTS.orderUpdated, (order: OrderPublic) => render(order))
 
 - `order:join` `{ code }` → ack `{ ok: true, order: OrderPublic }` or `{ ok: false, error: "order_not_found" }`. Joins room `order:<code>`.
 - `order:leave` `{ code }`.
-- `order:updated` (server → client): `OrderPublic` after every change (created, receipt, arrived, expired; staff changes later).
+- `order:updated` (server → client): `OrderPublic` after every change (created, receipt, arrived, expired, and every staff action).
 
 Reconnect + refetch: Socket.IO retries by itself, but updates sent while the phone was offline are **not** replayed. On every `connect`, join again and render the ack's `order` (or `GET /orders/:code`). Also refetch on `visibilitychange` when the tab becomes visible, and poll `GET /orders/:code` every ~15 s while the socket is disconnected.
 
@@ -320,9 +328,170 @@ npm test -w @baladna/api
 
 `test/orders.test.ts` boots the real app on a random port against `DATABASE_URL` (needs `db:migrate` + `db:seed`), keeps receipts in a temp folder, and deletes the orders it creates. It covers each order type, sequential codes, price tampering ignored (`unit_price` from the DB), bad table token, bad variant, bad phone, 429, tracking hiding private fields, token required, wrong file type (magic bytes), 413, signed/unsigned/tampered/expired receipt links, re-upload after a rejection, expiry, the arrived rules, and a `socket.io-client` that receives `order:updated`. `test/unit.test.ts` covers phone parsing, magic bytes, opening hours past midnight and the limiter.
 
+`test/staff.test.ts` (same setup; creates its own staff with private PINs and removes them afterwards) covers login, wrong/malformed PIN, lockout, the CSRF origin check, logout revocation, the role guard, the full confirm → kitchen → start → ready → handover → close path with timestamps, reject with a reason + re-upload, the preorder kept out of the kitchen until arrived, table calls (dedupe, rate limit, resolve) and the staff + customer socket events. `test/staff-unit.test.ts` covers PIN hashing, session tokens, cookies, the lockout and the action rules without a database.
+
+## Staff
+
+Shapes live in `packages/shared/src/staff.ts` (`StaffOrder`, `CashierBoard`, `KitchenOrder`, `KitchenBoard`, `TableCall`, `StaffOrderAction`, `STAFF_ACTION_ROLES`, `STAFF_ACTION_PATH`, `REJECT_REASONS_AR`, `STAFF_SOCKET_EVENTS`...). Errors are the usual `ApiError`.
+
+### Roles
+
+| Role      | Can                                                                               |
+| --------- | --------------------------------------------------------------------------------- |
+| `cashier` | board, confirm / reject payment, arrived (preorder), handover, close, table calls |
+| `kitchen` | kitchen screen, start, ready                                                      |
+| `admin`   | everything                                                                        |
+
+Enforced in the API by `requireRole(...)` (`src/modules/staff/auth.ts`): no or bad session → `401 staff_auth_required`, wrong role → `403 forbidden`. The role is re-read from the `staff` row on every request, so deactivating a member or changing their role takes effect at once. Customers (order access token only) get `401` on every `/staff/*` route.
+
+### Dev PINs (DEV ONLY)
+
+`npm run db:seed:staff -w @baladna/api` (also part of `db:seed`) creates or resets:
+
+| Name           | Role      | PIN    |
+| -------------- | --------- | ------ |
+| كاشير (تجريبي) | `cashier` | `1111` |
+| مطبخ (تجريبي)  | `kitchen` | `2222` |
+| مدير (تجريبي)  | `admin`   | `9999` |
+
+These PINs are public. The seed refuses to run with `NODE_ENV=production`. Before launch, create real staff with unique 4–6 digit PINs (login is PIN-only, so two active members must never share a PIN) and deactivate these (`is_active = false`).
+
+### Sessions
+
+`POST /staff/login` `{ "pin": "1111" }` → `StaffLoginResponse`:
+
+```json
+{
+  "staff": { "id": "…", "name": "كاشير (تجريبي)", "role": "cashier" },
+  "token": "eyJzdWIiOi….Qk3…",
+  "expiresAt": "2026-11-28T08:00:00.000Z"
+}
+```
+
+It also sets `baladna_staff=<token>; Path=/; HttpOnly; SameSite=<STAFF_COOKIE_SAMESITE>; Max-Age=…` (plus `Secure` in production or with `none`). From the web app use `fetch(url, { credentials: 'include' })` (CORS allows credentials for `CORS_ORIGIN`), or send `Authorization: Bearer <token>`. The token is an HMAC-signed payload (staff id, role, issued, expires). PINs are hashed with scrypt and compared in constant time, and every active member is checked so the timing does not leak which one matched.
+
+- Wrong PIN → `401 invalid_pin`. After `STAFF_LOGIN_MAX_FAILURES` wrong PINs from one IP within `STAFF_LOGIN_LOCKOUT_SEC` → `429 login_locked` with `Retry-After`, even for the right PIN. In memory, resets on restart. Restaurant Wi‑Fi shares one IP, so a customer typing PINs can lock the counter tablet out for that window.
+- A cookie-authenticated write whose `Origin` is not in `CORS_ORIGIN` → `403 bad_origin` (CSRF).
+- `POST /staff/logout` → `{ "ok": true }`, clears the cookie and revokes every session of that member on all devices (`staff.sessions_valid_after`).
+- `GET /staff/me` → `StaffMe` `{ id, name, role }`.
+
+The POSTs below take no body unless stated. Send none (and no `content-type`), or `{}` with `content-type: application/json`: Fastify rejects an empty body labelled JSON.
+
+### Cashier
+
+`GET /staff/orders/board` (cashier) → `CashierBoard`:
+
+```jsonc
+{
+  "serverTime": "2026-11-27T18:00:00.000Z",
+  "columns": {
+    "pending_payment": [],
+    "payment_submitted": [/* StaffOrder */],
+    "rejected": [],
+    "confirmed": [],
+    "preparing": [],
+    "ready": [],
+    "handed_over": [],
+    "recent": [],
+  },
+}
+```
+
+Active orders from the last 24 h. `handed_over` = served / picked up, waiting to be closed. `recent` = closed or expired in the last 3 h (max 30). `payment_submitted` is oldest first, the rest newest first. A `StaffOrder` is `OrderPublic` plus:
+
+```json
+{
+  "id": "…",
+  "customerName": "سامي",
+  "phone": "0599000111",
+  "paymentSender": "Feras H",
+  "paymentRef": "4821",
+  "receiptUrl": "/receipts/2026-11-27/<uuid>.jpg?exp=1795…&sig=…",
+  "receiptUrlExpiresAt": "…",
+  "isDemo": false,
+  "inKitchen": false,
+  "actions": ["confirm_payment", "reject_payment"]
+}
+```
+
+`receiptUrl` is relative to the API origin and expires after `RECEIPT_URL_TTL_SEC`; refetch the board for a fresh one. `actions` lists what the current state allows (not filtered by the viewer's role; `STAFF_ACTION_ROLES` has that, `STAFF_ACTION_PATH` the URL segment).
+
+Every action returns the updated `StaffOrder`, goes through `canTransition`, applies with a compare-and-set on the current status (two taps at once: one wins, the other gets `409 invalid_status`), stamps its timestamp and broadcasts. A transition the state machine forbids → `409 invalid_transition` with `details: { from, to }`. Unknown code → `404 order_not_found` (codes repeat across days; the latest order with that code is used).
+
+| `POST /staff/orders/:code/…` | Roles          | Transition                                                                     | Sets                                                  |
+| ---------------------------- | -------------- | ------------------------------------------------------------------------------ | ----------------------------------------------------- |
+| `confirm-payment`            | cashier, admin | `payment_submitted → confirmed`                                                | `confirmed_at`, `payment_reviewed_by`                 |
+| `reject-payment`             | cashier, admin | `payment_submitted → rejected`                                                 | `rejected_at`, `reject_reason`, `payment_reviewed_by` |
+| `arrived`                    | cashier, admin | none (preorder in `payment_submitted` / `confirmed`)                           | `arrived_at`, optional table                          |
+| `start`                      | kitchen, admin | `confirmed → preparing` (a preorder only once arrived, else `409 not_arrived`) | `preparing_at`                                        |
+| `ready`                      | kitchen, admin | `preparing → ready`                                                            | `ready_at`                                            |
+| `handover`                   | cashier, admin | `ready → served` (dine-in) or `picked_up` (pickup / preorder)                  | `completed_at`                                        |
+| `close`                      | cashier, admin | `served / picked_up → closed`                                                  | `closed_at`                                           |
+
+- `reject-payment` body: `{ "reason": "المبلغ ناقص" }` (required, 2–200 chars). Offer `REJECT_REASONS_AR` as chips plus free text. The customer sees it as `rejectReason` and can upload again (`rejected → payment_submitted` clears it).
+- `arrived` body (optional): `{ "tableNumber": 4 }` seats the preorder at that table. Idempotent.
+
+### Kitchen
+
+`GET /staff/kitchen` (kitchen) → `KitchenBoard` `{ serverTime, confirmed: KitchenOrder[], preparing: [...], ready: [...] }`, oldest first. A preorder appears only once `arrived_at` is set.
+
+```json
+{
+  "code": "B-014",
+  "type": "dine_in",
+  "status": "confirmed",
+  "statusLabel": "تم التأكيد",
+  "tableNumber": 3,
+  "customerName": null,
+  "pickupTime": null,
+  "note": null,
+  "items": [{ "nameAr": "شاورما دجاج", "variantLabel": "عادي", "qty": 2, "addons": ["جبنة"], "note": "بدون بصل" }],
+  "inKitchen": true,
+  "confirmedAt": "…",
+  "arrivedAt": null,
+  "preparingAt": null,
+  "readyAt": null,
+  "minutesSinceConfirmed": 4
+}
+```
+
+No prices, phone or payment data. Actions: `POST /staff/orders/:code/start` and `/ready` (table above).
+
+### Table calls
+
+- `POST /tables/:token/call` (customer, with the table's QR token) `{ "type": "waiter" | "bill" }` → `201 { call: TableCall, alreadyOpen: false }`, or `200 { call, alreadyOpen: true }` when that table already has an open call of that type (partial unique index `table_calls_open_uq`). Bad token → `404 invalid_table`. Rate limit: 6 per 5 min per IP + table → `429`.
+- `GET /staff/table-calls` (cashier) → open `TableCall[]`, oldest first: `{ id, tableNumber, type, typeLabel, createdAt, resolvedAt: null }`.
+- `POST /staff/table-calls/:id/resolve` (cashier) → the `TableCall` with `resolvedAt` set (idempotent; records `resolved_by`).
+
+### Staff realtime
+
+```ts
+import { io } from 'socket.io-client'
+import { STAFF_SOCKET_EVENTS } from '@baladna/shared'
+
+// An admin can add auth.board: 'kitchen' | 'cashier'.
+const socket = io(API_URL, { auth: { token }, withCredentials: true })
+socket.on('connect', refetchBoard) // the server re-joins the room; events missed offline are not replayed
+socket.on('connect_error', (e) => e.message === 'unauthorized' && goToLogin())
+socket.on(STAFF_SOCKET_EVENTS.orderNew, upsertCard)
+```
+
+The handshake is verified (an explicit bad token → `connect_error` `unauthorized`; the session cookie works too). Cashiers join `staff:cashier`, kitchen `staff:kitchen`, admins the room named by `auth.board` (default cashier).
+
+| Event                 | Room            | Payload        | When                                                                                   |
+| --------------------- | --------------- | -------------- | -------------------------------------------------------------------------------------- |
+| `order:new`           | `staff:cashier` | `StaffOrder`   | a customer placed an order                                                             |
+| `order:updated`       | `staff:cashier` | `StaffOrder`   | every change (receipt, expiry, arrived, every staff action)                            |
+| `order:updated`       | `staff:kitchen` | `KitchenOrder` | while the order is on the kitchen screen, and once when it leaves (`inKitchen: false`) |
+| `table-call:new`      | `staff:cashier` | `TableCall`    | a new table call                                                                       |
+| `table-call:resolved` | `staff:cashier` | `TableCall`    | a call was resolved                                                                    |
+
+Customer rooms (`order:<code>`) keep receiving `order:updated` with `OrderPublic` for every change, staff actions included. A staff socket should not `order:join`: the event name is the same with a different payload.
+
 ### TODO
 
-- **Staff endpoints** (not in this scope): cashier confirm/reject with a reason (`payment_submitted → confirmed | rejected`, setting `confirmed_at` / `rejected_at` / `reject_reason`), signed receipt links for the cashier board, a warning on a reused `paymentRef` (PRD §4), kitchen `preparing` / `ready`, `served` / `picked_up` / `closed`, staff PIN auth, and `staff:cashier` / `staff:kitchen` socket rooms.
+- Warn the cashier when a `paymentRef` was already used on another order (PRD §4).
+- Staff management for admins (create staff, set PINs); today only the dev seed creates staff.
 - Move the rate limiter to shared storage if the API runs more than one instance.
 - A Cloudinary/R2 `ReceiptStorage` for production (Render's disk is ephemeral).
 - Real payment numbers and opening hours in `settings`.

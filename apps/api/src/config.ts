@@ -38,9 +38,25 @@ const EnvSchema = z.object({
   RECEIPT_URL_SECRET: z.string().min(32).optional(),
   /** Lifetime of a signed receipt URL. */
   RECEIPT_URL_TTL_SEC: z.coerce.number().int().positive().default(300),
+  /** HMAC key for staff sessions (cookie + bearer token). Required (32+ chars) in production. */
+  STAFF_SESSION_SECRET: z.string().min(32).optional(),
+  /** Staff session lifetime (one long shift). */
+  STAFF_SESSION_TTL_HOURS: z.coerce
+    .number()
+    .positive()
+    .max(24 * 7)
+    .default(14),
+  /**
+   * SameSite of the staff cookie. `none` (forces Secure) when the web app and the API are on
+   * different sites, e.g. Vercel + Render; `lax` works for localhost and same-site deployments.
+   */
+  STAFF_COOKIE_SAMESITE: z.enum(['lax', 'strict', 'none']).default('lax'),
+  /** Failed PIN attempts allowed per IP before a lockout, and the lockout window. */
+  STAFF_LOGIN_MAX_FAILURES: z.coerce.number().int().positive().default(5),
+  STAFF_LOGIN_LOCKOUT_SEC: z.coerce.number().int().positive().default(900),
 })
 
-export type Config = z.infer<typeof EnvSchema> & { RECEIPT_URL_SECRET: string }
+export type Config = z.infer<typeof EnvSchema> & { RECEIPT_URL_SECRET: string; STAFF_SESSION_SECRET: string }
 
 /** Parses an env-like object. Exported for tests. */
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
@@ -58,7 +74,14 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     }
     cfg.RECEIPT_URL_SECRET = 'dev-only-receipt-secret-do-not-use-in-production'
   }
-  return cfg as Config & { RECEIPT_URL_SECRET: string }
+  if (!cfg.STAFF_SESSION_SECRET) {
+    if (cfg.NODE_ENV === 'production') {
+      console.error('STAFF_SESSION_SECRET (32+ chars) is required in production. See apps/api/.env.example.')
+      process.exit(1)
+    }
+    cfg.STAFF_SESSION_SECRET = 'dev-only-staff-session-secret-do-not-use-in-production'
+  }
+  return cfg as Config
 }
 
 export const config = loadConfig()

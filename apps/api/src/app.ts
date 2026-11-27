@@ -1,15 +1,20 @@
 import cors from '@fastify/cors'
 import multipart from '@fastify/multipart'
 import Fastify, { type FastifyServerOptions } from 'fastify'
-import { ORDER_STATUS_LABEL_AR } from '@baladna/shared'
+import { ORDER_STATUS_LABEL_AR, STAFF_SOCKET_EVENTS } from '@baladna/shared'
 import type { Config } from './config'
 import type { Db } from './db/client'
 import { registerErrorHandler } from './errors'
 import { menuRoutes } from './modules/menu/menu.routes'
 import { MULTIPART_LIMITS, orderRoutes } from './modules/orders/orders.routes'
-import { getOrderPublic, type OrderDeps, startExpirySweeper } from './modules/orders/orders.service'
+import { getOrderPublic, type OrderDeps, startExpirySweeper, toOrderPublic } from './modules/orders/orders.service'
 import { receiptRoutes } from './modules/receipts/receipts.routes'
 import { settingsRoutes } from './modules/settings/settings.routes'
+import { createLoginLockout, createStaffAuth, type LoginLockout } from './modules/staff/auth'
+import { staffOrderRoutes } from './modules/staff/staff-orders.routes'
+import { isInKitchen, type StaffOrderDeps, toKitchenOrder, toStaffOrder } from './modules/staff/staff-orders.service'
+import { staffAuthRoutes } from './modules/staff/staff.routes'
+import { tableCallRoutes } from './modules/table-calls/table-calls'
 import { createRateLimiter, type RateLimiter } from './rate-limit'
 import { createRealtime, type Realtime } from './realtime/socket'
 import { LocalReceiptStorage, type ReceiptStorage } from './storage/receipt-storage'
@@ -17,7 +22,7 @@ import { LocalReceiptStorage, type ReceiptStorage } from './storage/receipt-stor
 declare module 'fastify' {
   interface FastifyInstance {
     realtime: Realtime
-    rateLimits: { create: RateLimiter; receipt: RateLimiter }
+    rateLimits: { create: RateLimiter; receipt: RateLimiter; tableCall: RateLimiter; staffLogin: LoginLockout }
   }
 }
 
@@ -38,18 +43,42 @@ export async function buildApp(deps: AppDeps, opts: FastifyServerOptions = {}) {
   await app.register(cors, {
     origin: config.CORS_ORIGIN,
     methods: ['GET', 'HEAD', 'POST', 'PATCH', 'OPTIONS'],
-    allowedHeaders: ['content-type', 'x-order-token', 'if-none-match'],
+    allowedHeaders: ['content-type', 'x-order-token', 'if-none-match', 'authorization'],
+    // The staff session cookie (fetch(..., { credentials: 'include' })).
+    credentials: true,
   })
+  app.decorateRequest('staff', null)
   await app.register(multipart, { limits: MULTIPART_LIMITS })
 
   const storage = deps.storage ?? new LocalReceiptStorage(config.RECEIPTS_DIR)
-  const orderDeps: OrderDeps = { db, storage, now: deps.now ?? (() => new Date()), publish: () => {} }
+  const now = deps.now ?? (() => new Date())
+  const orderDeps: OrderDeps = { db, storage, now, publish: () => {} }
+  const staffAuth = createStaffAuth(db, config)
 
   const realtime = createRealtime(app.server, {
     corsOrigin: config.CORS_ORIGIN,
     getOrder: (code) => getOrderPublic(orderDeps, code).catch(() => null),
+    authenticateStaff: (token) => staffAuth.authenticate(token),
   })
-  orderDeps.publish = realtime.publishOrder
+  // Every order change fans out to the customer's room and the staff rooms, each in its own shape.
+  orderDeps.publish = (order, event) => {
+    try {
+      const at = now().getTime()
+      realtime.publishOrder(toOrderPublic(order))
+      realtime.publishStaff(
+        'cashier',
+        event === 'new' ? STAFF_SOCKET_EVENTS.orderNew : STAFF_SOCKET_EVENTS.orderUpdated,
+        toStaffOrder(order, config, at),
+      )
+      // The kitchen hears about orders on its screen, and once more when one leaves it (handed over).
+      if (event === 'updated' && (isInKitchen(order) || order.status === 'served' || order.status === 'picked_up')) {
+        realtime.publishStaff('kitchen', STAFF_SOCKET_EVENTS.orderUpdated, toKitchenOrder(order, at))
+      }
+    } catch (e) {
+      app.log.error(e, 'order publish failed')
+    }
+  }
+  const staffOrderDeps: StaffOrderDeps = { ...orderDeps, config }
 
   const limits = {
     create: createRateLimiter({
@@ -57,6 +86,11 @@ export async function buildApp(deps: AppDeps, opts: FastifyServerOptions = {}) {
       windowMs: config.ORDER_RATE_LIMIT_WINDOW_SEC * 1000,
     }),
     receipt: createRateLimiter({ max: 20, windowMs: 10 * 60_000 }),
+    tableCall: createRateLimiter({ max: 6, windowMs: 5 * 60_000 }),
+    staffLogin: createLoginLockout({
+      max: config.STAFF_LOGIN_MAX_FAILURES,
+      windowMs: config.STAFF_LOGIN_LOCKOUT_SEC * 1000,
+    }),
   }
   const stopSweeper = startExpirySweeper(orderDeps, 60_000, (e) => app.log.error(e, 'expiry sweep failed'))
 
@@ -65,6 +99,8 @@ export async function buildApp(deps: AppDeps, opts: FastifyServerOptions = {}) {
     stopSweeper()
     limits.create.close()
     limits.receipt.close()
+    limits.tableCall.close()
+    limits.staffLogin.close()
   })
 
   /** Pinged by the keep-awake cron on Render (PRD §8). Does not touch the DB. */
@@ -74,6 +110,24 @@ export async function buildApp(deps: AppDeps, opts: FastifyServerOptions = {}) {
   await app.register(settingsRoutes(db))
   await app.register(orderRoutes(orderDeps, limits))
   await app.register(receiptRoutes(storage, config.RECEIPT_URL_SECRET))
+  await app.register(staffAuthRoutes({ db, config, auth: staffAuth, lockout: limits.staffLogin }))
+  await app.register(staffOrderRoutes(staffOrderDeps, staffAuth))
+  await app.register(
+    tableCallRoutes(
+      {
+        db,
+        now,
+        publish: (call, event) =>
+          realtime.publishStaff(
+            'cashier',
+            event === 'new' ? STAFF_SOCKET_EVENTS.tableCallNew : STAFF_SOCKET_EVENTS.tableCallResolved,
+            call,
+          ),
+      },
+      staffAuth,
+      limits.tableCall,
+    ),
+  )
 
   app.decorate('realtime', realtime)
   app.decorate('rateLimits', limits)

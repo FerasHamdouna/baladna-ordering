@@ -31,8 +31,11 @@ import {
 export interface OrderDeps {
   db: Db
   storage: ReceiptStorage
-  /** Broadcasts `order:updated` (Socket.IO). */
-  publish: (order: OrderPublic) => void
+  /**
+   * Broadcasts a change (Socket.IO): `order:updated` to the customer room, `order:new` /
+   * `order:updated` to the staff rooms. See app.ts.
+   */
+  publish: (order: OrderWithLines, event: 'new' | 'updated') => void
   now: () => Date
 }
 
@@ -122,7 +125,7 @@ async function priceLines(db: Db, input: CreateOrderParsed) {
 
 async function publishById(deps: OrderDeps, id: string) {
   const o = await findOrderById(deps.db, id)
-  if (o) deps.publish(toOrderPublic(o))
+  if (o) deps.publish(o, 'updated')
 }
 
 export async function createOrder(deps: OrderDeps, input: CreateOrderParsed): Promise<CreateOrderResponse> {
@@ -186,9 +189,9 @@ export async function createOrder(deps: OrderDeps, input: CreateOrderParsed): Pr
     },
     lines,
   )
-  const order = toOrderPublic((await findOrderById(db, row.id))!)
-  deps.publish(order)
-  return { order, accessToken }
+  const full = (await findOrderById(db, row.id))!
+  deps.publish(full, 'new')
+  return { order: toOrderPublic(full), accessToken }
 }
 
 /** pending_payment past its deadline becomes expired the moment anyone looks at it. */
@@ -197,7 +200,7 @@ async function expireIfDue(deps: OrderDeps, o: OrderWithLines): Promise<OrderWit
   if (o.status !== 'pending_payment' || o.paymentDeadline > now) return o
   const updated = await updateOrderIfStatus(deps.db, o.id, ['pending_payment'], { status: 'expired', expiredAt: now })
   const fresh = (await findOrderById(deps.db, o.id))!
-  if (updated) deps.publish(toOrderPublic(fresh))
+  if (updated) deps.publish(fresh, 'updated')
   return fresh
 }
 
@@ -262,10 +265,10 @@ export async function submitReceipt(
     if (key) await deps.storage.delete(key)
     throw new HttpError(409, 'invalid_status', 'حالة الطلب تغيرت، حدّث الصفحة')
   }
-  // TODO(staff): warn the cashier when paymentRef was already used on another order (PRD §4).
-  const fresh = toOrderPublic((await findOrderById(deps.db, o.id))!)
-  deps.publish(fresh)
-  return fresh
+  // TODO: warn the cashier when paymentRef was already used on another order (PRD §4).
+  const fresh = (await findOrderById(deps.db, o.id))!
+  deps.publish(fresh, 'updated')
+  return toOrderPublic(fresh)
 }
 
 /** Preorder customer is at the restaurant: sets arrived_at (the kitchen starts after this). */
@@ -291,9 +294,9 @@ export async function markArrived(
 
   const updated = await updateOrderIfStatus(deps.db, o.id, ARRIVABLE, { arrivedAt: deps.now(), tableId })
   if (!updated) throw new HttpError(409, 'invalid_status', 'حالة الطلب تغيرت، حدّث الصفحة')
-  const fresh = toOrderPublic((await findOrderById(deps.db, o.id))!)
-  deps.publish(fresh)
-  return fresh
+  const fresh = (await findOrderById(deps.db, o.id))!
+  deps.publish(fresh, 'updated')
+  return toOrderPublic(fresh)
 }
 
 /** Periodically expires unpaid orders and broadcasts the change. Returns a stop function. */
