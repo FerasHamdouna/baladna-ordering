@@ -14,6 +14,7 @@
     "db:seed:menu": "tsx src/db/seed.ts",
     "db:seed:ordering": "tsx src/db/seed-ordering.ts",
     "db:seed:staff": "tsx src/db/seed-staff.ts",
+    "db:seed:demo": "tsx src/db/seed-demo.ts",
     "test": "node --import tsx --test --test-concurrency=1 test/*.test.ts"
   },
   "dependencies": {
