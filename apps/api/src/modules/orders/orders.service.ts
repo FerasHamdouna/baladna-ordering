@@ -14,7 +14,7 @@ import { HttpError } from '../../errors'
 import { toIls } from '../../money'
 import type { ReceiptStorage } from '../../storage/receipt-storage'
 import { businessDate, isWithinHours } from '../../time'
-import { getOpeningHours, getPaymentTimeoutMinutes } from '../settings/settings.service'
+import { getOpeningHours, getPayLaterEnabled, getPaymentTimeoutMinutes } from '../settings/settings.service'
 import { detectImage } from './image'
 import {
   expireOverdueOrders,
@@ -74,6 +74,8 @@ export function toOrderPublic(o: OrderWithLines): OrderPublic {
     paymentMethod: o.paymentMethod,
     paymentDeadline: o.paymentDeadline.toISOString(),
     rejectReason: o.rejectReason,
+    payLater: o.payLater,
+    paidVia: o.paidVia,
     timestamps: {
       createdAt: o.createdAt.toISOString(),
       paymentSubmittedAt: iso(o.paymentSubmittedAt),
@@ -85,6 +87,7 @@ export function toOrderPublic(o: OrderWithLines): OrderPublic {
       readyAt: iso(o.readyAt),
       completedAt: iso(o.completedAt),
       closedAt: iso(o.closedAt),
+      paidAt: iso(o.paidAt),
     },
   })
 }
@@ -247,8 +250,10 @@ export async function submitReceipt(
   if (input.file && !image) {
     throw new HttpError(415, 'unsupported_file', 'لازم تكون صورة (JPG أو PNG أو WEBP)')
   }
-  if (!input.file && !(input.fields.paymentSender && input.fields.paymentRef)) {
-    throw new HttpError(400, 'receipt_required', 'ارفع صورة الإشعار، أو اكتب اسم المحوِّل ورقم العملية')
+  // Without a photo the sender name is enough (the customer may not manage to upload it): the
+  // cashier finds the transfer by name and amount. The last digits are optional.
+  if (!input.file && !input.fields.paymentSender) {
+    throw new HttpError(400, 'receipt_required', 'ارفع صورة الإشعار، أو اكتب اسم المحوِّل')
   }
 
   const key = input.file && image ? await deps.storage.put({ data: input.file, ...image }) : null
@@ -260,12 +265,46 @@ export async function submitReceipt(
     paymentSender: input.fields.paymentSender ?? null,
     paymentRef: input.fields.paymentRef ?? null,
     rejectReason: null,
+    payLater: false,
   })
   if (!updated) {
     if (key) await deps.storage.delete(key)
     throw new HttpError(409, 'invalid_status', 'حالة الطلب تغيرت، حدّث الصفحة')
   }
   // TODO: warn the cashier when paymentRef was already used on another order (PRD §4).
+  const fresh = (await findOrderById(deps.db, o.id))!
+  deps.publish(fresh, 'updated')
+  return toOrderPublic(fresh)
+}
+
+/**
+ * Dine-in "pay after eating": the order goes to the cashier like a payment to check
+ * (payment_submitted, pay_later = true); the cashier accepts it and records the payment later.
+ * Only for table orders, and only while the restaurant has the option on.
+ */
+export async function choosePayLater(
+  deps: OrderDeps,
+  code: string,
+  accessToken: string | undefined,
+): Promise<OrderPublic> {
+  const o = await loadForCustomer(deps, code, accessToken)
+  if (o.type !== 'dine_in') throw new HttpError(409, 'pay_later_dine_in_only', 'الدفع بعد الأكل للطاولات بس')
+  if (!(await getPayLaterEnabled(deps.db))) {
+    throw new HttpError(409, 'pay_later_disabled', 'الدفع بعد الأكل مش متاح هلأ، حوّل وارفع الإشعار')
+  }
+  if (o.status === 'payment_submitted' && o.payLater) return toOrderPublic(o)
+  if (!canTransition(o.status, 'payment_submitted')) {
+    const msg =
+      o.status === 'expired' ? 'انتهت مهلة الطلب، اطلب من جديد' : 'الطلب انبعث للكاشير أو انأكد من قبل'
+    throw new HttpError(409, 'invalid_status', msg, { status: o.status })
+  }
+  const updated = await updateOrderIfStatus(deps.db, o.id, ['pending_payment', 'rejected'], {
+    status: 'payment_submitted',
+    paymentSubmittedAt: deps.now(),
+    payLater: true,
+    rejectReason: null,
+  })
+  if (!updated) throw new HttpError(409, 'invalid_status', 'حالة الطلب تغيرت، حدّث الصفحة')
   const fresh = (await findOrderById(deps.db, o.id))!
   deps.publish(fresh, 'updated')
   return toOrderPublic(fresh)

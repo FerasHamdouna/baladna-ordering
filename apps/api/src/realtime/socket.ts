@@ -30,7 +30,7 @@ import { sessionTokenOf } from '../modules/staff/auth'
 export function createRealtime(
   httpServer: HttpServer,
   opts: {
-    corsOrigin: string[]
+    corsOrigin: (origin: string | undefined, cb: (err: Error | null, allow: boolean) => void) => void
     getOrder: (code: string) => Promise<OrderPublic | null>
     authenticateStaff: (token: string | undefined) => Promise<StaffMe | null>
   },
@@ -97,6 +97,12 @@ export function createRealtime(
       payload: unknown,
     ) {
       io.to(STAFF_ROOMS[room]).emit(event, payload)
+    },
+    /** Close every live socket of one staff member (their sessions were just ended by an admin). */
+    disconnectStaff(staffId: string) {
+      for (const socket of io.sockets.sockets.values()) {
+        if ((socket.data.staff as StaffMe | undefined)?.id === staffId) socket.disconnect(true)
+      }
     },
     /** Drop live connections so the HTTP server can close. */
     close() {

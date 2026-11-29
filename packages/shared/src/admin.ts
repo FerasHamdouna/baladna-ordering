@@ -1,0 +1,137 @@
+import { z } from 'zod'
+import { PaymentAccount, PaymentMethod } from './ordering'
+import { StaffRole } from './staff'
+
+/**
+ * Owner settings screen (`/staff/admin`, admin role only). Every route is under `/staff/admin/*`
+ * and requires an admin session. Prices are ILS numbers, as everywhere in this package.
+ */
+
+const HHMM = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'الوقت لازم يكون بصيغة 24 ساعة مثل 11:00')
+
+/** Opening hours in Asia/Gaza time. `close` may be after midnight (open 11:00, close 01:00). */
+export const OpeningHours = z
+  .object({ open: HHMM, close: HHMM })
+  .refine((h) => h.open !== h.close, { message: 'وقت الفتح والسكر لازم يختلفوا', path: ['close'] })
+export type OpeningHours = z.infer<typeof OpeningHours>
+
+export const PAYMENT_TIMEOUT_MIN = 5
+export const PAYMENT_TIMEOUT_MAX = 120
+
+/** A wallet as the owner types it in. */
+export const PaymentAccountInput = z.object({
+  method: PaymentMethod,
+  label: z.string().trim().min(2, 'اكتب اسم الحساب').max(60),
+  accountNumber: z
+    .string()
+    .trim()
+    .min(3, 'اكتب رقم الحساب أو المحفظة')
+    .max(40)
+    .regex(/^[\d\s\-A-Za-z]+$/, 'رقم الحساب أرقام وحروف إنجليزية بس'),
+  accountHolder: z.string().trim().min(2, 'اكتب اسم صاحب الحساب').max(80),
+})
+export type PaymentAccountInput = z.infer<typeof PaymentAccountInput>
+
+/** Response of `GET /staff/admin/settings` (and of the POST). */
+export const AdminSettings = z.object({
+  /** In display order. A method missing here is not offered to customers. */
+  paymentMethods: z.array(PaymentAccount),
+  paymentTimeoutMinutes: z.number().int(),
+  /** null = pickup times are not restricted. */
+  openingHours: OpeningHours.nullable(),
+  payLaterEnabled: z.boolean(),
+  /** Launch blockers found in these settings (fake accounts...), Arabic, for the owner. */
+  warnings: z.array(z.string()),
+})
+export type AdminSettings = z.infer<typeof AdminSettings>
+
+/** Body of `POST /staff/admin/settings`: only the keys that are present are changed. */
+export const AdminSettingsInput = z.object({
+  paymentMethods: z
+    .array(PaymentAccountInput)
+    .min(1, 'لازم يكون في طريقة دفع وحدة على الأقل')
+    .refine((a) => new Set(a.map((m) => m.method)).size === a.length, 'كل طريقة دفع مرة وحدة بس')
+    .optional(),
+  paymentTimeoutMinutes: z.number().int().min(PAYMENT_TIMEOUT_MIN).max(PAYMENT_TIMEOUT_MAX).optional(),
+  openingHours: OpeningHours.nullable().optional(),
+  payLaterEnabled: z.boolean().optional(),
+})
+export type AdminSettingsInput = z.infer<typeof AdminSettingsInput>
+
+/** Placeholder text the seed puts in fake accounts; never valid for launch. */
+export const FAKE_ACCOUNT_MARK = /TODO|FAKE|^0+$/i
+
+// ── Staff ───────────────────────────────────────────────────────────────────
+
+export const StaffPin = z
+  .string()
+  .trim()
+  .regex(/^\d{4,6}$/, 'الرمز لازم يكون من 4 إلى 6 أرقام')
+export const StaffName = z.string().trim().min(2, 'اكتب اسم الموظف').max(40)
+
+export const AdminStaff = z.object({
+  id: z.string(),
+  name: z.string(),
+  role: StaffRole,
+  isActive: z.boolean(),
+  /** Still uses one of the public dev PINs (1111 / 2222 / 9999): change it before launch. */
+  publicPin: z.boolean(),
+  createdAt: z.string(),
+})
+export type AdminStaff = z.infer<typeof AdminStaff>
+
+/** Response of `GET /staff/admin/staff`. Active first, then by name. */
+export const AdminStaffList = z.object({ staff: z.array(AdminStaff) })
+export type AdminStaffList = z.infer<typeof AdminStaffList>
+
+/** Body of `POST /staff/admin/staff`. The PIN must not be used by another active staff member. */
+export const CreateStaffInput = z.object({ name: StaffName, role: StaffRole, pin: StaffPin })
+export type CreateStaffInput = z.infer<typeof CreateStaffInput>
+
+/**
+ * Body of `POST /staff/admin/staff/:id`. A new PIN, a role change or deactivation ends that
+ * person's open sessions at once (they sign in again).
+ */
+export const UpdateStaffInput = z
+  .object({ name: StaffName, role: StaffRole, isActive: z.boolean(), pin: StaffPin })
+  .partial()
+  .refine((v) => Object.keys(v).length > 0, 'ما في تغيير')
+export type UpdateStaffInput = z.infer<typeof UpdateStaffInput>
+
+// ── Menu ────────────────────────────────────────────────────────────────────
+
+export const Price = z.number().min(0).max(10_000).multipleOf(0.01)
+
+export const AdminMenuItem = z.object({
+  id: z.string(),
+  nameAr: z.string(),
+  isAvailable: z.boolean(),
+  variants: z.array(z.object({ id: z.string(), label: z.string(), price: z.number() })),
+  addons: z.array(z.object({ id: z.string(), name: z.string(), price: z.number(), isAvailable: z.boolean() })),
+  /** The printed menu and the old website disagree on this item's prices; the owner should confirm. */
+  priceReview: z.object({ printed: z.string(), oldSite: z.string() }).nullable(),
+})
+export type AdminMenuItem = z.infer<typeof AdminMenuItem>
+
+/** Response of `GET /staff/admin/menu`: every category and item, sold-out ones included. */
+export const AdminMenu = z.object({
+  categories: z.array(
+    z.object({ id: z.string(), nameAr: z.string(), isActive: z.boolean(), items: z.array(AdminMenuItem) }),
+  ),
+})
+export type AdminMenu = z.infer<typeof AdminMenu>
+
+/**
+ * Body of `POST /staff/admin/menu/items/:id`. Variants and addons must belong to the item.
+ * Any change (or `confirmPrices: true`) clears the item's price-review note.
+ */
+export const UpdateMenuItemInput = z
+  .object({
+    isAvailable: z.boolean(),
+    variants: z.array(z.object({ id: z.string().uuid(), price: Price })),
+    addons: z.array(z.object({ id: z.string().uuid(), price: Price.optional(), isAvailable: z.boolean().optional() })),
+    confirmPrices: z.literal(true),
+  })
+  .partial()
+  .refine((v) => Object.keys(v).length > 0, 'ما في تغيير')
+export type UpdateMenuItemInput = z.infer<typeof UpdateMenuItemInput>

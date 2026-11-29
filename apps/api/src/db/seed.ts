@@ -13,7 +13,7 @@ import { fileURLToPath } from 'node:url'
 import { z } from 'zod'
 import { toAgorot } from '../money'
 import { db, sql } from './client'
-import { categories, items, itemVariants } from './schema'
+import { categories, items, itemVariants, settings } from './schema'
 
 export const SINGLE_VARIANT_LABEL = 'عادي'
 
@@ -141,6 +141,12 @@ async function main() {
       }
     }
   })
+
+  // The owner confirms these on /staff/admin; written once so a re-seed does not undo a confirmation.
+  const review = (menu.discrepancies_vs_old_site ?? [])
+    .filter((d) => d.item)
+    .map((d) => ({ item: d.item!, printed: d.printed ?? '', oldSite: d.old_site ?? '' }))
+  await db.insert(settings).values({ key: 'menu_price_review', value: review }).onConflictDoNothing()
 
   for (const d of menu.discrepancies_vs_old_site ?? []) {
     notes.push(

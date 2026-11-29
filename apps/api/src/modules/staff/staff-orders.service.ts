@@ -6,6 +6,7 @@ import {
   KitchenOrder,
   ORDER_STATUS_LABEL_AR,
   type OrderStatus,
+  type PaidVia,
   type StaffArrivedInput,
   StaffOrder,
   type StaffOrderAction,
@@ -57,7 +58,13 @@ export function isInKitchen(o: Pick<OrderWithLines, 'status' | 'type' | 'arrived
 }
 
 /** What can be done to the order now (role checks happen in the routes). */
-export function availableActions(o: Pick<OrderWithLines, 'status' | 'type' | 'arrivedAt'>): StaffOrderAction[] {
+/** Pay-after-eating order the cashier can still take the money for. */
+const PAYABLE: readonly OrderStatus[] = ['confirmed', 'preparing', 'ready', 'served']
+const owesPayment = (o: Partial<Pick<OrderWithLines, 'payLater' | 'paidAt'>>) => !!o.payLater && !o.paidAt
+
+export function availableActions(
+  o: Pick<OrderWithLines, 'status' | 'type' | 'arrivedAt'> & Partial<Pick<OrderWithLines, 'payLater' | 'paidAt'>>,
+): StaffOrderAction[] {
   const a: StaffOrderAction[] = []
   if (canTransition(o.status, 'confirmed')) a.push('confirm_payment')
   if (canTransition(o.status, 'rejected')) a.push('reject_payment')
@@ -65,7 +72,8 @@ export function availableActions(o: Pick<OrderWithLines, 'status' | 'type' | 'ar
   if (canTransition(o.status, 'preparing') && isInKitchen(o)) a.push('start')
   if (canTransition(o.status, 'ready')) a.push('ready')
   if (o.status === 'ready') a.push('handover')
-  if (canTransition(o.status, 'closed')) a.push('close')
+  if (owesPayment(o) && PAYABLE.includes(o.status)) a.push('record_payment')
+  if (canTransition(o.status, 'closed') && !owesPayment(o)) a.push('close')
   return a
 }
 
@@ -272,7 +280,33 @@ export const staffActions = {
       (now) => ({ completedAt: now }),
     ),
 
-  close: (deps: StaffOrderDeps, code: string) => transition(deps, code, 'closed', (now) => ({ closedAt: now })),
+  close: (deps: StaffOrderDeps, code: string) =>
+    transition(
+      deps,
+      code,
+      'closed',
+      (now) => ({ closedAt: now }),
+      (o) => {
+        if (owesPayment(o)) throw new HttpError(409, 'not_paid', 'الزبون لسا ما دفع، سجّل الدفع أول')
+      },
+    ),
+
+  /** Pay-after-eating: the cashier took the money (cash or a transfer they checked). No status change. */
+  async recordPayment(deps: StaffOrderDeps, code: string, staffId: string, via: PaidVia): Promise<StaffOrder> {
+    const o = await load(deps, code)
+    if (!o.payLater) throw new HttpError(409, 'not_pay_later', 'هالطلب مدفوع من الأول')
+    if (o.paidAt) return toStaffOrder(o, deps.config, deps.now().getTime())
+    if (!PAYABLE.includes(o.status)) throw STATUS_STALE()
+    const updated = await updateOrderIfStatus(deps.db, o.id, [o.status], {
+      paidAt: deps.now(),
+      paidVia: via,
+      paymentReviewedBy: staffId,
+    })
+    if (!updated) throw STATUS_STALE()
+    const fresh = (await findOrderById(deps.db, o.id))!
+    deps.publish(fresh, 'updated')
+    return toStaffOrder(fresh, deps.config, deps.now().getTime())
+  },
 
   /** The preorder customer told the cashier they are here. Not a status change: sets arrived_at. */
   async arrived(deps: StaffOrderDeps, code: string, input: StaffArrivedInput): Promise<StaffOrder> {

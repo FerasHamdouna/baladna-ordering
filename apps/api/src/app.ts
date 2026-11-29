@@ -4,7 +4,9 @@ import Fastify, { type FastifyServerOptions } from 'fastify'
 import { ORDER_STATUS_LABEL_AR, STAFF_SOCKET_EVENTS } from '@baladna/shared'
 import type { Config } from './config'
 import type { Db } from './db/client'
+import { corsOriginFn } from './cors'
 import { registerErrorHandler } from './errors'
+import { adminRoutes } from './modules/admin/admin.routes'
 import { menuRoutes } from './modules/menu/menu.routes'
 import { MULTIPART_LIMITS, orderRoutes } from './modules/orders/orders.routes'
 import { getOrderPublic, type OrderDeps, startExpirySweeper, toOrderPublic } from './modules/orders/orders.service'
@@ -41,7 +43,7 @@ export async function buildApp(deps: AppDeps, opts: FastifyServerOptions = {}) {
   registerErrorHandler(app)
 
   await app.register(cors, {
-    origin: config.CORS_ORIGIN,
+    origin: corsOriginFn(config),
     methods: ['GET', 'HEAD', 'POST', 'PATCH', 'OPTIONS'],
     allowedHeaders: ['content-type', 'x-order-token', 'if-none-match', 'authorization'],
     // The staff session cookie (fetch(..., { credentials: 'include' })).
@@ -56,7 +58,7 @@ export async function buildApp(deps: AppDeps, opts: FastifyServerOptions = {}) {
   const staffAuth = createStaffAuth(db, config)
 
   const realtime = createRealtime(app.server, {
-    corsOrigin: config.CORS_ORIGIN,
+    corsOrigin: corsOriginFn(config),
     getOrder: (code) => getOrderPublic(orderDeps, code).catch(() => null),
     authenticateStaff: (token) => staffAuth.authenticate(token),
   })
@@ -107,11 +109,12 @@ export async function buildApp(deps: AppDeps, opts: FastifyServerOptions = {}) {
   app.get('/health', async () => ({ ok: true, statuses: Object.keys(ORDER_STATUS_LABEL_AR).length }))
 
   await app.register(menuRoutes(db))
-  await app.register(settingsRoutes(db))
+  await app.register(settingsRoutes(db, staffAuth))
   await app.register(orderRoutes(orderDeps, limits))
   await app.register(receiptRoutes(storage, config.RECEIPT_URL_SECRET))
   await app.register(staffAuthRoutes({ db, config, auth: staffAuth, lockout: limits.staffLogin }))
   await app.register(staffOrderRoutes(staffOrderDeps, staffAuth))
+  await app.register(adminRoutes({ db, now, disconnectStaff: (id) => realtime.disconnectStaff(id) }, staffAuth))
   await app.register(
     tableCallRoutes(
       {

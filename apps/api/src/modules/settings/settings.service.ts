@@ -1,7 +1,7 @@
 import { PaymentAccount, PaymentSettings } from '@baladna/shared'
 import { z } from 'zod'
 import type { Db } from '../../db/client'
-import { findSetting } from './settings.repository'
+import { findSetting, upsertSetting } from './settings.repository'
 
 /**
  * Keys in the `settings` table (value is JSONB):
@@ -14,7 +14,19 @@ export const SETTING_KEYS = {
   paymentMethods: 'payment_methods',
   paymentTimeoutMinutes: 'payment_timeout_minutes',
   openingHours: 'opening_hours',
+  payLaterEnabled: 'pay_later_enabled',
 } as const
+
+/** Dine-in "pay after eating" (default on; the cashier turns it off when busy). */
+export async function getPayLaterEnabled(db: Db): Promise<boolean> {
+  const v = await findSetting(db, SETTING_KEYS.payLaterEnabled)
+  return typeof v === 'boolean' ? v : true
+}
+
+export async function setPayLaterEnabled(db: Db, enabled: boolean): Promise<boolean> {
+  await upsertSetting(db, SETTING_KEYS.payLaterEnabled, enabled)
+  return enabled
+}
 
 export const DEFAULT_PAYMENT_TIMEOUT_MINUTES = 20
 
@@ -38,6 +50,7 @@ export async function getPaymentSettings(db: Db): Promise<PaymentSettings> {
   return PaymentSettings.parse({
     methods: methods.success ? methods.data : [],
     paymentTimeoutMinutes: await getPaymentTimeoutMinutes(db),
+    payLaterEnabled: await getPayLaterEnabled(db),
   })
 }
 

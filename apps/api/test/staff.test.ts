@@ -9,7 +9,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { after, before, beforeEach, describe, test } from 'node:test'
 import { CashierBoard, KitchenBoard, KitchenOrder, OrderPublic, StaffOrder, TableCall } from '@baladna/shared'
-import { eq, inArray } from 'drizzle-orm'
+import { and, eq, gte, inArray } from 'drizzle-orm'
 import type { FastifyInstance } from 'fastify'
 import { io as ioClient, type Socket } from 'socket.io-client'
 import { buildApp } from '../src/app'
@@ -18,6 +18,10 @@ import { db, sql } from '../src/db/client'
 import { items, orders, staff, tableCalls, tables } from '../src/db/schema'
 import { hashPin } from '../src/modules/staff/pin'
 import { LocalReceiptStorage } from '../src/storage/receipt-storage'
+
+/** Order codes restart every day: only touch orders this run created, never an earlier day's. */
+const RUN_START = new Date(Date.now() - 1000)
+const ours = (code: string) => and(eq(orders.code, code), gte(orders.createdAt, RUN_START))
 
 const JPEG = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.alloc(200, 7)])
 const PINS = { cashier: '730101', kitchen: '730202', admin: '730303' } as const
@@ -135,7 +139,8 @@ before(async () => {
 beforeEach(() => app.rateLimits.staffLogin.reset())
 
 after(async () => {
-  if (createdCodes.length) await db.delete(orders).where(inArray(orders.code, createdCodes))
+  if (createdCodes.length)
+    await db.delete(orders).where(and(inArray(orders.code, createdCodes), gte(orders.createdAt, RUN_START)))
   if (staffIds.length) {
     await db.delete(tableCalls).where(inArray(tableCalls.resolvedBy, staffIds))
     await db.delete(staff).where(inArray(staff.id, staffIds))
@@ -248,7 +253,7 @@ describe('order lifecycle', () => {
     assert.equal(confirmed.status, 'confirmed')
     assert.ok(confirmed.timestamps.confirmedAt)
     assert.equal(confirmed.inKitchen, true)
-    const [row] = await db.select().from(orders).where(eq(orders.code, code))
+    const [row] = await db.select().from(orders).where(ours(code))
     assert.equal(row!.paymentReviewedBy, staffIds[0], 'audit: who confirmed')
 
     const kitchen = KitchenBoard.parse((await asStaff('kitchen', 'GET', '/staff/kitchen')).body)
@@ -339,6 +344,72 @@ describe('order lifecycle', () => {
     assert.equal(again.rejectReason, null)
     const confirmed = await asStaff('cashier', 'POST', `/staff/orders/${code}/confirm-payment`)
     assert.equal(confirmed.body.status, 'confirmed')
+  })
+
+  test('pay after eating: dine-in only, cashier accepts, records payment, then close', async () => {
+    const pre = await preorder()
+    const notDine = await req('POST', `/orders/${pre.order.code}/pay-later`, {
+      headers: { 'x-order-token': pre.accessToken },
+    })
+    assert.equal(notDine.status, 409)
+    assert.equal(notDine.body.error, 'pay_later_dine_in_only')
+
+    const o = await dineIn()
+    const code = o.order.code
+    const headers = { 'x-order-token': o.accessToken }
+    assert.equal((await req('POST', `/orders/${code}/pay-later`)).status, 401)
+    const chosen = await req('POST', `/orders/${code}/pay-later`, { headers })
+    assert.equal(chosen.status, 200, JSON.stringify(chosen.body))
+    assert.equal(chosen.body.status, 'payment_submitted')
+    assert.equal(chosen.body.payLater, true)
+
+    const confirmed = await asStaff('cashier', 'POST', `/staff/orders/${code}/confirm-payment`)
+    assert.equal(confirmed.body.status, 'confirmed')
+    assert.ok(confirmed.body.actions.includes('record_payment'))
+    await asStaff('kitchen', 'POST', `/staff/orders/${code}/start`)
+    await asStaff('kitchen', 'POST', `/staff/orders/${code}/ready`)
+    const served = await asStaff('cashier', 'POST', `/staff/orders/${code}/handover`)
+    assert.equal(served.body.status, 'served')
+    assert.ok(!served.body.actions.includes('close'), 'cannot close before paying')
+    const early = await asStaff('cashier', 'POST', `/staff/orders/${code}/close`)
+    assert.equal(early.status, 409)
+    assert.equal(early.body.error, 'not_paid')
+
+    assert.equal(
+      (await asStaff('cashier', 'POST', `/staff/orders/${code}/record-payment`, { via: 'card' })).status,
+      400,
+    )
+    const paid = await asStaff('cashier', 'POST', `/staff/orders/${code}/record-payment`, { via: 'cash' })
+    assert.equal(paid.status, 200, JSON.stringify(paid.body))
+    assert.equal(paid.body.paidVia, 'cash')
+    assert.ok(paid.body.timestamps.paidAt)
+    assert.ok(paid.body.actions.includes('close'))
+    assert.equal((await asStaff('cashier', 'POST', `/staff/orders/${code}/close`)).body.status, 'closed')
+
+    // The restaurant can switch it off; customers then get a clear refusal.
+    const off = await asStaff('cashier', 'POST', '/staff/settings/pay-later', { enabled: false })
+    assert.deepEqual(off.body, { enabled: false })
+    assert.equal((await req('GET', '/settings/payment')).body.payLaterEnabled, false)
+    const o2 = await dineIn()
+    const refused = await req('POST', `/orders/${o2.order.code}/pay-later`, {
+      headers: { 'x-order-token': o2.accessToken },
+    })
+    assert.equal(refused.body.error, 'pay_later_disabled')
+    await asStaff('cashier', 'POST', '/staff/settings/pay-later', { enabled: true })
+  })
+
+  test('paid without a photo: the sender name alone is enough', async () => {
+    const o = await dineIn()
+    const form = new FormData()
+    form.append('paymentSender', 'محمد أحمد')
+    const res = await fetch(`${base}/orders/${o.order.code}/receipt`, {
+      method: 'POST',
+      headers: { 'x-order-token': o.accessToken },
+      body: form,
+    })
+    assert.equal(res.status, 200, await res.clone().text())
+    const body = (await res.json()) as OrderPublic
+    assert.equal(body.status, 'payment_submitted')
   })
 
   test('a preorder stays out of the kitchen until arrived', async () => {

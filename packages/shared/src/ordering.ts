@@ -10,6 +10,15 @@ import { OrderStatus, OrderType } from './order'
 export const PaymentMethod = z.enum(['bop', 'palpay'])
 export type PaymentMethod = z.infer<typeof PaymentMethod>
 
+/** How a pay-after-eating order was finally paid, as the cashier recorded it. */
+export const PaidVia = z.enum(['cash', 'bop', 'palpay'])
+export type PaidVia = z.infer<typeof PaidVia>
+export const PAID_VIA_LABEL_AR: Readonly<Record<PaidVia, string>> = {
+  cash: 'كاش',
+  bop: 'بنك فلسطين',
+  palpay: 'PalPay',
+}
+
 /**
  * Palestinian mobile number (Jawwal 059 / Ooredoo 056), with or without +970 / +972 / 00970,
  * spaces or dashes. Normalised to the local form `05XXXXXXXX`.
@@ -106,6 +115,8 @@ export const OrderTimestamps = z.object({
   /** served (dine-in) or picked up. */
   completedAt: Ts,
   closedAt: Ts,
+  /** Pay-after-eating order: when the cashier recorded the payment. */
+  paidAt: Ts,
 })
 export type OrderTimestamps = z.infer<typeof OrderTimestamps>
 
@@ -128,6 +139,12 @@ export const OrderPublic = z.object({
   /** Pay (and upload the receipt) before this, or the order expires. */
   paymentDeadline: z.string(),
   rejectReason: z.string().nullable(),
+  /**
+   * Dine-in "pay after eating": the cashier accepts the order without a transfer, the kitchen
+   * cooks it, and the cashier records the payment (`paidVia`, `timestamps.paidAt`) at the end.
+   */
+  payLater: z.boolean(),
+  paidVia: PaidVia.nullable(),
   timestamps: OrderTimestamps,
 })
 export type OrderPublic = z.infer<typeof OrderPublic>
@@ -144,8 +161,9 @@ export type CreateOrderResponse = z.infer<typeof CreateOrderResponse>
 
 /** Text fields sent with the receipt (multipart) on `POST /orders/:code/receipt`. */
 export const ReceiptFields = z.object({
+  /** Without a photo the sender name alone is enough: the cashier finds the transfer by name + amount. */
   paymentSender: z.string().trim().min(2).max(60).optional(),
-  /** Transfer reference, or at least its last 4 digits (PRD §4). */
+  /** Transfer reference, or at least its last 4 digits (PRD §4). Optional. */
   paymentRef: z.string().trim().min(4).max(40).optional(),
 })
 export type ReceiptFields = z.infer<typeof ReceiptFields>
@@ -172,6 +190,8 @@ export type PaymentAccount = z.infer<typeof PaymentAccount>
 /** Response of `GET /settings/payment`. */
 export const PaymentSettings = z.object({
   methods: z.array(PaymentAccount),
+  /** Dine-in customers may choose "pay after eating" (the restaurant turns it off when busy). */
+  payLaterEnabled: z.boolean(),
   /** Minutes the customer has to pay after placing the order. */
   paymentTimeoutMinutes: z.number().int().positive(),
 })

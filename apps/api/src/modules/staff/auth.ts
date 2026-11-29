@@ -6,6 +6,7 @@ import type { Db } from '../../db/client'
 import { staff } from '../../db/schema'
 import { HttpError } from '../../errors'
 import { readCookie, STAFF_COOKIE, verifySession } from './session'
+import { isOriginAllowed } from '../../cors'
 
 declare module 'fastify' {
   interface FastifyRequest {
@@ -86,7 +87,7 @@ export function createStaffAuth(db: Db, config: Config): StaffAuth {
       if (found?.fromCookie && req.method !== 'GET' && req.method !== 'HEAD') {
         // CSRF: a cookie-authenticated write must come from one of our own web origins.
         const origin = req.headers.origin
-        if (origin && !config.CORS_ORIGIN.includes(origin)) {
+        if (origin && !isOriginAllowed(config, origin)) {
           throw new HttpError(403, 'bad_origin', 'الطلب من مصدر غير مسموح')
         }
       }

@@ -3,7 +3,7 @@ import type { FastifyInstance, FastifyRequest } from 'fastify'
 import { HttpError } from '../../errors'
 import type { RateLimiter } from '../../rate-limit'
 import { MAX_RECEIPT_BYTES } from './image'
-import { createOrder, getOrderPublic, markArrived, type OrderDeps, submitReceipt } from './orders.service'
+import { choosePayLater, createOrder, getOrderPublic, markArrived, type OrderDeps, submitReceipt } from './orders.service'
 
 /** Order codes look like `B-027`. Anything else is a 404 without touching the DB. */
 const CODE_RE = /^B-\d{3,6}$/
@@ -62,6 +62,12 @@ export function orderRoutes(deps: OrderDeps, limits: { create: RateLimiter; rece
         return reply.header('cache-control', 'no-store').send(order)
       },
     )
+
+    /** Dine-in only: "I'll pay after eating" instead of a transfer now (x-order-token required). */
+    app.post<{ Params: { code: string } }>('/orders/:code/pay-later', async (req, reply) => {
+      const order = await choosePayLater(deps, codeOf(req), tokenOf(req))
+      return reply.header('cache-control', 'no-store').send(order)
+    })
 
     app.post<{ Params: { code: string } }>('/orders/:code/arrived', async (req, reply) => {
       const order = await markArrived(deps, codeOf(req), tokenOf(req), ArrivedInput.parse(req.body ?? {}))

@@ -151,6 +151,11 @@ export const orders = pgTable(
     rejectReason: text('reject_reason'),
     /** Staff member who confirmed or rejected the payment (audit). */
     paymentReviewedBy: uuid('payment_reviewed_by').references(() => staff.id),
+    /** Dine-in "pay after eating": accepted without a transfer; paid at the end (PaidVia). */
+    payLater: boolean('pay_later').notNull().default(false),
+    /** 'cash' | 'bop' | 'palpay', recorded by the cashier for pay-later orders. */
+    paidVia: text('paid_via'),
+    paidAt: timestamp('paid_at', { withTimezone: true }),
     isDemo: boolean('is_demo').notNull().default(false),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
     /** pending_payment orders past this become expired (settings.payment_timeout_minutes). */

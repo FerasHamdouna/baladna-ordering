@@ -14,7 +14,7 @@ import {
   CreateOrderResponse as CreateOrderResponseSchema,
   OrderPublic,
 } from '@baladna/shared'
-import { eq, inArray } from 'drizzle-orm'
+import { and, eq, gte, inArray } from 'drizzle-orm'
 import { io as ioClient } from 'socket.io-client'
 import type { FastifyInstance } from 'fastify'
 import { buildApp } from '../src/app'
@@ -23,6 +23,10 @@ import { db, sql } from '../src/db/client'
 import { itemAddons, items, orders, tables } from '../src/db/schema'
 import { LocalReceiptStorage } from '../src/storage/receipt-storage'
 import { signReceiptPath } from '../src/storage/signed-url'
+
+/** Order codes restart every day: only touch orders this run created, never an earlier day's. */
+const RUN_START = new Date(Date.now() - 1000)
+const ours = (code: string) => and(eq(orders.code, code), gte(orders.createdAt, RUN_START))
 
 const JPEG = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.alloc(200, 7)])
 const PDF = Buffer.from('%PDF-1.4\n% not an image\n')
@@ -99,7 +103,8 @@ before(async () => {
 beforeEach(() => app.rateLimits.create.reset())
 
 after(async () => {
-  if (created.length) await db.delete(orders).where(inArray(orders.code, created))
+  if (created.length)
+    await db.delete(orders).where(and(inArray(orders.code, created), gte(orders.createdAt, RUN_START)))
   await db.delete(itemAddons).where(eq(itemAddons.id, testAddonId))
   await app.close()
   await sql.end()
@@ -131,7 +136,7 @@ describe('POST /orders', () => {
     assert.equal(res.status, 201, JSON.stringify(res.body))
     assert.equal(res.body.order.type, 'pickup')
     assert.ok(res.body.order.pickupTime)
-    const [row] = await db.select().from(orders).where(eq(orders.code, res.body.order.code))
+    const [row] = await db.select().from(orders).where(ours(res.body.order.code))
     assert.equal(row!.phone, '0599123456', 'phone normalised to local form')
   })
 
@@ -168,7 +173,7 @@ describe('POST /orders', () => {
     assert.equal(res.body.order.items[0].lineTotal, unit * 3)
     assert.equal(res.body.order.total, unit * 3)
     const [row] = await db.query.orders.findMany({
-      where: eq(orders.code, res.body.order.code),
+      where: ours(res.body.order.code),
       with: { items: true },
     })
     assert.equal(row!.items[0]!.unitPrice, item.variantPrice + item.addonPrice, 'unit_price stored in agorot')
@@ -302,7 +307,7 @@ describe('receipt, tracking, arrived, realtime', () => {
   })
 
   test('receipt is stored privately and served only via a signed URL', async () => {
-    const [row] = await db.select().from(orders).where(eq(orders.code, order.order.code))
+    const [row] = await db.select().from(orders).where(ours(order.order.code))
     const key = row!.paymentProofUrl!
     assert.match(key, /^receipts\//)
     assert.equal(row!.paymentSender, 'Feras H')
@@ -357,7 +362,7 @@ describe('receipt, tracking, arrived, realtime', () => {
     await db
       .update(orders)
       .set({ status: 'rejected', rejectReason: 'المبلغ ناقص', rejectedAt: new Date() })
-      .where(eq(orders.code, code))
+      .where(ours(code))
     const seen = await fetch(`${base}/orders/${code}`).then((r) => r.json() as any)
     assert.equal(seen.rejectReason, 'المبلغ ناقص')
     const res = await upload(code, d.body.accessToken, { data: JPEG, name: 'r.jpg', type: 'image/jpeg' })
@@ -373,7 +378,7 @@ describe('receipt, tracking, arrived, realtime', () => {
     await db
       .update(orders)
       .set({ paymentDeadline: new Date(Date.now() - 1000) })
-      .where(eq(orders.code, code))
+      .where(ours(code))
     const seen = await fetch(`${base}/orders/${code}`).then((r) => r.json() as any)
     assert.equal(seen.status, 'expired')
     const res = await upload(code, d.body.accessToken, { data: JPEG, name: 'r.jpg', type: 'image/jpeg' })

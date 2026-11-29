@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import { OrderStatus, OrderType } from './order'
-import { OrderPublic } from './ordering'
+import { OrderPublic, PaidVia } from './ordering'
 
 /**
  * Staff contracts (PRD §2, §5, §7): PIN login, the cashier board, the kitchen screen and table calls.
@@ -56,6 +56,7 @@ export const StaffOrderAction = z.enum([
   'start',
   'ready',
   'handover',
+  'record_payment',
   'close',
 ])
 export type StaffOrderAction = z.infer<typeof StaffOrderAction>
@@ -68,6 +69,7 @@ export const STAFF_ACTION_PATH: Readonly<Record<StaffOrderAction, string>> = {
   start: 'start',
   ready: 'ready',
   handover: 'handover',
+  record_payment: 'record-payment',
   close: 'close',
 }
 
@@ -79,6 +81,7 @@ export const STAFF_ACTION_ROLES: Readonly<Record<StaffOrderAction, readonly Staf
   start: ['kitchen', 'admin'],
   ready: ['kitchen', 'admin'],
   handover: ['cashier', 'admin'],
+  record_payment: ['cashier', 'admin'],
   close: ['cashier', 'admin'],
 }
 
@@ -89,6 +92,7 @@ export const STAFF_ACTION_LABEL_AR: Readonly<Record<StaffOrderAction, string>> =
   start: 'بدء التحضير',
   ready: 'جاهز',
   handover: 'تم التسليم',
+  record_payment: 'تسجيل الدفع',
   close: 'إغلاق الطلب',
 }
 
@@ -106,6 +110,14 @@ export const RejectPaymentInput = z.object({
   reason: z.string().trim().min(2, 'اكتب سبب الرفض').max(200),
 })
 export type RejectPaymentInput = z.infer<typeof RejectPaymentInput>
+
+/** Body of `POST /staff/orders/:code/record-payment` (pay-after-eating orders). */
+export const RecordPaymentInput = z.object({ via: PaidVia })
+export type RecordPaymentInput = z.infer<typeof RecordPaymentInput>
+
+/** Body of `POST /staff/settings/pay-later`; the response is the same shape. */
+export const PayLaterSetting = z.object({ enabled: z.boolean() })
+export type PayLaterSetting = z.infer<typeof PayLaterSetting>
 
 /** Body of `POST /staff/orders/:code/arrived` (preorder; the customer told the cashier). */
 export const StaffArrivedInput = z.object({

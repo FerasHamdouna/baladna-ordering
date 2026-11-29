@@ -1,4 +1,10 @@
-import { RejectPaymentInput, STAFF_ACTION_ROLES, StaffArrivedInput, type StaffOrderAction } from '@baladna/shared'
+import {
+  RecordPaymentInput,
+  RejectPaymentInput,
+  STAFF_ACTION_ROLES,
+  StaffArrivedInput,
+  type StaffOrderAction,
+} from '@baladna/shared'
 import type { FastifyInstance, FastifyRequest } from 'fastify'
 import { HttpError } from '../../errors'
 import type { StaffAuth } from './auth'
@@ -45,6 +51,10 @@ export function staffOrderRoutes(deps: StaffOrderDeps, auth: StaffAuth) {
     app.post<{ Params: { code: string } }>('/staff/orders/:code/handover', can('handover'), (req) =>
       staffActions.handover(deps, codeOf(req)),
     )
+    app.post<{ Params: { code: string } }>('/staff/orders/:code/record-payment', can('record_payment'), (req) => {
+      const { via } = RecordPaymentInput.parse(req.body ?? {})
+      return staffActions.recordPayment(deps, codeOf(req), req.staff!.id, via)
+    })
     app.post<{ Params: { code: string } }>('/staff/orders/:code/close', can('close'), (req) =>
       staffActions.close(deps, codeOf(req)),
     )
