@@ -20,6 +20,9 @@
 - npm run dev -w @baladna/api      # api :4000 (/health)
 - npm run typecheck | npm run lint | npm run format
 - npm test -w @baladna/api         # needs local PostgreSQL
+- npm run staff:create-admin -w @baladna/api   # launch: owner's private PIN; turns off public PINs (1111/2222/9999)
+- npm run db:seed:staff -w @baladna/api        # DEV ONLY: test accounts on public PINs (not part of db:seed)
+- npm run db:seed:demo -w @baladna/api [-- --live | --reset]   # busy-day demo data
 
 ## Code rules
 - Arabic RTL first. Brand tokens in apps/web/src/app/globals.css (@theme), primary #EA5B2F.
