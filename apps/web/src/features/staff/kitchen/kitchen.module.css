@@ -74,6 +74,9 @@
 .colB {
   display: grid;
   align-content: start;
+  /* Tickets clip their corners (overflow: hidden), which lets a fixed-height column squeeze every
+     row to the same height and cut the dishes off. Each row takes its ticket's full height. */
+  grid-auto-rows: max-content;
   gap: 12px;
   padding: 4px 12px 16px;
   overflow-y: auto;

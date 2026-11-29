@@ -8,8 +8,9 @@ import s from './cashier/cashier.module.css'
 import l from './login.module.css'
 import { homeFor, loginWithPin, mockSession, saveSession } from './session'
 
-/** Only same-site staff paths are allowed as the post-login destination. */
-const safeNext = (n: string | undefined) => (n && /^\/staff\/[a-z-/]*$/.test(n) && !n.startsWith('/staff/login') ? n : undefined)
+/** Only same-site staff paths (optionally with a tab anchor, e.g. `/staff/admin#ratings`) are allowed after login. */
+const safeNext = (n: string | undefined) =>
+  n && /^\/staff\/[a-z-/]*(#[a-z]+)?$/.test(n) && !n.startsWith('/staff/login') ? n : undefined
 
 export function LoginForm({ demo, next }: { demo: boolean; next?: string }) {
   const router = useRouter()

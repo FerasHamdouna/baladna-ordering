@@ -144,7 +144,17 @@ export function PaymentTab({ api, notify, fail }: TabProps) {
   )
 }
 
-export function Field({ label, error, hint, children }: { label: string; error?: string; hint?: string; children: React.ReactNode }) {
+export function Field({
+  label,
+  error,
+  hint,
+  children,
+}: {
+  label: string
+  error?: string
+  hint?: string
+  children: React.ReactNode
+}) {
   return (
     <label className={`${s.field} ${error ? s.fieldBad : ''}`}>
       <span className={s.flabel}>{label}</span>

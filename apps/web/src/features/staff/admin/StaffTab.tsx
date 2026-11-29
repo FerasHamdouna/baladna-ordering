@@ -52,7 +52,10 @@ export function StaffTab({ api, me, notify, fail }: TabProps & { me: string }) {
     run(async () => {
       const p = StaffPin.safeParse(pin)
       if (!p.success) return notify(p.error.issues[0]!.message, 'bad')
-      const updated = await api.updateStaff(row.id, edit?.kind === 'reactivate' ? { pin: p.data, isActive: true } : { pin: p.data })
+      const updated = await api.updateStaff(
+        row.id,
+        edit?.kind === 'reactivate' ? { pin: p.data, isActive: true } : { pin: p.data },
+      )
       replace(updated)
       setEdit(null)
       setPin('')
@@ -76,6 +79,16 @@ export function StaffTab({ api, me, notify, fail }: TabProps & { me: string }) {
     run(async () => {
       replace(await api.updateStaff(row.id, { role }))
       notify(`${row.name} صار ${STAFF_ROLE_LABEL_AR[role]}`)
+    })
+
+  const rename = (row: AdminStaff) =>
+    run(async () => {
+      const raw = window.prompt('الاسم الجديد', row.name.replace(/\s*\(تجريبي\)\s*$/, ''))
+      if (raw === null || raw.trim() === row.name) return
+      const n = StaffName.safeParse(raw)
+      if (!n.success) return notify(n.error.issues[0]!.message, 'bad')
+      replace(await api.updateStaff(row.id, { name: n.data }))
+      notify(`صار اسمه «${n.data}»`)
     })
 
   const submitAdd = () =>
@@ -117,7 +130,8 @@ export function StaffTab({ api, me, notify, fail }: TabProps & { me: string }) {
         <div className={`${s.banner} ${s.bannerOk}`}>
           <Icon name="check" />
           <span>
-            رمز {shownPin.name}: <b className={s.code}>{shownPin.pin}</b>. اعطيه إياه هلأ، ما رح نقدر نورجيك إياه مرة ثانية.
+            رمز {shownPin.name}: <b className={s.code}>{shownPin.pin}</b>. اعطيه إياه هلأ، ما رح نقدر نورجيك إياه مرة
+            ثانية.
           </span>
           <button className={`${s.btn} ${s.ghost}`} onClick={() => setShownPin(null)}>
             تمام
@@ -189,6 +203,9 @@ export function StaffTab({ api, me, notify, fail }: TabProps & { me: string }) {
                       >
                         تغيير الرمز
                       </button>
+                      <button className={`${s.btn} ${s.ghost}`} disabled={busy} onClick={() => rename(row)}>
+                        تعديل الاسم
+                      </button>
                       {row.id !== me && (
                         <button className={`${s.btn} ${s.bad}`} disabled={busy} onClick={() => deactivate(row)}>
                           إيقاف
@@ -245,7 +262,11 @@ export function StaffTab({ api, me, notify, fail }: TabProps & { me: string }) {
                 value={add.pin}
                 onChange={(e) => setAdd({ ...add, pin: e.target.value.replace(/\D/g, '') })}
               />
-              <button type="button" className={`${s.btn} ${s.ghost}`} onClick={() => setAdd({ ...add, pin: randomPin() })}>
+              <button
+                type="button"
+                className={`${s.btn} ${s.ghost}`}
+                onClick={() => setAdd({ ...add, pin: randomPin() })}
+              >
                 عشوائي
               </button>
             </span>

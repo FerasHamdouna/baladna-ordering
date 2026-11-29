@@ -25,7 +25,12 @@ export function MenuTab({ api, notify, fail }: TabProps) {
   }, [api, fail])
 
   const replace = (item: AdminMenuItem) =>
-    setMenu((m) => m && { categories: m.categories.map((c) => ({ ...c, items: c.items.map((i) => (i.id === item.id ? item : i)) })) })
+    setMenu(
+      (m) =>
+        m && {
+          categories: m.categories.map((c) => ({ ...c, items: c.items.map((i) => (i.id === item.id ? item : i)) })),
+        },
+    )
 
   const counts = useMemo(() => {
     const all = menu?.categories.flatMap((c) => c.items) ?? []
@@ -186,16 +191,16 @@ function ItemRow({
       <div className={s.itemMain}>
         <button className={s.itemName} aria-expanded={open} onClick={onToggle}>
           <strong>{item.nameAr}</strong>
-          <span className={`${s.muted} ${s.num}`}>
-            {item.variants.map((v) => `${fmt(v.price)}`).join(' / ')} ₪
-          </span>
+          <span className={`${s.muted} ${s.num}`}>{item.variants.map((v) => `${fmt(v.price)}`).join(' / ')} ₪</span>
           {item.priceReview && <span className={`${s.flag} ${s.warn}`}>للمراجعة</span>}
         </button>
         <Switch
           on={item.isAvailable}
           label={item.isAvailable ? 'متوفر' : 'خلصان'}
           disabled={busy}
-          onChange={(on) => go({ isAvailable: on }, on ? `${item.nameAr} رجع متوفر` : `${item.nameAr} خلصان، اختفى من المنيو`)}
+          onChange={(on) =>
+            go({ isAvailable: on }, on ? `${item.nameAr} رجع متوفر` : `${item.nameAr} خلصان، اختفى من المنيو`)
+          }
         />
       </div>
 

@@ -28,9 +28,12 @@ export function SiteFooter() {
     <footer className="overflow-hidden bg-brown-700 pt-12 text-[#E9DCD3]">
       <div className="page-wrap grid grid-cols-2 gap-7 pb-8 md:grid-cols-[1.4fr_1fr_1fr_1fr]">
         <div className="col-span-full md:col-span-1">
-          <p className="font-display text-[clamp(64px,9vw,140px)] leading-[0.9] text-orange" aria-label="بلدنا">
-            بلدنـــا
-          </p>
+          {/* Staff door: 5 quick taps on the wordmark → PIN screen (the PIN picks the screen). */}
+          <HiddenStaffEntry block>
+            <p className="font-display text-[clamp(64px,9vw,140px)] leading-[0.9] text-orange" aria-label="بلدنا">
+              بلدنـــا
+            </p>
+          </HiddenStaffEntry>
           <p className="mt-2.5 font-semibold text-[#CDBCB1]">
             {RESTAURANT.name} · {RESTAURANT.tagline}
             <br />
@@ -90,9 +93,8 @@ export function SiteFooter() {
 
       <div className="page-wrap">
         <div className="flex flex-wrap justify-between gap-3 border-t border-white/10 py-3.5 text-[13px] font-semibold text-[#A9958A]">
-          {/* Staff doors: 5 quick taps on the copyright → cashier, on the tagline → owner settings. */}
-          <HiddenStaffEntry to="cashier">© 2026 {RESTAURANT.name}</HiddenStaffEntry>
-          <HiddenStaffEntry to="admin">صُنع في غزة بحب</HiddenStaffEntry>
+          <span>© 2026 {RESTAURANT.name}</span>
+          <span>صُنع في غزة بحب</span>
         </div>
       </div>
     </footer>

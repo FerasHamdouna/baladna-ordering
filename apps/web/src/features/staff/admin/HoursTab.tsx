@@ -119,9 +119,7 @@ export function HoursTab({ api, notify, fail }: TabProps) {
             <span className={s.sp} />
             <Switch on={limited} label={limited ? 'محددة' : 'مفتوح دايماً'} onChange={setLimited} />
           </div>
-          <p className={s.muted}>
-            بتحدد أوقات الاستلام اللي بيقدر يختارها الزبون للطلب المسبق (بتوقيت غزة).
-          </p>
+          <p className={s.muted}>بتحدد أوقات الاستلام اللي بيقدر يختارها الزبون للطلب المسبق (بتوقيت غزة).</p>
           {limited && (
             <div className={s.row2}>
               <Field label="بنفتح الساعة">

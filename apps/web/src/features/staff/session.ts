@@ -60,11 +60,11 @@ export function useStaffSession(): StaffSession | null | undefined {
   }, [raw])
 }
 
-/** Where a staff member lands after the PIN: kitchen → kitchen screen, cashier → cashier board. */
+/** Where a staff member lands after the PIN: kitchen → kitchen, cashier → cashier board, owner → settings. */
 export function homeFor(role: StaffMe['role'], next?: string): string {
   if (role === 'kitchen') return '/staff/kitchen'
   if (role === 'cashier') return next && !next.startsWith('/staff/kitchen') ? next : '/staff/cashier'
-  return next ?? '/staff/cashier'
+  return next ?? '/staff/admin'
 }
 
 export function saveSession(s: StaffSession) {

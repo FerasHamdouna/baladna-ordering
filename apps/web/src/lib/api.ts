@@ -1,4 +1,7 @@
 import {
+  OrderRating,
+  OrderRatingResponse,
+  type RatingInput,
   ApiError,
   CreateOrderResponse,
   MenuResponse,
@@ -129,6 +132,15 @@ export const api = {
   },
 
   /** Dine-in only: pay after eating; the cashier accepts the order and takes the money later. */
+  getRating: (code: string, token: string) =>
+    request(`/orders/${encodeURIComponent(code)}/rating`, OrderRatingResponse, { headers: tokenHeader(token) }),
+
+  rateOrder: (code: string, token: string, input: RatingInput) =>
+    request(`/orders/${encodeURIComponent(code)}/rating`, OrderRating, {
+      ...json(input),
+      headers: { 'Content-Type': 'application/json', ...tokenHeader(token) },
+    }),
+
   choosePayLater: (code: string, token: string) =>
     request(`/orders/${encodeURIComponent(code)}/pay-later`, OrderPublic, {
       method: 'POST',

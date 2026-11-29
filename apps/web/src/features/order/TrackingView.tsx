@@ -1,8 +1,8 @@
 'use client'
 
-import type { OrderPublic } from '@baladna/shared'
+import type { OrderPublic, OrderRating } from '@baladna/shared'
 import Link from 'next/link'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { ButtonLink } from '@/components/ui/ButtonLink'
 import { api, ApiRequestError } from '@/lib/api'
 import { cn } from '@/lib/cn'
@@ -297,7 +297,7 @@ function Tracking({ code }: { code: string }) {
           </ol>
         </section>
 
-        {finished && <Rating />}
+        {finished && saved?.token && <Rating code={order.code} token={saved.token} />}
 
         <aside className={cn(s.card, s.side)}>
           <h2>تفاصيل الطلب</h2>
@@ -330,14 +330,53 @@ function Tracking({ code }: { code: string }) {
   )
 }
 
-/** UI only for now: ratings have no endpoint yet (PRD: `ratings` table exists, route TODO). */
-function Rating() {
+/**
+ * Private feedback for the owner (PRD §6.1), once per order after it is served. Needs the order's
+ * access token, so it only shows on the phone that placed the order.
+ */
+function Rating({ code, token }: { code: string; token: string }) {
   const [stars, setStars] = useState(0)
-  const [sent, setSent] = useState(false)
-  if (sent) {
+  const [comment, setComment] = useState('')
+  const [done, setDone] = useState<OrderRating | null | undefined>(undefined)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+
+  useEffect(() => {
+    let live = true
+    api.getRating(code, token).then(
+      (r) => live && setDone(r.rating),
+      () => live && setDone(null),
+    )
+    return () => {
+      live = false
+    }
+  }, [code, token])
+
+  async function send() {
+    if (!stars || busy) return
+    setBusy(true)
+    setError(null)
+    try {
+      setDone(await api.rateOrder(code, token, { stars, comment: comment.trim() || undefined }))
+    } catch (e) {
+      if (e instanceof ApiRequestError && e.code === 'already_rated') {
+        setDone((await api.getRating(code, token).catch(() => null))?.rating ?? null)
+      } else setError(e instanceof ApiRequestError ? e.message : 'ما قدرنا نبعت. جرّب كمان مرة.')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  if (done === undefined) return null
+  if (done) {
     return (
       <section className={s.card}>
         <h2 className={s.center}>شكراً على تقييمك ❤️</h2>
+        <p className={cn(s.center, s.stars)} aria-label={`${done.stars} من 5`}>
+          {'★'.repeat(done.stars)}
+          <span style={{ opacity: 0.25 }}>{'★'.repeat(5 - done.stars)}</span>
+        </p>
+        {done.comment && <p className={s.center}>«{done.comment}»</p>}
       </section>
     )
   }
@@ -352,10 +391,22 @@ function Rating() {
         ))}
       </div>
       <div className={s.field}>
-        <textarea rows={2} aria-label="تعليق" placeholder="بدك تحكيلنا إشي؟ (اختياري)" maxLength={500} />
+        <textarea
+          rows={2}
+          aria-label="تعليق"
+          placeholder="بدك تحكيلنا إشي؟ (اختياري، بيوصل لصاحب المطعم بس)"
+          maxLength={500}
+          value={comment}
+          onChange={(e) => setComment(e.target.value)}
+        />
       </div>
-      <button type="button" className={cn(s.btn, s.primary)} disabled={stars === 0} onClick={() => setSent(true)}>
-        أرسل التقييم
+      {error && (
+        <p className={s.center} role="alert">
+          {error}
+        </p>
+      )}
+      <button type="button" className={cn(s.btn, s.primary)} disabled={stars === 0 || busy} onClick={send}>
+        {busy ? 'عم نبعت…' : 'أرسل التقييم'}
       </button>
     </section>
   )

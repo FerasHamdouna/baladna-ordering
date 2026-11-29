@@ -676,3 +676,123 @@
     padding-inline: 16px;
   }
 }
+
+/* ---------- tables & QR ---------- */
+.qrGrid {
+  list-style: none;
+  padding: 0;
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+}
+.qrCard {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 14px;
+  display: grid;
+  gap: 10px;
+  justify-items: center;
+  text-align: center;
+}
+.root svg.qrImg {
+  width: 150px;
+  height: 150px;
+  border-radius: 8px;
+}
+.qrInfo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 17px;
+}
+.qrBtns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  justify-content: center;
+}
+.qrBtns .btn {
+  min-height: 38px;
+  padding: 0 10px;
+  font-size: 14px;
+}
+a.btn {
+  text-decoration: none;
+  color: inherit;
+}
+a.btn[aria-disabled='true'] {
+  opacity: 0.45;
+  pointer-events: none;
+}
+
+/* ---------- ratings ---------- */
+.ratingSummary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px 28px;
+}
+.ratingAvg {
+  display: grid;
+  justify-items: center;
+  min-width: 110px;
+}
+.ratingAvg b {
+  font-size: 44px;
+  font-weight: 800;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+.ratingAvg span,
+.ratingAvg small {
+  color: var(--ink-2);
+  font-weight: 700;
+}
+.ratingBars {
+  list-style: none;
+  padding: 0;
+  flex: 1 1 260px;
+  display: grid;
+  gap: 6px;
+}
+.ratingBars li {
+  display: grid;
+  grid-template-columns: 44px 1fr 32px;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--ink-2);
+}
+.ratingBars i {
+  display: block;
+  height: 10px;
+  border-radius: 99px;
+  background: var(--surface-2);
+  overflow: hidden;
+}
+.ratingBars i i {
+  height: 100%;
+  background: #e0a526;
+  border-radius: 99px;
+}
+.starsRow {
+  color: #e0a526;
+  letter-spacing: 1px;
+  font-size: 17px;
+  white-space: nowrap;
+}
+.starsOff {
+  color: var(--line-2);
+}
+.ratingLow {
+  border-color: #efc9bf;
+}
+.ratingComment {
+  font-size: 15px;
+  line-height: 1.6;
+  background: var(--surface-2);
+  border-radius: 10px;
+  padding: 8px 12px;
+}

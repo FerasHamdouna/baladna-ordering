@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useState, useSyncExternalStore } from 'react'
 import { ApiRequestError } from '@/lib/api'
 import { Icon } from '../cashier/Icon'
 import { logout, type StaffSession, useStaffSession } from '../session'
@@ -10,6 +10,8 @@ import { MenuTab } from './MenuTab'
 import { PaymentTab } from './PaymentTab'
 import { HoursTab } from './HoursTab'
 import { StaffTab } from './StaffTab'
+import { RatingsTab } from './RatingsTab'
+import { TablesTab } from './TablesTab'
 import { type AdminApi, makeAdminApi } from './api'
 import s from './admin.module.css'
 
@@ -20,8 +22,16 @@ const TABS = [
   { id: 'staff', label: 'الموظفين' },
   { id: 'hours', label: 'الدوام والمهلة' },
   { id: 'menu', label: 'المنيو' },
+  { id: 'tables', label: 'الطاولات و QR' },
+  { id: 'ratings', label: 'التقييمات' },
 ] as const
 type TabId = (typeof TABS)[number]['id']
+
+const subscribeHash = (cb: () => void) => {
+  window.addEventListener('hashchange', cb)
+  return () => window.removeEventListener('hashchange', cb)
+}
+const readHash = () => window.location.hash.slice(1)
 
 export function AdminScreen() {
   const router = useRouter()
@@ -61,11 +71,10 @@ export type Notify = (msg: string, kind?: 'ok' | 'bad') => void
 
 function Admin({ session }: { session: StaffSession }) {
   const router = useRouter()
-  const [tab, setTab] = useState<TabId>(() => {
-    if (typeof window === 'undefined') return 'payment'
-    const h = window.location.hash.slice(1)
-    return (TABS.some((t) => t.id === h) ? h : 'payment') as TabId
-  })
+  // The URL anchor (#ratings) picks the tab, also when it arrives after mount (login redirect).
+  const hash = useSyncExternalStore(subscribeHash, readHash, () => '')
+  const [picked, setPicked] = useState<TabId | null>(null)
+  const tab: TabId = picked ?? (TABS.some((t) => t.id === hash) ? (hash as TabId) : 'payment')
   const [note, setNote] = useState<{ msg: string; kind: 'ok' | 'bad'; at: number } | null>(null)
 
   const onAuthError = useCallback(() => {
@@ -90,7 +99,7 @@ function Admin({ session }: { session: StaffSession }) {
   )
 
   const pick = (id: TabId) => {
-    setTab(id)
+    setPicked(id)
     try {
       history.replaceState(null, '', `#${id}`)
     } catch {
@@ -123,13 +132,7 @@ function Admin({ session }: { session: StaffSession }) {
 
       <nav className={s.tabs} role="tablist" aria-label="أقسام الإعدادات">
         {TABS.map((t) => (
-          <button
-            key={t.id}
-            role="tab"
-            aria-selected={tab === t.id}
-            className={s.tab}
-            onClick={() => pick(t.id)}
-          >
+          <button key={t.id} role="tab" aria-selected={tab === t.id} className={s.tab} onClick={() => pick(t.id)}>
             {t.label}
           </button>
         ))}
@@ -140,6 +143,8 @@ function Admin({ session }: { session: StaffSession }) {
         {tab === 'staff' && <StaffTab api={api} me={session.staff.id} notify={notify} fail={fail} />}
         {tab === 'hours' && <HoursTab api={api} notify={notify} fail={fail} />}
         {tab === 'menu' && <MenuTab api={api} notify={notify} fail={fail} />}
+        {tab === 'tables' && <TablesTab api={api} notify={notify} fail={fail} />}
+        {tab === 'ratings' && <RatingsTab api={api} notify={notify} fail={fail} />}
       </main>
 
       <div className={s.toastWrap} aria-live="polite">
