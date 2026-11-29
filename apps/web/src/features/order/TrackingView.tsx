@@ -47,6 +47,13 @@ function heroFor(o: OrderPublic): Hero {
         tone: 'orange',
       }
     case 'payment_submitted':
+      if (o.payLater)
+        return {
+          title: 'الكاشير بيأكد طلبك',
+          sub: 'اخترت تدفع بعد الأكل. أول ما يتأكد بيروح للمطبخ.',
+          icon: '🧾',
+          tone: 'orange',
+        }
       return {
         title: 'الكاشير بيتأكد من الدفع',
         sub: 'عادةً أقل من دقيقتين. خليك على هالصفحة، بتتحدث لحالها.',
@@ -65,7 +72,9 @@ function heroFor(o: OrderPublic): Hero {
     case 'confirmed':
       return o.type === 'preorder'
         ? { title: 'وصلت ✓', sub: 'بلّغنا المطبخ، بنبلّش نجهّز طلبك هلأ.', icon: '👋', tone: 'orange' }
-        : { title: 'تم تأكيد الدفع ✓', sub: 'طلبك راح للمطبخ.', icon: '✅', tone: 'orange' }
+        : o.payLater
+          ? { title: 'تم تأكيد طلبك ✓', sub: 'طلبك راح للمطبخ. بتدفع بعد الأكل.', icon: '✅', tone: 'orange' }
+          : { title: 'تم تأكيد الدفع ✓', sub: 'طلبك راح للمطبخ.', icon: '✅', tone: 'orange' }
     case 'preparing':
       return { title: 'بالمطبخ 🔥', sub: 'الشيف بيجهّز طلبك هلأ. حوالي 10 دقايق.', icon: '👨‍🍳', tone: 'orange' }
     case 'ready':
@@ -89,11 +98,15 @@ function timeline(o: OrderPublic): { steps: Step[]; now: number } {
   const steps: Step[] = [
     { label: 'استلمنا طلبك', at: t.createdAt, note: o.code },
     {
-      label: paid
-        ? 'تم تأكيد الدفع'
-        : o.status === 'pending_payment' || o.status === 'expired'
-          ? 'بانتظار إيصال التحويل'
-          : 'الكاشير بيتأكد من الدفع',
+      label: o.payLater
+        ? paid
+          ? 'الكاشير أكّد الطلب (الدفع بعد الأكل)'
+          : 'الكاشير بيأكد الطلب'
+        : paid
+          ? 'تم تأكيد الدفع'
+          : o.status === 'pending_payment' || o.status === 'expired'
+            ? 'بانتظار إيصال التحويل'
+            : 'الكاشير بيتأكد من الدفع',
       at: paid ? (t.confirmedAt ?? t.paymentSubmittedAt) : null,
       note: o.status === 'payment_submitted' ? 'عادةً أقل من دقيقتين' : undefined,
     },

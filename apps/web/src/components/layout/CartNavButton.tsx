@@ -11,6 +11,7 @@ export function CartNavButton() {
   return (
     <Link
       href="/cart"
+      data-cart-target="nav"
       aria-label={count > 0 ? `السلة، ${count} أصناف` : 'السلة فاضية'}
       className="relative grid size-11 place-items-center rounded-xl border-[1.5px] border-line bg-white text-brown transition hover:border-orange-600 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-brown"
     >

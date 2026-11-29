@@ -5,7 +5,8 @@ export type MenuActions = {
   /** Open the item sheet, optionally with a size preselected (the one chosen on the card). */
   open: (item: MenuItem, variantId?: string) => void
   /** Quick add one of this item, no add-ons. Without a variant on a multi-size item it opens the sheet. */
-  add: (item: MenuItem, variantId?: string) => void
+  /** `from`: the tapped button, where the fly-to-cart animation starts. */
+  add: (item: MenuItem, variantId?: string, from?: Element | null) => void
 }
 
 export type CategoryBodyProps = {

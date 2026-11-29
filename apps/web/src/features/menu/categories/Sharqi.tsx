@@ -101,8 +101,8 @@ function SizeChip({ item, variant, actions }: { item: MenuItem; variant: ItemVar
       type="button"
       className={cn(s.size, added && s.sizeAdded)}
       aria-label={`أضف ${item.nameAr} ${variant.label} ${formatPrice(variant.price)} للسلة`}
-      onClick={() => {
-        actions.add(item, variant.id)
+      onClick={(e) => {
+        actions.add(item, variant.id, e.currentTarget)
         setAdded(true)
         clearTimeout(timer.current)
         timer.current = setTimeout(() => setAdded(false), 600)

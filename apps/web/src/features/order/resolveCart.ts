@@ -4,10 +4,10 @@ import type { CartLine } from '@/features/cart/cart.store'
 /**
  * Turns cart lines into `POST /orders` lines (ids only; the server prices everything).
  *
- * Today `/menu` is built from docs/menu-data.json with position-based ids (`shawarma-3`,
+ * `/menu` normally comes from `GET /menu`, so cart ids are the API's UUIDs and pass straight through.
+ * When the API was down the page fell back to docs/menu-data.json with position-based ids (`shawarma-3`,
  * `shawarma-3-v0`) and sample add-ons, so lines are matched to the API's menu by category + Arabic
- * name, variant label and add-on name. Once `getMenu()` reads `GET /menu`, cart ids are already the
- * API's UUIDs and pass straight through.
+ * name, variant label and add-on name.
  *
  * What cannot be matched exactly is kept for the kitchen instead of being dropped silently:
  * - a variant the DB doesn't have (e.g. a sweets flavour) on a single-variant item → that variant,
@@ -37,12 +37,21 @@ export function resolveCart(lines: CartLine[], menu: MenuResponse | null): Resol
     const noteParts = line.note ? [line.note] : []
 
     if (UUID.test(line.itemId) && UUID.test(line.variantId)) {
+      // Real add-ons have UUIDs; the item sheet's sample add-ons don't: those go to the kitchen
+      // in the note, uncharged, like below.
+      const real = line.addons.filter((a) => UUID.test(a.id))
+      for (const a of line.addons) {
+        if (UUID.test(a.id)) continue
+        noteParts.push(`+ ${a.name}`)
+        notCharged.push(a.name)
+      }
+      const note = noteParts.join(' · ').slice(0, NOTE_MAX)
       pushSplit(items, names, line.nameAr, {
         itemId: line.itemId,
         variantId: line.variantId,
         qty: line.qty,
-        addonIds: line.addons.map((a) => a.id),
-        note: line.note || undefined,
+        addonIds: real.map((a) => a.id),
+        note: note || undefined,
       })
       continue
     }

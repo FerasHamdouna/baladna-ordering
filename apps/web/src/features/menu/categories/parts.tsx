@@ -42,7 +42,7 @@ export function AddButton({ item, actions, variant, light, small }: AddProps) {
       type="button"
       className={cn(s.add, light && s.addLight, small && s.addSm)}
       aria-label={`أضف ${label} للسلة`}
-      onClick={() => actions.add(item, variant?.id)}
+      onClick={(e) => actions.add(item, variant?.id, e.currentTarget)}
     >
       <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
         <path d="M12 5v14M5 12h14" stroke="currentColor" strokeWidth="3" strokeLinecap="round" />

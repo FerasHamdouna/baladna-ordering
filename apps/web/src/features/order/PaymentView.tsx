@@ -71,6 +71,10 @@ function Payment({ code }: { code: string }) {
   const [progress, setProgress] = useState<number | null>(null)
   const [uploadError, setUploadError] = useState<string | null>(null)
   const [senderError, setSenderError] = useState<string | null>(null)
+  /** 'now' = transfer now; 'later' = dine-in "pay after eating" (when the restaurant allows it). */
+  const [mode, setMode] = useState<'now' | 'later'>('now')
+  const [refDigits, setRefDigits] = useState('')
+  const [sending, setSending] = useState(false)
   const busy = useRef(false)
   const fileInput = useRef<HTMLInputElement>(null)
   const abort = useRef<AbortController | null>(null)
@@ -171,6 +175,21 @@ function Payment({ code }: { code: string }) {
       setUploadError('لازم تكون صورة (سكرين شوت للإشعار).')
       return
     }
+    // An empty or unreadable file (a cloud photo that isn't on the phone yet, a broken download)
+    // would otherwise upload as nothing and the API answers "no receipt".
+    let readable = file.size > 0
+    if (readable) {
+      try {
+        await file.slice(0, 64).arrayBuffer()
+      } catch {
+        readable = false
+      }
+    }
+    if (!readable) {
+      if (fileInput.current) fileInput.current.value = ''
+      setUploadError('ما قدرنا نقرأ هالصورة (فاضية أو مش محمّلة على الجهاز). افتحها بالمعرض أول، أو خذ سكرين شوت واختاره.')
+      return
+    }
     setPreparing(true)
     try {
       const prepared = await prepareReceiptImage(file)
@@ -211,6 +230,7 @@ function Payment({ code }: { code: string }) {
             file: image.blob,
             fileName: image.name,
             paymentSender: name || undefined,
+            paymentRef: refDigits.length === 4 ? refDigits : undefined,
             onProgress: (f) => setProgress(f),
             signal: ctrl.signal,
           })
@@ -243,6 +263,55 @@ function Payment({ code }: { code: string }) {
     }
   }
 
+  /** Sends the sender name (no photo), or chooses "pay after eating". */
+  async function sendWithoutPhoto(kind: 'details' | 'later') {
+    if (busy.current || !saved) return
+    const name = sender.trim()
+    if (kind === 'details' && name.length < 2) {
+      setSenderError('اكتب اسم صاحب الحساب اللي حوّل منه')
+      return
+    }
+    busy.current = true
+    setSending(true)
+    setUploadError(null)
+    if (kind === 'details') lastPaymentMethod.set(method)
+    try {
+      for (let attempt = 0; ; attempt++) {
+        try {
+          if (kind === 'later') await api.choosePayLater(code, saved.token)
+          else
+            await api.submitPaymentDetails(code, saved.token, {
+              paymentSender: name,
+              paymentRef: refDigits.length === 4 ? refDigits : undefined,
+            })
+          router.replace(trackHref)
+          return
+        } catch (e) {
+          const err = e instanceof ApiRequestError ? e : null
+          if (err?.retryable && attempt < MAX_AUTO_RETRIES) {
+            setUploadError(`الشبكة ضعيفة، بنعيد المحاولة (${attempt + 1}/${MAX_AUTO_RETRIES})…`)
+            await sleep(2000 * 2 ** attempt)
+            continue
+          }
+          throw e
+        }
+      }
+    } catch (e) {
+      const err = e instanceof ApiRequestError ? e : null
+      if (err?.code === 'invalid_status') {
+        router.replace(trackHref)
+        return
+      }
+      if (err?.code === 'pay_later_disabled') setMode('now')
+      setUploadError(err?.message ?? 'ما زبط الإرسال. جرّب كمان مرة.')
+    } finally {
+      busy.current = false
+      setSending(false)
+    }
+  }
+
+  const canPayLater = order.type === 'dine_in' && !!settings?.payLaterEnabled
+  const later = canPayLater && mode === 'later'
   const uploading = progress !== null
   const summary = orderLinesToSummary(order.items)
 
@@ -269,7 +338,57 @@ function Payment({ code }: { code: string }) {
           </div>
         )}
 
-        <section className={s.card}>
+        {canPayLater && (
+          <section className={s.card}>
+            <h2>كيف بدك تدفع؟</h2>
+            <div className={s.methods} role="radiogroup" aria-label="وقت الدفع">
+              <button
+                type="button"
+                role="radio"
+                aria-checked={mode === 'now'}
+                className={s.method}
+                onClick={() => {
+                  setMode('now')
+                  setUploadError(null)
+                }}
+              >
+                <i style={{ background: 'var(--color-brown-700)' }} aria-hidden="true">
+                  ₪
+                </i>
+                بحوّل هلأ
+              </button>
+              <button
+                type="button"
+                role="radio"
+                aria-checked={mode === 'later'}
+                className={s.method}
+                onClick={() => {
+                  setMode('later')
+                  setUploadError(null)
+                }}
+              >
+                <i style={{ background: 'var(--color-orange)' }} aria-hidden="true">
+                  🍽
+                </i>
+                بدفع بعد الأكل
+              </button>
+            </div>
+            {later && (
+              <p className={s.info}>
+                <span aria-hidden="true">🧾</span>
+                <span>طلبك بيروح للكاشير يأكده وبعدين للمطبخ. بعد ما تخلص أكل، ادفع للكاشير كاش أو تحويل.</span>
+              </p>
+            )}
+            {later && uploadError && (
+              <p className={s.alert} role="alert">
+                <span aria-hidden="true">⚠️</span>
+                <span>{uploadError}</span>
+              </p>
+            )}
+          </section>
+        )}
+
+        <section className={s.card} hidden={later}>
           <h2>1. اختار وين بدك تحوّل</h2>
           {settingsError ? (
             <p className={s.alert} role="alert">
@@ -299,7 +418,7 @@ function Payment({ code }: { code: string }) {
           )}
         </section>
 
-        <section className={s.card}>
+        <section className={s.card} hidden={later}>
           <h2>2. حوّل المبلغ على هالحساب</h2>
           <div className={s.acct}>
             <div className={s.copyRow}>
@@ -333,14 +452,15 @@ function Payment({ code }: { code: string }) {
           </ol>
         </section>
 
-        <section className={s.card}>
-          <h2>3. ارفع صورة الإشعار</h2>
+        <section className={s.card} hidden={later}>
+          <h2>3. ارفع صورة الإشعار، أو اكتب اسم المحوِّل</h2>
+          <p className={s.hint}>واحد منهم بيكفي، والاتنين مع بعض أحسن.</p>
           <label className={s.drop} hidden={!!image}>
             <span aria-hidden="true" style={{ fontSize: 34 }}>
               🧾
             </span>
             <b>{preparing ? 'لحظة، بنجهّز الصورة…' : 'اكبس وارفع سكرين شوت الإشعار'}</b>
-            <small>صورة من الجوال · JPG أو PNG</small>
+            <small>اختياري · صورة من الجوال · JPG أو PNG</small>
             <input
               ref={fileInput}
               type="file"
@@ -383,7 +503,7 @@ function Payment({ code }: { code: string }) {
               <span className={s.hint}>بنرفع الصورة… {Math.round((progress ?? 0) * 100)}٪</span>
             </div>
           )}
-          {uploadError && (
+          {uploadError && !later && (
             <p className={s.alert} role="alert">
               <span aria-hidden="true">⚠️</span>
               <span>{uploadError}</span>
@@ -391,18 +511,32 @@ function Payment({ code }: { code: string }) {
           )}
           <div className={s.field}>
             <label htmlFor="pay-sender">
-              اسم المحوِّل <small>(إذا الحساب مش باسمك)</small>
+              اسم المحوِّل <small>(اسم صاحب الحساب اللي حوّل، حتى لو حدا تاني)</small>
             </label>
             <input
               id="pay-sender"
               value={sender}
               maxLength={60}
               onChange={(e) => (setSender(e.target.value), setSenderError(null))}
-              placeholder="اختياري"
+              placeholder={image ? 'اختياري' : 'مثلاً: محمد أحمد'}
               autoComplete="name"
               aria-invalid={senderError ? 'true' : undefined}
             />
             {senderError && <span className={s.err}>{senderError}</span>}
+          </div>
+          <div className={s.field}>
+            <label htmlFor="pay-ref">
+              آخر 4 أرقام من رقم العملية <small>(اختياري)</small>
+            </label>
+            <input
+              id="pay-ref"
+              value={refDigits}
+              inputMode="numeric"
+              maxLength={4}
+              dir="ltr"
+              placeholder="····"
+              onChange={(e) => setRefDigits(e.target.value.replace(/\D/g, '').slice(0, 4))}
+            />
           </div>
           <p className={s.info}>
             <span aria-hidden="true">🔒</span>
@@ -434,15 +568,33 @@ function Payment({ code }: { code: string }) {
             <small>المجموع</small>
             <b>{formatPrice(order.total)}</b>
           </span>
-          <button
-            type="button"
-            className={cn(s.btn, s.primary)}
-            disabled={!image || uploading || preparing}
-            aria-busy={uploading}
-            onClick={upload}
-          >
-            {uploading ? 'بنرفع الإيصال…' : uploadError && image ? 'جرّب الرفع كمان مرة ‹' : 'أرسلت الإشعار ‹'}
-          </button>
+          {later ? (
+            <button
+              type="button"
+              className={cn(s.btn, s.primary)}
+              disabled={sending}
+              aria-busy={sending}
+              onClick={() => void sendWithoutPhoto('later')}
+            >
+              {sending ? 'بنبعت الطلب…' : 'ابعت الطلب للكاشير ‹'}
+            </button>
+          ) : (
+            <button
+              type="button"
+              className={cn(s.btn, s.primary)}
+              disabled={(!image && sender.trim().length < 2) || uploading || preparing || sending}
+              aria-busy={uploading || sending}
+              onClick={() => (image ? void upload() : void sendWithoutPhoto('details'))}
+            >
+              {uploading
+                ? 'بنرفع الإيصال…'
+                : sending
+                  ? 'بنبعت…'
+                  : uploadError && image
+                    ? 'جرّب الرفع كمان مرة ‹'
+                    : 'أرسلت الإشعار ‹'}
+            </button>
+          )}
         </div>
       </footer>
     </OrderShell>

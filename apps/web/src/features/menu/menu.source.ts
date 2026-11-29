@@ -1,18 +1,38 @@
 import { Category, MenuResponse, type ItemVariant, type MenuItem } from '@baladna/shared'
 import rawMenu from '../../../../../docs/menu-data.json'
+import { API_URL } from '@/lib/api'
 
 export type Menu = { categories: Category[]; items: MenuItem[] }
 
 /**
- * The only place the web app reads the menu from.
+ * The only place the web app reads the menu from: `GET /menu` on the API, fetched on every request
+ * (the API keeps its own 30 s cache and clears it when the owner edits the menu), so a sold-out item
+ * or a new price shows up for customers right away. Sold-out items are not in the response at all.
  *
- * TODO(api): once `GET /menu` is deployed, replace the body with:
- *   const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/menu`, { next: { revalidate: 60 } })
- *   return parseMenu(await res.json())
- * and delete `fromMenuJson` below.
+ * If the API cannot be reached (it is waking up, or the network is down), the page falls back to the
+ * printed menu in docs/menu-data.json rather than failing: its position-based ids are matched to
+ * the real ones by name at checkout (see resolveCart.ts), and the server re-checks availability.
  */
 export async function getMenu(): Promise<Menu> {
-  return parseMenu(fromMenuJson(rawMenu as unknown as RawMenu))
+  try {
+    const res = await fetch(`${API_URL}/menu`, { cache: 'no-store', signal: AbortSignal.timeout(6_000) })
+    if (!res.ok) throw new Error(`GET /menu ${res.status}`)
+    return withArabicSizes(parseMenu(await res.json()))
+  } catch (e) {
+    console.warn(`menu: API unavailable, showing the printed menu instead (${(e as Error).message})`)
+    return parseMenu(fromMenuJson(rawMenu as unknown as RawMenu))
+  }
+}
+
+/** The DB keeps the printed size letters (S / M / L); customers read them in Arabic. */
+function withArabicSizes(menu: Menu): Menu {
+  return {
+    ...menu,
+    items: menu.items.map((i) => ({
+      ...i,
+      variants: i.variants.map((v) => ({ ...v, label: SIZE_LABELS[v.label] ?? v.label })),
+    })),
+  }
 }
 
 /** Validate against the shared `MenuResponse` schema (fails loudly on a bad payload), then flatten for the UI. */
@@ -24,7 +44,7 @@ export function parseMenu(data: unknown): Menu {
   }
 }
 
-/* ---------------- docs/menu-data.json → shared shapes ----------------
+/* ---------------- fallback: docs/menu-data.json → shared shapes ----------------
  * What the JSON lacks (filled or derived here, should come from the DB later):
  * - ids for items and variants: derived from position (`shawarma-3`, `shawarma-3-v0`), NOT stable
  *   across edits of the file.

@@ -3,6 +3,7 @@
 import type { Category, MenuItem } from '@baladna/shared'
 import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react'
 import { CartBar } from '@/features/cart/CartBar'
+import { flyToCart } from '@/features/cart/flyToCart'
 import { cart } from '@/features/cart/cart.store'
 import { cn } from '@/lib/cn'
 import { rendererFor } from './categories/registry'
@@ -97,7 +98,7 @@ export function MenuView({ categories, items }: Props) {
       const category = categories.find((c) => c.id === item.categoryId)
       setSheet({ item, variantId, categoryName: meta.title ?? category?.nameAr ?? '', categoryIcon: meta.icon })
     }
-    const add: MenuActions['add'] = (item, variantId) => {
+    const add: MenuActions['add'] = (item, variantId, from) => {
       const multi = item.variants.length > 1
       if (multi && !variantId) return open(item)
       const v = item.variants.find((x) => x.id === variantId) ?? item.variants[0]
@@ -111,6 +112,7 @@ export function MenuView({ categories, items }: Props) {
         note: '',
         qty: 1,
       })
+      flyToCart(from)
     }
     return { open, add }
   }, [categories])

@@ -12,7 +12,10 @@ import {
  * Typed client for `apps/api`. Every response is validated with the shared zod schema, and every
  * failure becomes an `ApiRequestError` whose `message` is Arabic and safe to show to the customer.
  */
-export const API_URL = (process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:4000').replace(/\/+$/, '')
+// Without NEXT_PUBLIC_API_URL (local dev), a phone on the Wi-Fi must reach the API on the same host it
+// loaded the site from, not its own localhost.
+const DEV_API_URL = typeof window === 'undefined' ? 'http://localhost:4000' : `http://${window.location.hostname}:4000`
+export const API_URL = (process.env.NEXT_PUBLIC_API_URL ?? DEV_API_URL).replace(/\/+$/, '')
 
 const TIMEOUT_MS = 20_000
 
@@ -90,6 +93,8 @@ export type UploadReceiptInput = {
   file: Blob
   fileName: string
   paymentSender?: string
+  /** Last 4 digits of the transfer, when the customer typed them. */
+  paymentRef?: string
   /** 0..1 while the bytes go up. */
   onProgress?: (fraction: number) => void
   signal?: AbortSignal
@@ -111,11 +116,31 @@ export const api = {
       headers: { 'Content-Type': 'application/json', ...tokenHeader(token) },
     }),
 
+  /** Paid without a photo: sender name (required) and optionally the transfer's last digits. */
+  submitPaymentDetails: (code: string, token: string, input: { paymentSender: string; paymentRef?: string }) => {
+    const form = new FormData()
+    form.append('paymentSender', input.paymentSender)
+    if (input.paymentRef) form.append('paymentRef', input.paymentRef)
+    return request(`/orders/${encodeURIComponent(code)}/receipt`, OrderPublic, {
+      method: 'POST',
+      headers: tokenHeader(token),
+      body: form,
+    })
+  },
+
+  /** Dine-in only: pay after eating; the cashier accepts the order and takes the money later. */
+  choosePayLater: (code: string, token: string) =>
+    request(`/orders/${encodeURIComponent(code)}/pay-later`, OrderPublic, {
+      method: 'POST',
+      headers: tokenHeader(token),
+    }),
+
   /** Multipart upload through XHR so the page can show real upload progress on a slow line. */
-  uploadReceipt({ code, token, file, fileName, paymentSender, onProgress, signal }: UploadReceiptInput) {
+  uploadReceipt({ code, token, file, fileName, paymentSender, paymentRef, onProgress, signal }: UploadReceiptInput) {
     return new Promise<OrderPublic>((resolve, reject) => {
       const form = new FormData()
       if (paymentSender) form.append('paymentSender', paymentSender)
+      if (paymentRef) form.append('paymentRef', paymentRef)
       form.append('receipt', file, fileName)
 
       const xhr = new XMLHttpRequest()

@@ -5,13 +5,13 @@ import { formatPrice } from '@/lib/price'
 import styles from './cart.module.css'
 import { useCart } from './cart.store'
 
-/** Phones only: floating dark bar at the bottom of the menu once the cart has something. */
+/** Floating dark bar at the bottom of the menu once the cart has something (every width, so it is always in view). */
 export function CartBar() {
   const { count, total } = useCart()
   if (count === 0) return null
 
   return (
-    <div className="pointer-events-none fixed inset-x-3 bottom-[max(12px,env(safe-area-inset-bottom))] z-40 mx-auto max-w-[560px] min-[760px]:hidden">
+    <div className="pointer-events-none fixed inset-x-3 bottom-[max(12px,env(safe-area-inset-bottom))] z-40 mx-auto max-w-[560px]">
       <Link
         href="/cart"
         aria-label={`شوف السلة: ${count} أصناف، المجموع ${formatPrice(total)}`}
@@ -20,6 +20,7 @@ export function CartBar() {
         <span className="flex items-center">
           <span
             key={count}
+            data-cart-target="bar"
             className={`${styles.pop} me-2 inline-grid h-[26px] min-w-[26px] place-items-center rounded-full bg-orange px-1.5 text-[14px]`}
           >
             {count}

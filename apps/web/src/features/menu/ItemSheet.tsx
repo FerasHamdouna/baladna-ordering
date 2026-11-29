@@ -11,6 +11,7 @@ import { MENU_COPY } from './menu.data'
 import { SAMPLE_ADDONS } from './menu.extras.data'
 import { MenuIcon, type IconName } from './MenuIcon'
 import st from './sheet.module.css'
+import { flyFromRect } from '@/features/cart/flyToCart'
 
 export type SheetTarget = {
   item: MenuItem
@@ -140,7 +141,8 @@ function SheetBody({ target, onDone }: { target: SheetTarget; onDone: () => void
   const hasSizes = item.variants.length > 1
   const flavours = isChoiceList(item)
 
-  const add = () => {
+  const add = (e: React.MouseEvent<HTMLButtonElement>) => {
+    const from = e.currentTarget.getBoundingClientRect()
     cart.add({
       itemId: item.id,
       nameAr: item.nameAr,
@@ -152,6 +154,8 @@ function SheetBody({ target, onDone }: { target: SheetTarget; onDone: () => void
       qty,
     })
     onDone()
+    // The sheet is closing: start the dot from where its button was.
+    flyFromRect(from)
   }
 
   return (
