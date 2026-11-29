@@ -1,5 +1,6 @@
 import Link from 'next/link'
 import { RESTAURANT } from '@/lib/restaurant'
+import { HiddenStaffEntry } from './HiddenStaffEntry'
 
 const COLUMNS = [
   {
@@ -89,8 +90,9 @@ export function SiteFooter() {
 
       <div className="page-wrap">
         <div className="flex flex-wrap justify-between gap-3 border-t border-white/10 py-3.5 text-[13px] font-semibold text-[#A9958A]">
-          <span>© 2026 {RESTAURANT.name}</span>
-          <span>صُنع في غزة بحب</span>
+          {/* Staff doors: 5 quick taps on the copyright → cashier, on the tagline → owner settings. */}
+          <HiddenStaffEntry to="cashier">© 2026 {RESTAURANT.name}</HiddenStaffEntry>
+          <HiddenStaffEntry to="admin">صُنع في غزة بحب</HiddenStaffEntry>
         </div>
       </div>
     </footer>
