@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { OrderType } from './order'
 import { PaymentAccount, PaymentMethod } from './ordering'
 import { StaffRole } from './staff'
 
@@ -135,3 +136,57 @@ export const UpdateMenuItemInput = z
   .partial()
   .refine((v) => Object.keys(v).length > 0, 'ما في تغيير')
 export type UpdateMenuItemInput = z.infer<typeof UpdateMenuItemInput>
+
+// ── Tables & QR codes ───────────────────────────────────────────────────────
+
+/** A dining table. Its QR code encodes `<site>/t/<qrToken>`. */
+export const AdminTable = z.object({
+  id: z.string(),
+  number: z.number().int().positive(),
+  qrToken: z.string(),
+  isActive: z.boolean(),
+})
+export type AdminTable = z.infer<typeof AdminTable>
+
+/** Response of `GET /staff/admin/tables`, by table number. */
+export const AdminTableList = z.object({ tables: z.array(AdminTable) })
+export type AdminTableList = z.infer<typeof AdminTableList>
+
+/** Body of `POST /staff/admin/tables`. Without `number`, the next free number is used. */
+export const CreateTableInput = z.object({ number: z.number().int().min(1).max(999).optional() })
+export type CreateTableInput = z.infer<typeof CreateTableInput>
+
+/**
+ * Body of `POST /staff/admin/tables/:id`. `newQr: true` replaces the token, so the old printed
+ * QR code stops working (reprint it). An inactive table's QR code does not open the menu.
+ */
+export const UpdateTableInput = z
+  .object({ isActive: z.boolean(), newQr: z.literal(true) })
+  .partial()
+  .refine((v) => Object.keys(v).length > 0, 'ما في تغيير')
+export type UpdateTableInput = z.infer<typeof UpdateTableInput>
+
+// ── Ratings ─────────────────────────────────────────────────────────────────
+
+export const AdminRating = z.object({
+  orderCode: z.string(),
+  orderType: OrderType,
+  tableNumber: z.number().int().nullable(),
+  customerName: z.string().nullable(),
+  stars: z.number().int().min(1).max(5),
+  comment: z.string().nullable(),
+  createdAt: z.string(),
+})
+export type AdminRating = z.infer<typeof AdminRating>
+
+/**
+ * Response of `GET /staff/admin/ratings[?stars=1..5]`, newest first (at most 200). The summary
+ * (average, count per star) always covers every rating, whatever the filter.
+ */
+export const AdminRatings = z.object({
+  average: z.number().nullable(),
+  count: z.number().int(),
+  byStars: z.object({ 1: z.number(), 2: z.number(), 3: z.number(), 4: z.number(), 5: z.number() }),
+  ratings: z.array(AdminRating),
+})
+export type AdminRatings = z.infer<typeof AdminRatings>

@@ -18,16 +18,9 @@ import { HttpError } from '../../errors'
 import { toAgorot, toIls } from '../../money'
 import { invalidateMenuCache } from '../menu/menu.service'
 import { findSetting, upsertSetting } from '../settings/settings.repository'
-import {
-  getOpeningHours,
-  getPayLaterEnabled,
-  getPaymentSettings,
-  SETTING_KEYS,
-} from '../settings/settings.service'
+import { getOpeningHours, getPayLaterEnabled, getPaymentSettings, SETTING_KEYS } from '../settings/settings.service'
+import { PUBLIC_DEV_PINS } from '../staff/owner'
 import { hashPin, verifyPin } from '../staff/pin'
-
-/** The dev seed's public PINs (seed-staff.ts). Staff still using one are flagged. */
-export const PUBLIC_DEV_PINS = ['1111', '2222', '9999'] as const
 
 export interface AdminDeps {
   db: Db
@@ -67,7 +60,6 @@ export async function updateAdminSettings(db: Db, input: AdminSettingsInput): Pr
   if (input.payLaterEnabled !== undefined) await upsertSetting(db, SETTING_KEYS.payLaterEnabled, input.payLaterEnabled)
   return getAdminSettings(db)
 }
-
 
 // ── Staff ───────────────────────────────────────────────────────────────────
 
@@ -118,7 +110,7 @@ async function assertNameFree(db: Db, name: string, exceptId?: string) {
 }
 
 export async function createStaff(db: Db, input: CreateStaffInput): Promise<AdminStaff> {
-  if ((PUBLIC_DEV_PINS as readonly string[]).includes(input.pin)) {
+  if (PUBLIC_DEV_PINS.includes(input.pin)) {
     throw new HttpError(422, 'pin_public', 'هالرمز معروف للكل (تجريبي)، اختار رمز غيره')
   }
   await assertNameFree(db, input.name)
@@ -146,7 +138,7 @@ export async function updateStaff(
   if (self && input.role && input.role !== 'admin') {
     throw new HttpError(422, 'self_demote', 'ما بتقدر تشيل صلاحية المدير عن حسابك')
   }
-  if (input.pin && (PUBLIC_DEV_PINS as readonly string[]).includes(input.pin)) {
+  if (input.pin && PUBLIC_DEV_PINS.includes(input.pin)) {
     throw new HttpError(422, 'pin_public', 'هالرمز معروف للكل (تجريبي)، اختار رمز غيره')
   }
   if (input.name && input.name !== row.name) await assertNameFree(db, input.name, id)
@@ -280,4 +272,3 @@ export async function updateMenuItem(db: Db, id: string, input: UpdateMenuItemIn
   }
   throw new HttpError(404, 'item_not_found', 'ما لقينا هالصنف')
 }
-

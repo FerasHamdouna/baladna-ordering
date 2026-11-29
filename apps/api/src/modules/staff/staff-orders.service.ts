@@ -17,6 +17,7 @@ import type { Db } from '../../db/client'
 import { orders, tables } from '../../db/schema'
 import { HttpError } from '../../errors'
 import { signReceiptPath } from '../../storage/signed-url'
+import { businessDate } from '../../time'
 import {
   findOrderByCode,
   findOrderById,
@@ -142,20 +143,27 @@ function columnOf(status: OrderStatus): CashierColumn {
 
 export async function getCashierBoard(deps: StaffOrderDeps): Promise<CashierBoard> {
   const now = deps.now()
+  // Order codes restart every business day, so the boards only show today's: an order left open
+  // from yesterday could share a code with a new one and staff act on orders by code.
+  const today = businessDate(now)
   const withLines = { items: true, table: true } as const
   const [active, recent] = await Promise.all([
     deps.db.query.orders.findMany({
       where: and(
         inArray(orders.status, [...ACTIVE_STATUSES]),
+        eq(orders.businessDate, today),
         gt(orders.createdAt, new Date(now.getTime() - ACTIVE_WINDOW_MS)),
       ),
       orderBy: [asc(orders.createdAt)],
       with: withLines,
     }),
     deps.db.query.orders.findMany({
-      where: or(
-        and(eq(orders.status, 'closed'), gt(orders.closedAt, new Date(now.getTime() - RECENT_WINDOW_MS))),
-        and(eq(orders.status, 'expired'), gt(orders.expiredAt, new Date(now.getTime() - RECENT_WINDOW_MS))),
+      where: and(
+        eq(orders.businessDate, today),
+        or(
+          and(eq(orders.status, 'closed'), gt(orders.closedAt, new Date(now.getTime() - RECENT_WINDOW_MS))),
+          and(eq(orders.status, 'expired'), gt(orders.expiredAt, new Date(now.getTime() - RECENT_WINDOW_MS))),
+        ),
       ),
       orderBy: (o, { desc }) => [desc(o.createdAt)],
       limit: RECENT_LIMIT,
@@ -195,6 +203,7 @@ export async function getKitchenBoard(deps: StaffOrderDeps): Promise<KitchenBoar
   const rows = (await deps.db.query.orders.findMany({
     where: and(
       inArray(orders.status, [...KITCHEN_STATUSES]),
+      eq(orders.businessDate, businessDate(now)),
       gt(orders.createdAt, new Date(now.getTime() - ACTIVE_WINDOW_MS)),
     ),
     orderBy: [asc(orders.confirmedAt), asc(orders.createdAt)],

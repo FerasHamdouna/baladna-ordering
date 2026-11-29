@@ -1,9 +1,18 @@
-import { ArrivedInput, CreateOrderInput, ReceiptFields } from '@baladna/shared'
+import { ArrivedInput, CreateOrderInput, type OrderRatingResponse, RatingInput, ReceiptFields } from '@baladna/shared'
 import type { FastifyInstance, FastifyRequest } from 'fastify'
 import { HttpError } from '../../errors'
 import type { RateLimiter } from '../../rate-limit'
 import { MAX_RECEIPT_BYTES } from './image'
-import { choosePayLater, createOrder, getOrderPublic, markArrived, type OrderDeps, submitReceipt } from './orders.service'
+import {
+  choosePayLater,
+  createOrder,
+  getOrderPublic,
+  getRating,
+  markArrived,
+  type OrderDeps,
+  rateOrder,
+  submitReceipt,
+} from './orders.service'
 
 /** Order codes look like `B-027`. Anything else is a 404 without touching the DB. */
 const CODE_RE = /^B-\d{3,6}$/
@@ -72,6 +81,16 @@ export function orderRoutes(deps: OrderDeps, limits: { create: RateLimiter; rece
     app.post<{ Params: { code: string } }>('/orders/:code/arrived', async (req, reply) => {
       const order = await markArrived(deps, codeOf(req), tokenOf(req), ArrivedInput.parse(req.body ?? {}))
       return reply.header('cache-control', 'no-store').send(order)
+    })
+
+    /** The customer's private rating of a finished order (x-order-token required). */
+    app.get<{ Params: { code: string } }>('/orders/:code/rating', async (req, reply) => {
+      const rating = await getRating(deps, codeOf(req), tokenOf(req))
+      return reply.header('cache-control', 'no-store').send({ rating } satisfies OrderRatingResponse)
+    })
+    app.post<{ Params: { code: string } }>('/orders/:code/rating', async (req, reply) => {
+      const rating = await rateOrder(deps, codeOf(req), tokenOf(req), RatingInput.parse(req.body ?? {}))
+      return reply.code(201).header('cache-control', 'no-store').send(rating)
     })
   }
 }

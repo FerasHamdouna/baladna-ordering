@@ -5,14 +5,22 @@
  */
 import assert from 'node:assert/strict'
 import { after, before, beforeEach, describe, test } from 'node:test'
-import { AdminMenu, AdminSettings, AdminStaff, AdminStaffList, PaymentSettings } from '@baladna/shared'
+import {
+  AdminMenu,
+  AdminSettings,
+  AdminStaff,
+  AdminStaffList,
+  AdminTable,
+  AdminTableList,
+  PaymentSettings,
+} from '@baladna/shared'
 import { eq, inArray, like } from 'drizzle-orm'
 import type { FastifyInstance } from 'fastify'
 import { io as ioClient, type Socket } from 'socket.io-client'
 import { buildApp } from '../src/app'
 import { config } from '../src/config'
 import { db, sql } from '../src/db/client'
-import { itemAddons, items, itemVariants, settings, staff } from '../src/db/schema'
+import { itemAddons, items, itemVariants, orders, settings, staff, tables } from '../src/db/schema'
 import { hashPin } from '../src/modules/staff/pin'
 
 const PINS = { cashier: '740101', admin: '740303' } as const
@@ -20,6 +28,7 @@ const stamp = Date.now()
 const NAME_PREFIX = `test-admin-${stamp}`
 
 let app: FastifyInstance
+const tableIds: string[] = []
 let base: string
 const tokens = { cashier: '', admin: '' }
 const ids = { cashier: '', admin: '' }
@@ -46,7 +55,13 @@ async function req(method: string, path: string, opts: { body?: unknown; token?:
 const asAdmin = (method: string, path: string, body?: unknown) => req(method, path, { body, token: tokens.admin })
 const login = (pin: string) => req('POST', '/staff/login', { body: { pin } })
 
-const SETTING_KEYS = ['payment_methods', 'payment_timeout_minutes', 'opening_hours', 'pay_later_enabled', 'menu_price_review']
+const SETTING_KEYS = [
+  'payment_methods',
+  'payment_timeout_minutes',
+  'opening_hours',
+  'pay_later_enabled',
+  'menu_price_review',
+]
 
 before(async () => {
   app = await buildApp({ config, db }, { logger: false })
@@ -86,6 +101,10 @@ after(async () => {
     await db.update(itemAddons).set({ price: a.price, isAvailable: a.isAvailable }).where(eq(itemAddons.id, a.id))
   }
   await db.delete(staff).where(like(staff.name, `${NAME_PREFIX}%`))
+  if (tableIds.length) {
+    await db.delete(orders).where(inArray(orders.tableId, tableIds))
+    await db.delete(tables).where(inArray(tables.id, tableIds))
+  }
   await app.close()
   await sql.end()
 })
@@ -110,7 +129,9 @@ describe('admin settings', () => {
       })
       .onConflictDoUpdate({
         target: settings.key,
-        set: { value: [{ method: 'bop', label: 'بنك فلسطين', accountNumber: '0000000-TODO-FAKE', accountHolder: 'TODO' }] },
+        set: {
+          value: [{ method: 'bop', label: 'بنك فلسطين', accountNumber: '0000000-TODO-FAKE', accountHolder: 'TODO' }],
+        },
       })
     const before = AdminSettings.parse((await asAdmin('GET', '/staff/admin/settings')).body)
     assert.ok(before.warnings.some((w) => w.includes('وهمي')))
@@ -175,11 +196,18 @@ describe('admin staff', () => {
     assert.equal(list.staff.find((s) => s.id === dev!.id)?.publicPin, true)
     assert.equal(list.staff.find((s) => s.id === ids.admin)?.publicPin, false)
     const firstInactive = list.staff.findIndex((s) => !s.isActive)
-    assert.ok(list.staff.slice(firstInactive).every((s) => !s.isActive), 'active staff come first')
+    assert.ok(
+      list.staff.slice(firstInactive).every((s) => !s.isActive),
+      'active staff come first',
+    )
   })
 
   test('adds a member who can then log in; PINs and names must be free', async () => {
-    const created = await asAdmin('POST', '/staff/admin/staff', { name: `${NAME_PREFIX}-new`, role: 'kitchen', pin: '740404' })
+    const created = await asAdmin('POST', '/staff/admin/staff', {
+      name: `${NAME_PREFIX}-new`,
+      role: 'kitchen',
+      pin: '740404',
+    })
     assert.equal(created.status, 201, JSON.stringify(created.body))
     const member = AdminStaff.parse(created.body)
     assert.equal(member.role, 'kitchen')
@@ -188,19 +216,32 @@ describe('admin staff', () => {
     assert.equal(res.status, 200)
     assert.equal(res.body.staff.id, member.id)
 
-    const dupPin = await asAdmin('POST', '/staff/admin/staff', { name: `${NAME_PREFIX}-x`, role: 'cashier', pin: PINS.cashier })
+    const dupPin = await asAdmin('POST', '/staff/admin/staff', {
+      name: `${NAME_PREFIX}-x`,
+      role: 'cashier',
+      pin: PINS.cashier,
+    })
     assert.equal(dupPin.status, 409)
     assert.equal(dupPin.body.error, 'pin_taken')
-    const dupName = await asAdmin('POST', '/staff/admin/staff', { name: `${NAME_PREFIX}-new`, role: 'cashier', pin: '740505' })
+    const dupName = await asAdmin('POST', '/staff/admin/staff', {
+      name: `${NAME_PREFIX}-new`,
+      role: 'cashier',
+      pin: '740505',
+    })
     assert.equal(dupName.body.error, 'name_taken')
-    const publicPin = await asAdmin('POST', '/staff/admin/staff', { name: `${NAME_PREFIX}-y`, role: 'cashier', pin: '1111' })
+    const publicPin = await asAdmin('POST', '/staff/admin/staff', {
+      name: `${NAME_PREFIX}-y`,
+      role: 'cashier',
+      pin: '1111',
+    })
     assert.equal(publicPin.body.error, 'pin_public')
     assert.equal((await asAdmin('POST', '/staff/admin/staff', { name: 'ا', role: 'cashier', pin: '12' })).status, 400)
   })
 
   test('a new PIN ends open sessions and sockets at once; the old PIN stops working', async () => {
     const created = AdminStaff.parse(
-      (await asAdmin('POST', '/staff/admin/staff', { name: `${NAME_PREFIX}-pin`, role: 'cashier', pin: '740606' })).body,
+      (await asAdmin('POST', '/staff/admin/staff', { name: `${NAME_PREFIX}-pin`, role: 'cashier', pin: '740606' }))
+        .body,
     )
     const token = (await login('740606')).body.token as string
     assert.equal((await req('GET', '/staff/me', { token })).status, 200)
@@ -225,7 +266,8 @@ describe('admin staff', () => {
 
   test('deactivating ends the session and blocks login; reactivating needs a new PIN', async () => {
     const created = AdminStaff.parse(
-      (await asAdmin('POST', '/staff/admin/staff', { name: `${NAME_PREFIX}-off`, role: 'kitchen', pin: '740808' })).body,
+      (await asAdmin('POST', '/staff/admin/staff', { name: `${NAME_PREFIX}-off`, role: 'kitchen', pin: '740808' }))
+        .body,
     )
     const token = (await login('740808')).body.token as string
     await new Promise((r) => setTimeout(r, 5))
@@ -239,6 +281,19 @@ describe('admin staff', () => {
     const back = await asAdmin('POST', `/staff/admin/staff/${created.id}`, { isActive: true, pin: '740909' })
     assert.equal(back.status, 200)
     assert.equal((await login('740909')).status, 200)
+  })
+
+  test('renames a member; names stay unique', async () => {
+    const m = AdminStaff.parse(
+      (await asAdmin('POST', '/staff/admin/staff', { name: `${NAME_PREFIX}-old`, role: 'kitchen', pin: '741010' }))
+        .body,
+    )
+    const renamed = await asAdmin('POST', `/staff/admin/staff/${m.id}`, { name: `${NAME_PREFIX}-new-name` })
+    assert.equal(renamed.status, 200, JSON.stringify(renamed.body))
+    assert.equal(renamed.body.name, `${NAME_PREFIX}-new-name`)
+    const clash = await asAdmin('POST', `/staff/admin/staff/${m.id}`, { name: `${NAME_PREFIX}-cashier` })
+    assert.equal(clash.body.error, 'name_taken')
+    assert.equal((await login('741010')).status, 200, 'a rename keeps the PIN and does not end sessions')
   })
 
   test('an admin cannot lock themselves out', async () => {
@@ -272,7 +327,10 @@ describe('admin menu', () => {
     await db
       .insert(settings)
       .values({ key: 'menu_price_review', value: [{ item: item.nameAr, printed: '10', oldSite: '12' }] })
-      .onConflictDoUpdate({ target: settings.key, set: { value: [{ item: item.nameAr, printed: '10', oldSite: '12' }] } })
+      .onConflictDoUpdate({
+        target: settings.key,
+        set: { value: [{ item: item.nameAr, printed: '10', oldSite: '12' }] },
+      })
     const listed = AdminMenu.parse((await asAdmin('GET', '/staff/admin/menu')).body)
     const flagged = listed.categories.flatMap((c) => c.items).find((i) => i.id === item.id)
     assert.deepEqual(flagged?.priceReview, { printed: '10', oldSite: '12' })
@@ -301,5 +359,52 @@ describe('admin menu', () => {
     })
     assert.equal(neg.status, 400)
     assert.equal((await asAdmin('POST', '/staff/admin/menu/items/nope', { isAvailable: true })).status, 404)
+  })
+})
+
+/** 201 when the table token opens a dine-in order, 422 when it is unknown or the table is off. */
+async function orderAt(tableToken: string): Promise<number> {
+  app.rateLimits.create.reset()
+  const res = await req('POST', '/orders', {
+    body: {
+      type: 'dine_in',
+      tableToken,
+      paymentMethod: 'bop',
+      items: [{ itemId: item.id, variantId: item.variants[0]!.id, qty: 1 }],
+    },
+  })
+  return res.status
+}
+
+describe('admin tables', () => {
+  test('adds the next table; its QR token opens the menu; duplicates are refused', async () => {
+    const before = AdminTableList.parse((await asAdmin('GET', '/staff/admin/tables')).body)
+    const maxNo = Math.max(0, ...before.tables.map((t) => t.number))
+    const res = await asAdmin('POST', '/staff/admin/tables', {})
+    assert.equal(res.status, 201, JSON.stringify(res.body))
+    const t = AdminTable.parse(res.body)
+    tableIds.push(t.id)
+    assert.equal(t.number, maxNo + 1)
+    assert.match(t.qrToken, /^[A-Za-z0-9_-]{16}$/)
+    assert.equal(await orderAt(t.qrToken), 201)
+    const dup = await asAdmin('POST', '/staff/admin/tables', { number: t.number })
+    assert.equal(dup.status, 409)
+    assert.equal(dup.body.error, 'table_exists')
+    assert.equal((await req('GET', '/staff/admin/tables', { token: tokens.cashier })).status, 403)
+  })
+
+  test('a new QR token retires the old one; an inactive table does not open', async () => {
+    const t = AdminTable.parse((await asAdmin('POST', '/staff/admin/tables', {})).body)
+    tableIds.push(t.id)
+    const fresh = AdminTable.parse((await asAdmin('POST', `/staff/admin/tables/${t.id}`, { newQr: true })).body)
+    assert.notEqual(fresh.qrToken, t.qrToken)
+    assert.equal(await orderAt(t.qrToken), 422)
+    assert.equal(await orderAt(fresh.qrToken), 201)
+
+    const off = AdminTable.parse((await asAdmin('POST', `/staff/admin/tables/${t.id}`, { isActive: false })).body)
+    assert.equal(off.isActive, false)
+    assert.equal(await orderAt(fresh.qrToken), 422)
+    assert.equal((await asAdmin('POST', '/staff/admin/tables/nope', { isActive: true })).status, 404)
+    assert.equal((await asAdmin('POST', `/staff/admin/tables/${t.id}`, {})).status, 400)
   })
 })

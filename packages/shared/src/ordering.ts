@@ -215,3 +215,24 @@ export const ApiError = z.object({
   details: z.unknown().optional(),
 })
 export type ApiError = z.infer<typeof ApiError>
+
+// ── Ratings (PRD §6.1): private feedback for the owner, never shown publicly ──
+
+/** Body of `POST /orders/:code/rating` (x-order-token required; once per order, after it is served). */
+export const RatingInput = z.object({
+  stars: z.number().int().min(1, 'اختار عدد النجوم').max(5),
+  comment: z.string().trim().max(500).optional(),
+})
+export type RatingInput = z.infer<typeof RatingInput>
+
+/** The customer's rating of their order (`GET` / `POST /orders/:code/rating`). */
+export const OrderRating = z.object({
+  stars: z.number().int().min(1).max(5),
+  comment: z.string().nullable(),
+  createdAt: z.string(),
+})
+export type OrderRating = z.infer<typeof OrderRating>
+
+/** Response of `GET /orders/:code/rating`: null until the customer rates. */
+export const OrderRatingResponse = z.object({ rating: OrderRating.nullable() })
+export type OrderRatingResponse = z.infer<typeof OrderRatingResponse>

@@ -6,10 +6,14 @@ import {
   type CreateOrderResponse,
   ORDER_STATUS_LABEL_AR,
   OrderPublic,
+  type OrderRating,
   type OrderStatus,
+  type RatingInput,
   type ReceiptFields,
 } from '@baladna/shared'
+import { eq } from 'drizzle-orm'
 import type { Db } from '../../db/client'
+import { ratings } from '../../db/schema'
 import { HttpError } from '../../errors'
 import { toIls } from '../../money'
 import type { ReceiptStorage } from '../../storage/receipt-storage'
@@ -294,8 +298,7 @@ export async function choosePayLater(
   }
   if (o.status === 'payment_submitted' && o.payLater) return toOrderPublic(o)
   if (!canTransition(o.status, 'payment_submitted')) {
-    const msg =
-      o.status === 'expired' ? 'انتهت مهلة الطلب، اطلب من جديد' : 'الطلب انبعث للكاشير أو انأكد من قبل'
+    const msg = o.status === 'expired' ? 'انتهت مهلة الطلب، اطلب من جديد' : 'الطلب انبعث للكاشير أو انأكد من قبل'
     throw new HttpError(409, 'invalid_status', msg, { status: o.status })
   }
   const updated = await updateOrderIfStatus(deps.db, o.id, ['pending_payment', 'rejected'], {
@@ -354,4 +357,36 @@ export function startExpirySweeper(deps: OrderDeps, intervalMs = 60_000, onError
   }, intervalMs)
   timer.unref()
   return () => clearInterval(timer)
+}
+
+// ── Ratings ─────────────────────────────────────────────────────────────────
+
+const FINISHED: readonly string[] = ['served', 'picked_up', 'closed']
+
+const toOrderRating = (r: typeof ratings.$inferSelect): OrderRating => ({
+  stars: r.stars,
+  comment: r.comment,
+  createdAt: r.createdAt.toISOString(),
+})
+
+/** The customer's own rating of their order, or null. */
+export async function getRating(deps: OrderDeps, code: string, accessToken: string | undefined) {
+  const o = await loadForCustomer(deps, code, accessToken)
+  const [row] = await deps.db.select().from(ratings).where(eq(ratings.orderId, o.id)).limit(1)
+  return row ? toOrderRating(row) : null
+}
+
+/** Once per order, after it was served / picked up. Goes to the owner only (PRD §6.1). */
+export async function rateOrder(deps: OrderDeps, code: string, accessToken: string | undefined, input: RatingInput) {
+  const o = await loadForCustomer(deps, code, accessToken)
+  if (!FINISHED.includes(o.status)) {
+    throw new HttpError(409, 'order_not_finished', 'بتقدر تقيّم بعد ما يوصلك أكلك')
+  }
+  const [row] = await deps.db
+    .insert(ratings)
+    .values({ orderId: o.id, stars: input.stars, comment: input.comment || null, createdAt: deps.now() })
+    .onConflictDoNothing({ target: ratings.orderId })
+    .returning()
+  if (!row) throw new HttpError(409, 'already_rated', 'قيّمت هالطلب من قبل، شكراً إلك')
+  return toOrderRating(row)
 }

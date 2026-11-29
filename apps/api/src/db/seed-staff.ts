@@ -8,18 +8,14 @@
  * These PINs are public (they are in the README). The script refuses to run with
  * NODE_ENV=production; real staff need their own unique PINs before launch.
  * Re-running resets these three accounts to the PINs above and re-activates them.
+ * Not part of `db:seed`: run it on purpose (db:seed:staff). At launch, `staff:create-admin` sets
+ * the owner's private PIN and turns these accounts off.
  */
-import type { StaffRole } from '@baladna/shared'
 import { config } from '../config'
+import { DEV_STAFF } from '../modules/staff/owner'
 import { hashPin } from '../modules/staff/pin'
 import { db, sql } from './client'
 import { staff } from './schema'
-
-export const DEV_STAFF: { name: string; role: StaffRole; pin: string }[] = [
-  { name: 'كاشير (تجريبي)', role: 'cashier', pin: '1111' },
-  { name: 'مطبخ (تجريبي)', role: 'kitchen', pin: '2222' },
-  { name: 'مدير (تجريبي)', role: 'admin', pin: '9999' },
-]
 
 if (config.NODE_ENV === 'production') {
   console.error('seed-staff: refusing to create dev staff with public PINs in production.')

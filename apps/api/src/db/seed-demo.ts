@@ -20,9 +20,9 @@ import { insertOrder, type NewOrderItemRow } from '../modules/orders/orders.repo
 import { findSetting, upsertSetting } from '../modules/settings/settings.repository'
 import { SETTING_KEYS } from '../modules/settings/settings.service'
 import { LocalReceiptStorage } from '../storage/receipt-storage'
-import { businessDate } from '../time'
+import { BUSINESS_DAY_START_HOUR, businessDate } from '../time'
 import { db, sql } from './client'
-import { items, orders, settings, tableCalls, tables } from './schema'
+import { items, orders, ratings, settings, tableCalls, tables } from './schema'
 
 if (config.NODE_ENV === 'production') {
   console.error('seed-demo: refusing to run in production.')
@@ -81,6 +81,19 @@ const NOTES = [
   'بسرعة الله يخليكم',
 ]
 const REJECT_REASONS = ['المبلغ ناقص', 'ما وصلنا التحويل']
+/** Private feedback on finished orders, weighted towards happy customers like a real day. */
+const RATINGS: [number, string | null][] = [
+  [5, 'الشاورما زاكية كتير، والخدمة سريعة 👌'],
+  [5, 'أحلى فرشوحة بغزة'],
+  [5, null],
+  [5, 'الطلب من الجوال سهل كتير'],
+  [4, 'الأكل ممتاز بس استنينا شوي'],
+  [4, null],
+  [4, 'الكريسبي طيب، بدنا ثومية أكثر'],
+  [3, 'الأكل منيح بس كان بارد شوي'],
+  [2, 'الطلب تأخر أكثر من نص ساعة'],
+  [1, 'نسيوا الصوص والساندويش كان ناقص'],
+]
 
 let seq = 0
 const pick = <T>(a: readonly T[]) => a[Math.floor(Math.random() * a.length)]!
@@ -224,8 +237,8 @@ async function seedDay() {
 
   const now = Date.now()
   const today = businessDate(new Date(now))
-  // Never reach back into yesterday (codes restart at midnight, Gaza time).
-  const sinceMidnight = (() => {
+  // Never reach back into the previous business day (it starts at 05:00 Gaza time).
+  const sinceDayStart = (() => {
     const [h, m] = new Intl.DateTimeFormat('en-GB', {
       timeZone: 'Asia/Gaza',
       hour: '2-digit',
@@ -235,11 +248,11 @@ async function seedDay() {
       .format(new Date(now))
       .split(':')
       .map(Number)
-    return h! * 60 + m!
+    return (h! * 60 + m! - BUSINESS_DAY_START_HOUR * 60 + 1440) % 1440
   })()
 
   const jobs = PLAN.flatMap((p) =>
-    Array.from({ length: p.n }, () => ({ ...p, age: Math.min(rnd(...p.ageMin), Math.max(0, sinceMidnight - 1)) })),
+    Array.from({ length: p.n }, () => ({ ...p, age: Math.min(rnd(...p.ageMin), Math.max(0, sinceDayStart - 1)) })),
   )
   jobs.sort((a, b) => b.age - a.age) // oldest first, so codes follow the clock
 
@@ -270,7 +283,7 @@ async function seedDay() {
     if (submitted && chance(0.85))
       proof = await storage.put({ data: receiptPng(method), contentType: 'image/png', ext: 'png' })
 
-    await insertOrder(
+    const row = await insertOrder(
       db,
       {
         businessDate: today,
@@ -304,6 +317,10 @@ async function seedDay() {
       },
       lines,
     )
+    if (['served', 'picked_up', 'closed'].includes(finalStatus) && chance(0.7)) {
+      const [stars, comment] = pick(RATINGS)
+      await db.insert(ratings).values({ orderId: row.id, stars, comment, createdAt: at(rnd(30, 70)) })
+    }
     made++
   }
   return made

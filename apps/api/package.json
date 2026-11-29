@@ -9,12 +9,13 @@
     "typecheck": "tsc --noEmit",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "tsx src/db/migrate.ts",
-    "db:seed": "tsx src/db/seed.ts && tsx src/db/seed-ordering.ts && tsx src/db/seed-staff.ts",
+    "db:seed": "tsx src/db/seed.ts && tsx src/db/seed-ordering.ts",
     "db:studio": "drizzle-kit studio",
     "db:seed:menu": "tsx src/db/seed.ts",
     "db:seed:ordering": "tsx src/db/seed-ordering.ts",
     "db:seed:staff": "tsx src/db/seed-staff.ts",
     "db:seed:demo": "tsx src/db/seed-demo.ts",
+    "staff:create-admin": "tsx src/db/create-admin.ts",
     "test": "node --import tsx --test --test-concurrency=1 test/*.test.ts"
   },
   "dependencies": {

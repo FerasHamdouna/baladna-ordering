@@ -14,9 +14,16 @@ const timeFmt = new Intl.DateTimeFormat('en-GB', {
   hourCycle: 'h23',
 })
 
-/** `YYYY-MM-DD` in Gaza for the given instant. */
+/**
+ * The restaurant's day starts at 05:00 Gaza time, not at midnight: it is open past midnight, and
+ * an order at 00:30 belongs to the evening before (same order-code sequence, same boards).
+ */
+export const BUSINESS_DAY_START_HOUR = 5
+
+/** `YYYY-MM-DD` of the restaurant's business day (Gaza) the given instant falls in. */
 export function businessDate(at: Date): string {
-  return dateFmt.format(at)
+  // Gaza's offset never changes at 05:00, so shifting the instant by 5 h is exact enough.
+  return dateFmt.format(new Date(at.getTime() - BUSINESS_DAY_START_HOUR * 3600_000))
 }
 
 /** Minutes since local (Gaza) midnight for the given instant. */

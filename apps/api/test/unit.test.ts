@@ -4,7 +4,7 @@ import { test } from 'node:test'
 import { PalestinianMobile } from '@baladna/shared'
 import { detectImage } from '../src/modules/orders/image'
 import { createRateLimiter } from '../src/rate-limit'
-import { isWithinHours } from '../src/time'
+import { businessDate, isWithinHours } from '../src/time'
 
 test('PalestinianMobile normalises and rejects', () => {
   for (const ok of ['0599123456', '+970599123456', '00972 56 123 4567', '599-123-456']) {
@@ -44,4 +44,15 @@ test('rate limiter: sliding window', () => {
   t = 1001
   assert.equal(rl.check('a').ok, true)
   rl.close()
+})
+
+test('the business day starts at 05:00 Gaza time, so late-night orders stay on the evening before', () => {
+  // Gaza is UTC+2 in late November.
+  const gaza = (iso: string) => new Date(`${iso}+02:00`)
+  assert.equal(businessDate(gaza('2026-11-29T20:00:00')), '2026-11-29')
+  assert.equal(businessDate(gaza('2026-11-29T23:59:00')), '2026-11-29')
+  assert.equal(businessDate(gaza('2026-11-30T00:30:00')), '2026-11-29')
+  assert.equal(businessDate(gaza('2026-11-30T04:59:00')), '2026-11-29')
+  assert.equal(businessDate(gaza('2026-11-30T05:00:00')), '2026-11-30')
+  assert.equal(businessDate(gaza('2026-11-30T11:00:00')), '2026-11-30')
 })

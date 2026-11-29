@@ -8,7 +8,15 @@ import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { after, before, beforeEach, describe, test } from 'node:test'
-import { CashierBoard, KitchenBoard, KitchenOrder, OrderPublic, StaffOrder, TableCall } from '@baladna/shared'
+import {
+  AdminRatings,
+  CashierBoard,
+  KitchenBoard,
+  KitchenOrder,
+  OrderPublic,
+  StaffOrder,
+  TableCall,
+} from '@baladna/shared'
 import { and, eq, gte, inArray } from 'drizzle-orm'
 import type { FastifyInstance } from 'fastify'
 import { io as ioClient, type Socket } from 'socket.io-client'
@@ -18,6 +26,7 @@ import { db, sql } from '../src/db/client'
 import { items, orders, staff, tableCalls, tables } from '../src/db/schema'
 import { hashPin } from '../src/modules/staff/pin'
 import { LocalReceiptStorage } from '../src/storage/receipt-storage'
+import { businessDate } from '../src/time'
 
 /** Order codes restart every day: only touch orders this run created, never an earlier day's. */
 const RUN_START = new Date(Date.now() - 1000)
@@ -438,6 +447,91 @@ describe('order lifecycle', () => {
       'visible after arrival',
     )
     assert.equal((await asStaff('kitchen', 'POST', `/staff/orders/${code}/start`)).body.status, 'preparing')
+  })
+})
+
+describe('business day', () => {
+  test("an order left open from yesterday stays off the boards, even with today's code", async () => {
+    const o = await dineIn()
+    const code = o.order.code
+    await pay(code, o.accessToken)
+    // Yesterday's order, still "confirmed", sharing today's code (codes restart every business day).
+    const yesterday = new Date(Date.now() - 24 * 3600_000)
+    const [stale] = await db
+      .insert(orders)
+      .values({
+        code,
+        businessDate: businessDate(yesterday),
+        type: 'pickup',
+        customerName: 'من امبارح',
+        status: 'confirmed',
+        total: 1000,
+        createdAt: new Date(Date.now() - 3 * 3600_000),
+        paymentDeadline: new Date(Date.now() - 3 * 3600_000),
+        confirmedAt: new Date(Date.now() - 3 * 3600_000),
+      })
+      .returning()
+    try {
+      const board = CashierBoard.parse((await asStaff('cashier', 'GET', '/staff/orders/board')).body)
+      const all = Object.values(board.columns).flat()
+      assert.equal(all.filter((x) => x.code === code).length, 1, 'only one order with this code')
+      assert.equal(all.find((x) => x.code === code)!.customerName, null)
+      const kitchen = KitchenBoard.parse((await asStaff('kitchen', 'GET', '/staff/kitchen')).body)
+      assert.ok(
+        ![...kitchen.confirmed, ...kitchen.preparing, ...kitchen.ready].some((x) => x.customerName === 'من امبارح'),
+      )
+
+      // Acting on the code reaches today's order, never yesterday's.
+      const res = await asStaff('cashier', 'POST', `/staff/orders/${code}/confirm-payment`)
+      assert.equal(res.status, 200, JSON.stringify(res.body))
+      const [after] = await db.select().from(orders).where(eq(orders.id, stale!.id))
+      assert.equal(after!.status, 'confirmed')
+      assert.equal(after!.confirmedAt!.getTime(), stale!.confirmedAt!.getTime())
+    } finally {
+      await db.delete(orders).where(eq(orders.id, stale!.id))
+    }
+  })
+})
+
+describe('ratings', () => {
+  test('only after the meal, once, with the order token; the owner sees it with a summary', async () => {
+    const o = await dineIn()
+    const code = o.order.code
+    const rate = (body: unknown, token: string | null = o.accessToken) =>
+      req('POST', `/orders/${code}/rating`, { body, headers: token ? { 'x-order-token': token } : {} })
+
+    assert.equal((await rate({ stars: 5 })).body.error, 'order_not_finished')
+    await pay(code, o.accessToken)
+    for (const step of ['confirm-payment', 'start', 'ready', 'handover']) {
+      const role = step === 'start' || step === 'ready' ? 'kitchen' : 'cashier'
+      assert.equal((await asStaff(role, 'POST', `/staff/orders/${code}/${step}`)).status, 200, step)
+    }
+
+    assert.equal((await rate({ stars: 5 }, null)).status, 401)
+    assert.equal((await rate({ stars: 5 }, 'wrong-token')).status, 404)
+    assert.equal((await rate({ stars: 0 })).status, 400)
+    assert.equal((await rate({ stars: 6 })).status, 400)
+
+    const empty = await req('GET', `/orders/${code}/rating`, { headers: { 'x-order-token': o.accessToken } })
+    assert.deepEqual(empty.body, { rating: null })
+    const ok = await rate({ stars: 2, comment: '  الشاورما كانت باردة  ' })
+    assert.equal(ok.status, 201, JSON.stringify(ok.body))
+    assert.equal(ok.body.comment, 'الشاورما كانت باردة')
+    assert.equal((await rate({ stars: 5 })).body.error, 'already_rated')
+    const mine = await req('GET', `/orders/${code}/rating`, { headers: { 'x-order-token': o.accessToken } })
+    assert.equal(mine.body.rating.stars, 2)
+
+    const all = AdminRatings.parse((await asStaff('admin', 'GET', '/staff/admin/ratings')).body)
+    const row = all.ratings.find((r) => r.orderCode === code && r.comment === 'الشاورما كانت باردة')
+    assert.ok(row, 'the owner sees the rating')
+    assert.equal(row.tableNumber, 1)
+    assert.equal(row.orderType, 'dine_in')
+    assert.ok(all.count >= 1 && all.byStars[2] >= 1 && all.average !== null)
+    const twos = AdminRatings.parse((await asStaff('admin', 'GET', '/staff/admin/ratings?stars=2')).body)
+    assert.ok(twos.ratings.every((r) => r.stars === 2))
+    assert.equal(twos.count, all.count, 'the summary ignores the filter')
+    assert.equal((await asStaff('admin', 'GET', '/staff/admin/ratings?stars=9')).status, 400)
+    assert.equal((await asStaff('cashier', 'GET', '/staff/admin/ratings')).status, 403)
   })
 })
 
