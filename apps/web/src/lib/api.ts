@@ -4,6 +4,8 @@ import {
   type RatingInput,
   ApiError,
   CreateOrderResponse,
+  type FindTableInput,
+  FindTableResponse,
   MenuResponse,
   OrderPublic,
   PaymentSettings,
@@ -103,12 +105,38 @@ export type UploadReceiptInput = {
   signal?: AbortSignal
 }
 
+/**
+ * A random id this browser keeps, sent with new orders: the API caps unpaid orders per device and
+ * lets the cashier block a device that sends fake ones. Not personal data, not a login.
+ */
+function deviceId(): string {
+  const KEY = 'baladna.device.v1'
+  try {
+    let id = localStorage.getItem(KEY)
+    if (!id || !/^[A-Za-z0-9_-]{8,64}$/.test(id)) {
+      // getRandomValues works on plain http too (randomUUID needs https).
+      id = Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, '0')).join('')
+      localStorage.setItem(KEY, id)
+    }
+    return id
+  } catch {
+    return ''
+  }
+}
+
 export const api = {
   getMenu: () => request('/menu', MenuResponse),
 
   getPaymentSettings: () => request('/settings/payment', PaymentSettings),
 
-  createOrder: (input: CreateOrderInput) => request('/orders', CreateOrderResponse, json(input)),
+  createOrder: (input: CreateOrderInput) =>
+    request('/orders', CreateOrderResponse, {
+      ...json(input),
+      headers: { 'Content-Type': 'application/json', 'x-device-id': deviceId() },
+    }),
+
+  /** Table number + the code printed under its QR → the table's token (as if scanned). */
+  findTable: (input: FindTableInput) => request('/tables/find', FindTableResponse, json(input)),
 
   getOrder: (code: string, token?: string) =>
     request(`/orders/${encodeURIComponent(code)}${token ? `?token=${encodeURIComponent(token)}` : ''}`, OrderPublic),

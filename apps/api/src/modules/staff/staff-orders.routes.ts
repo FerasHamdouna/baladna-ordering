@@ -58,5 +58,8 @@ export function staffOrderRoutes(deps: StaffOrderDeps, auth: StaffAuth) {
     app.post<{ Params: { code: string } }>('/staff/orders/:code/close', can('close'), (req) =>
       staffActions.close(deps, codeOf(req)),
     )
+    app.post<{ Params: { code: string } }>('/staff/orders/:code/spam', can('mark_spam'), (req) =>
+      staffActions.markSpam(deps, codeOf(req), req.staff!.id),
+    )
   }
 }

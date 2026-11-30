@@ -333,6 +333,8 @@ export function createMockSource(): CashierSource {
         const via = (body as { via?: StaffOrder['paidVia'] })?.via ?? 'cash'
         res = update(code, (o) => ({ ...o, paidVia: via, timestamps: stamp(o, { paidAt: now }) }))
       }
+      if (action === 'mark_spam')
+        res = update(code, (o) => ({ ...o, status: 'expired', actions: [], timestamps: stamp(o, { expiredAt: now }) }))
       if (!res) throw new Error('order not found')
       return res
     },

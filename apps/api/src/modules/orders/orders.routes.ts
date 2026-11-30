@@ -1,6 +1,7 @@
 import { ArrivedInput, CreateOrderInput, type OrderRatingResponse, RatingInput, ReceiptFields } from '@baladna/shared'
 import type { FastifyInstance, FastifyRequest } from 'fastify'
 import { HttpError } from '../../errors'
+import { cleanDeviceId } from './abuse'
 import type { RateLimiter } from '../../rate-limit'
 import { MAX_RECEIPT_BYTES } from './image'
 import {
@@ -33,7 +34,7 @@ export function orderRoutes(deps: OrderDeps, limits: { create: RateLimiter; rece
   return async function (app: FastifyInstance) {
     app.post('/orders', { preHandler: limits.create.preHandler }, async (req, reply) => {
       const input = CreateOrderInput.parse(req.body)
-      const res = await createOrder(deps, input)
+      const res = await createOrder(deps, input, { deviceId: cleanDeviceId(req.headers['x-device-id']) })
       return reply.code(201).header('cache-control', 'no-store').send(res)
     })
 

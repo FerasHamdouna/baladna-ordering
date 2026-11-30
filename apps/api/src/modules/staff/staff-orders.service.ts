@@ -25,6 +25,7 @@ import {
   type OrderWithLines,
   updateOrderIfStatus,
 } from '../orders/orders.repository'
+import { blockClient, findOpenOrdersOf } from '../orders/abuse'
 import { type OrderDeps, toOrderPublic } from '../orders/orders.service'
 
 export interface StaffOrderDeps extends OrderDeps {
@@ -60,11 +61,14 @@ export function isInKitchen(o: Pick<OrderWithLines, 'status' | 'type' | 'arrived
 
 /** What can be done to the order now (role checks happen in the routes). */
 /** Pay-after-eating order the cashier can still take the money for. */
+/** Not paid yet: the cashier can still call it fake. */
+const SPAMMABLE: readonly OrderStatus[] = ['pending_payment', 'payment_submitted', 'rejected']
 const PAYABLE: readonly OrderStatus[] = ['confirmed', 'preparing', 'ready', 'served']
 const owesPayment = (o: Partial<Pick<OrderWithLines, 'payLater' | 'paidAt'>>) => !!o.payLater && !o.paidAt
 
 export function availableActions(
-  o: Pick<OrderWithLines, 'status' | 'type' | 'arrivedAt'> & Partial<Pick<OrderWithLines, 'payLater' | 'paidAt'>>,
+  o: Pick<OrderWithLines, 'status' | 'type' | 'arrivedAt'> &
+    Partial<Pick<OrderWithLines, 'payLater' | 'paidAt' | 'spamAt'>>,
 ): StaffOrderAction[] {
   const a: StaffOrderAction[] = []
   if (canTransition(o.status, 'confirmed')) a.push('confirm_payment')
@@ -75,6 +79,7 @@ export function availableActions(
   if (o.status === 'ready') a.push('handover')
   if (owesPayment(o) && PAYABLE.includes(o.status)) a.push('record_payment')
   if (canTransition(o.status, 'closed') && !owesPayment(o)) a.push('close')
+  if (!o.spamAt && SPAMMABLE.includes(o.status)) a.push('mark_spam')
   return a
 }
 
@@ -254,7 +259,40 @@ async function transition(
   return toStaffOrder(fresh, deps.config, deps.now().getTime())
 }
 
+/**
+ * «طلب وهمي»: this order and every other unpaid order of the same phone or device are called off
+ * (unpaid → expired, receipt waiting → rejected), and that phone and device can't order for a day.
+ */
+async function markSpam(deps: StaffOrderDeps, code: string, staffId: string): Promise<StaffOrder> {
+  const o = await load(deps, code)
+  if (o.spamAt || !SPAMMABLE.includes(o.status)) {
+    throw new HttpError(409, 'invalid_status', 'هالطلب ما بينعلّم وهمي (انأكد دفعه أو انلغى)')
+  }
+  const now = deps.now()
+  const who = { phone: o.phone, deviceId: o.deviceId }
+  const ids = new Set([o.id, ...(await findOpenOrdersOf(deps.db, who))])
+  for (const id of ids) {
+    const r = await findOrderById(deps.db, id)
+    if (!r || r.spamAt || !SPAMMABLE.includes(r.status)) continue
+    // Through the state machine: pending_payment → expired, payment_submitted → rejected.
+    const target = r.status === 'pending_payment' ? 'expired' : r.status === 'payment_submitted' ? 'rejected' : null
+    if (target && !canTransition(r.status, target)) continue
+    const patch: Partial<NewOrderRow> =
+      target === 'expired'
+        ? { status: target, expiredAt: now }
+        : target === 'rejected'
+          ? { status: target, rejectedAt: now, rejectReason: 'طلب وهمي', paymentReviewedBy: staffId }
+          : {}
+    const updated = await updateOrderIfStatus(deps.db, r.id, [r.status], { ...patch, spamAt: now })
+    if (updated) deps.publish((await findOrderById(deps.db, r.id))!, 'updated')
+  }
+  await blockClient(deps.db, now, who, o.code)
+  return toStaffOrder((await findOrderById(deps.db, o.id))!, deps.config, now.getTime())
+}
+
 export const staffActions = {
+  markSpam,
+
   confirmPayment: (deps: StaffOrderDeps, code: string, staffId: string) =>
     transition(deps, code, 'confirmed', (now) => ({ confirmedAt: now, paymentReviewedBy: staffId })),
 

@@ -85,7 +85,9 @@ async function pay(code: string, token: string) {
 }
 
 const dineIn = () => placeOrder({ type: 'dine_in', tableToken })
-const preorder = () => placeOrder({ type: 'preorder', customerName: 'سامي', phone: '0599000111' })
+// A fresh number each time: a phone may hold only 3 unpaid orders at once (abuse.ts).
+let phoneSeq = 100
+const preorder = () => placeOrder({ type: 'preorder', customerName: 'سامي', phone: `0599000${phoneSeq++}` })
 
 function connect(auth: Record<string, unknown> = {}): Promise<Socket> {
   const s = ioClient(base, { transports: ['websocket'], reconnection: false, auth })
@@ -252,7 +254,7 @@ describe('order lifecycle', () => {
     assert.equal(card.tableNumber, 1)
     assert.equal(card.paymentSender, 'Feras H')
     assert.equal(card.paymentRef, '4821')
-    assert.deepEqual(card.actions, ['confirm_payment', 'reject_payment'])
+    assert.deepEqual(card.actions, ['confirm_payment', 'reject_payment', 'mark_spam'])
     assert.ok(card.receiptUrl)
     const img = await fetch(base + card.receiptUrl)
     assert.equal(img.status, 200)

@@ -58,6 +58,7 @@ export const StaffOrderAction = z.enum([
   'handover',
   'record_payment',
   'close',
+  'mark_spam',
 ])
 export type StaffOrderAction = z.infer<typeof StaffOrderAction>
 
@@ -71,6 +72,7 @@ export const STAFF_ACTION_PATH: Readonly<Record<StaffOrderAction, string>> = {
   handover: 'handover',
   record_payment: 'record-payment',
   close: 'close',
+  mark_spam: 'spam',
 }
 
 /** Roles allowed to perform each action (admin is always allowed as well). */
@@ -83,6 +85,7 @@ export const STAFF_ACTION_ROLES: Readonly<Record<StaffOrderAction, readonly Staf
   handover: ['cashier', 'admin'],
   record_payment: ['cashier', 'admin'],
   close: ['cashier', 'admin'],
+  mark_spam: ['cashier', 'admin'],
 }
 
 export const STAFF_ACTION_LABEL_AR: Readonly<Record<StaffOrderAction, string>> = {
@@ -94,6 +97,7 @@ export const STAFF_ACTION_LABEL_AR: Readonly<Record<StaffOrderAction, string>> =
   handover: 'تم التسليم',
   record_payment: 'تسجيل الدفع',
   close: 'إغلاق الطلب',
+  mark_spam: 'طلب وهمي',
 }
 
 /** Common reasons for rejecting a payment, offered as one-tap chips; free text is allowed too. */

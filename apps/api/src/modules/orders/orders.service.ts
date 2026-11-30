@@ -15,6 +15,7 @@ import { eq } from 'drizzle-orm'
 import type { Db } from '../../db/client'
 import { ratings } from '../../db/schema'
 import { HttpError } from '../../errors'
+import { assertMayOrder, SPAM_ERROR } from './abuse'
 import { toIls } from '../../money'
 import type { ReceiptStorage } from '../../storage/receipt-storage'
 import { businessDate, isWithinHours } from '../../time'
@@ -103,10 +104,17 @@ async function priceLines(db: Db, input: CreateOrderParsed) {
 
   const lines: NewOrderItemRow[] = input.items.map((line, index) => {
     const item = byId.get(line.itemId)
-    if (!item || !item.isAvailable || !item.category.isActive) {
+    if (
+      !item ||
+      !item.isAvailable ||
+      item.isHidden ||
+      item.archivedAt ||
+      !item.category.isActive ||
+      item.category.archivedAt
+    ) {
       throw new HttpError(422, 'item_unavailable', 'في صنف بالسلة مش متوفر حالياً', { index, itemId: line.itemId })
     }
-    const variant = item.variants.find((v) => v.id === line.variantId)
+    const variant = item.variants.find((v) => v.id === line.variantId && !v.archivedAt)
     if (!variant) throw new HttpError(422, 'invalid_variant', 'الحجم المختار غير صحيح', { index })
 
     const addons = [...new Set(line.addonIds)].map((id) => {
@@ -135,7 +143,11 @@ async function publishById(deps: OrderDeps, id: string) {
   if (o) deps.publish(o, 'updated')
 }
 
-export async function createOrder(deps: OrderDeps, input: CreateOrderParsed): Promise<CreateOrderResponse> {
+export async function createOrder(
+  deps: OrderDeps,
+  input: CreateOrderParsed,
+  client: { deviceId?: string | null } = {},
+): Promise<CreateOrderResponse> {
   const { db } = deps
   const now = deps.now()
 
@@ -175,6 +187,8 @@ export async function createOrder(deps: OrderDeps, input: CreateOrderParsed): Pr
 
   const { lines, total } = await priceLines(db, input)
   const timeoutMin = await getPaymentTimeoutMinutes(db)
+  const deviceId = client.deviceId ?? null
+  await assertMayOrder(db, now, { phone, deviceId })
   const accessToken = randomBytes(24).toString('base64url')
 
   const row = await insertOrder(
@@ -191,6 +205,7 @@ export async function createOrder(deps: OrderDeps, input: CreateOrderParsed): Pr
       total,
       note: input.note || null,
       paymentMethod: input.paymentMethod,
+      deviceId,
       createdAt: now,
       paymentDeadline: new Date(now.getTime() + timeoutMin * 60_000),
     },
@@ -244,6 +259,7 @@ export async function submitReceipt(
   input: { file?: Buffer; fields: ReceiptFields },
 ): Promise<OrderPublic> {
   const o = await loadForCustomer(deps, code, accessToken)
+  if (o.spamAt) throw SPAM_ERROR()
   if (!canTransition(o.status, 'payment_submitted')) {
     const msg =
       o.status === 'expired' ? 'انتهت مهلة الدفع لهالطلب، اطلب من جديد' : 'الدفع لهالطلب انبعث أو انأكد من قبل'
@@ -292,6 +308,7 @@ export async function choosePayLater(
   accessToken: string | undefined,
 ): Promise<OrderPublic> {
   const o = await loadForCustomer(deps, code, accessToken)
+  if (o.spamAt) throw SPAM_ERROR()
   if (o.type !== 'dine_in') throw new HttpError(409, 'pay_later_dine_in_only', 'الدفع بعد الأكل للطاولات بس')
   if (!(await getPayLaterEnabled(deps.db))) {
     throw new HttpError(409, 'pay_later_disabled', 'الدفع بعد الأكل مش متاح هلأ، حوّل وارفع الإشعار')

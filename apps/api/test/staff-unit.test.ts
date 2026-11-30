@@ -72,6 +72,7 @@ test('kitchen visibility and available actions', () => {
     'confirm_payment',
     'reject_payment',
     'arrived',
+    'mark_spam',
   ])
   assert.deepEqual(availableActions({ status: 'confirmed', type: 'preorder', arrivedAt: null }), ['arrived'])
   assert.deepEqual(availableActions({ status: 'confirmed', type: 'pickup', arrivedAt: null }), ['start'])

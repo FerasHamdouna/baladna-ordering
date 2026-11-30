@@ -75,14 +75,6 @@
   outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
-@media (prefers-reduced-motion: reduce) {
-  .root *,
-  .root *::before,
-  .root *::after {
-    transition: none !important;
-    animation: none !important;
-  }
-}
 
 .num {
   font-variant-numeric: tabular-nums;
@@ -1428,4 +1420,51 @@ button.card:hover {
   .due .amt {
     font-size: 34px;
   }
+}
+
+/* ---------- motion ---------- */
+@keyframes cardIn {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.98);
+  }
+}
+@keyframes popIn {
+  from {
+    opacity: 0;
+    transform: scale(0.94);
+  }
+}
+@keyframes toastIn {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+}
+/* An order card mounts when it arrives or moves to another column: it settles into place. */
+.card {
+  animation: cardIn 0.32s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.dlgBox,
+.callpop {
+  animation: popIn 0.22s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.toast {
+  animation: toastIn 0.25s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.btn,
+.iconBtn,
+.chip,
+.tbtn {
+  transition:
+    transform 0.12s ease-out,
+    background-color 0.15s,
+    border-color 0.15s,
+    color 0.15s;
+}
+.btn:active:not([disabled]),
+.iconBtn:active,
+.chip:active,
+.tbtn:active {
+  transform: scale(0.96);
 }

@@ -16,7 +16,7 @@ export type CashierEvents = {
 
 export type CashierAction = Extract<
   StaffOrderAction,
-  'confirm_payment' | 'reject_payment' | 'arrived' | 'handover' | 'record_payment'
+  'confirm_payment' | 'reject_payment' | 'arrived' | 'handover' | 'record_payment' | 'mark_spam'
 >
 
 export interface CashierSource {

@@ -38,6 +38,7 @@ import {
   type Lane,
 } from './model'
 import type { CashierAction, CashierSource } from './source'
+import { SpamDialog } from './SpamDialog'
 import { useChime } from './useChime'
 
 const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(' ')
@@ -144,7 +145,9 @@ function Board({ session, loginHref }: { session: StaffSession; loginHref: strin
   const chromeRef = useRef<HTMLDivElement>(null)
   const lastFocus = useRef<HTMLElement | null>(null)
   const showToastRef = useRef<((msg: string, undo?: () => void, err?: boolean) => void) | null>(null)
-  const pending = useRef(new Map<string, { timer: ReturnType<typeof setTimeout>; run: (keepalive?: boolean) => void }>())
+  const pending = useRef(
+    new Map<string, { timer: ReturnType<typeof setTimeout>; run: (keepalive?: boolean) => Promise<void> }>(),
+  )
   const ding = useChime(sound)
 
   // ---------- data ----------
@@ -342,7 +345,11 @@ function Board({ session, loginHref }: { session: StaffSession; loginHref: strin
         .catch((e: unknown) => {
           clearOverlay(code)
           if (onAuthError(e)) return
-          showToast(`${code}: ${e instanceof Error && e.message ? e.message : 'ما زبطت، جرّب كمان مرة'}`, undefined, true)
+          showToast(
+            `${code}: ${e instanceof Error && e.message ? e.message : 'ما زبطت، جرّب كمان مرة'}`,
+            undefined,
+            true,
+          )
           reload()
         }),
     [source, upsert, clearOverlay, onAuthError, showToast, reload],
@@ -357,9 +364,9 @@ function Board({ session, loginHref }: { session: StaffSession; loginHref: strin
       setOverlay((prev) => ({ ...prev, [code]: optimistic }))
       const run = (keepalive = false) => {
         pending.current.delete(code)
-        void send(code, action, body, keepalive)
+        return send(code, action, body, keepalive)
       }
-      pending.current.set(code, { timer: setTimeout(run, UNDO_MS), run })
+      pending.current.set(code, { timer: setTimeout(() => void run(), UNDO_MS), run })
       showToast(msg, () => {
         const p = pending.current.get(code)
         if (!p) return
@@ -379,7 +386,7 @@ function Board({ session, loginHref }: { session: StaffSession; loginHref: strin
     const flush = () => {
       for (const p of [...map.values()]) {
         clearTimeout(p.timer)
-        p.run(true)
+        void p.run(true)
       }
     }
     window.addEventListener('pagehide', flush)
@@ -424,7 +431,11 @@ function Board({ session, loginHref }: { session: StaffSession; loginHref: strin
         'confirm_payment',
         {},
         { ...o, status: 'confirmed', timestamps: { ...o.timestamps, confirmedAt: stampNow() } },
-        waiting ? `${code} مدفوع، بيستنى وصول الزبون` : o.payLater ? `${code} راح للمطبخ، بيدفع بعد الأكل` : `${code} راح للمطبخ`,
+        waiting
+          ? `${code} مدفوع، بيستنى وصول الزبون`
+          : o.payLater
+            ? `${code} راح للمطبخ، بيدفع بعد الأكل`
+            : `${code} راح للمطبخ`,
       )
       setAnnounce(`تم تأكيد ${code}`)
     },
@@ -460,6 +471,17 @@ function Board({ session, loginHref }: { session: StaffSession; loginHref: strin
     )
     setAnnounce(`تم رفض ${o.code}`)
   }, [rej, all, deferred, leaveSheetFor])
+
+  const [spamCode, setSpamCode] = useState<string | null>(null)
+  const doSpam = useCallback(() => {
+    const code = spamCode
+    setSpamCode(null)
+    setRej(null)
+    if (!code) return
+    leaveSheetFor(code)
+    void send(code, 'mark_spam', {})
+    showToast(`${code}: انلغى كطلب وهمي، والرقم والجهاز محظورين يوم`)
+  }, [spamCode, leaveSheetFor, send, showToast])
 
   const arrived = useCallback(
     (code: string) => {
@@ -682,6 +704,14 @@ function Board({ session, loginHref }: { session: StaffSession; loginHref: strin
           </button>
         </span>
       )
+    if (l === 'pay' && o.actions.includes('mark_spam'))
+      acts = (
+        <span className={s.acts}>
+          <button className={cx(s.btn, s.ghost)} onClick={() => setSpamCode(o.code)}>
+            وهمي؟
+          </button>
+        </span>
+      )
     if (l === 'pay' && source.demoUpload)
       acts = (
         <span className={s.acts}>
@@ -788,7 +818,9 @@ function Board({ session, loginHref }: { session: StaffSession; loginHref: strin
             <button
               className={s.tbtn}
               aria-pressed={payLaterOn}
-              title={payLaterOn ? 'الدفع بعد الأكل مفتوح للطاولات (اكبس لتسكيره)' : 'الدفع بعد الأكل مسكّر (اكبس لفتحه)'}
+              title={
+                payLaterOn ? 'الدفع بعد الأكل مفتوح للطاولات (اكبس لتسكيره)' : 'الدفع بعد الأكل مسكّر (اكبس لفتحه)'
+              }
               onClick={togglePayLater}
             >
               <Icon name="plate" />
@@ -806,6 +838,13 @@ function Board({ session, loginHref }: { session: StaffSession; loginHref: strin
             title={`خروج (${session.staff.name})`}
             aria-label="خروج"
             onClick={async () => {
+              // Send what is still in its undo window while the session is valid, then log out.
+              await Promise.all(
+                [...pending.current.values()].map((p) => {
+                  clearTimeout(p.timer)
+                  return p.run()
+                }),
+              )
               await logout(session)
               router.replace(loginHref)
             }}
@@ -993,6 +1032,10 @@ function Board({ session, loginHref }: { session: StaffSession; loginHref: strin
         </div>
       </aside>
 
+      {spamCode && all[spamCode] && (
+        <SpamDialog order={all[spamCode]!} onClose={() => setSpamCode(null)} onConfirm={doSpam} />
+      )}
+
       {/* ---------- reject dialog ---------- */}
       {rej && all[rej.code] && (
         <RejectDialog
@@ -1000,13 +1043,18 @@ function Board({ session, loginHref }: { session: StaffSession; loginHref: strin
           order={all[rej.code]!}
           onChange={setRej}
           onClose={() => setRej(null)}
+          onSpam={all[rej.code]!.actions.includes('mark_spam') ? () => setSpamCode(rej.code) : undefined}
           onSubmit={doReject}
         />
       )}
 
       {/* ---------- record a pay-after-eating payment ---------- */}
       {payCode && all[payCode] && (
-        <PayDialog order={all[payCode]!} onPick={(via) => recordPayment(payCode, via)} onClose={() => setPayCode(null)} />
+        <PayDialog
+          order={all[payCode]!}
+          onPick={(via) => recordPayment(payCode, via)}
+          onClose={() => setPayCode(null)}
+        />
       )}
 
       {/* ---------- receipt lightbox ---------- */}
@@ -1168,7 +1216,7 @@ function VerifyPanel({
   onZoom: () => void
 }) {
   const late = isLate(o, now)
-  const shownRef = o.paymentRef ? (o.paymentRef.replace(/\D/g, '').slice(-4) || o.paymentRef) : null
+  const shownRef = o.paymentRef ? o.paymentRef.replace(/\D/g, '').slice(-4) || o.paymentRef : null
   return (
     <div className={s.vp}>
       <div className={s.vpH}>
@@ -1227,7 +1275,9 @@ function VerifyPanel({
         <div className={s.side}>
           <div className={s.due}>
             <span className={s.l}>
-              {o.payLater ? 'المبلغ اللي رح يدفعه بعد الأكل' : `المبلغ المطلوب، قارنه بتطبيق ${PAY_LABEL[o.paymentMethod]}`}
+              {o.payLater
+                ? 'المبلغ اللي رح يدفعه بعد الأكل'
+                : `المبلغ المطلوب، قارنه بتطبيق ${PAY_LABEL[o.paymentMethod]}`}
             </span>
             <span className={s.amt}>
               {money(o.total)}
@@ -1294,12 +1344,15 @@ function RejectDialog({
   onChange,
   onClose,
   onSubmit,
+  onSpam,
 }: {
   rej: Rej
   order: StaffOrder
   onChange: (r: Rej) => void
   onClose: () => void
   onSubmit: () => void
+  /** «طلب وهمي»: offered while the order is unpaid. */
+  onSpam?: () => void
 }) {
   const box = useRef<HTMLDivElement>(null)
   const msgRef = useRef<HTMLTextAreaElement>(null)
@@ -1359,6 +1412,11 @@ function RejectDialog({
           </div>
         </div>
         <div className={s.dlgF}>
+          {onSpam && (
+            <button className={cx(s.btn, s.ghost, s.bad)} onClick={onSpam}>
+              طلب وهمي؟
+            </button>
+          )}
           <button className={s.btn} onClick={onClose}>
             رجوع
           </button>
