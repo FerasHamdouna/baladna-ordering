@@ -5,6 +5,7 @@ import { useEffect, useState, useSyncExternalStore } from 'react'
 import { Icon } from '../cashier/Icon'
 import type { TabProps } from './AdminScreen'
 import { isLocalOrigin, QrCode, tableUrl } from './QrCode'
+import { askConfirm } from './Dialog'
 import s from './admin.module.css'
 
 const noop = () => () => {}
@@ -89,6 +90,12 @@ export function TablesTab({ api, notify, fail }: TabProps) {
             <QrCode value={tableUrl(origin, t.qrToken)} className={s.qrImg} title={`QR طاولة ${t.number}`} />
             <div className={s.qrInfo}>
               <strong>طاولة {t.number}</strong>
+              <span className={s.muted}>
+                الكود{' '}
+                <b dir="ltr" className={s.code}>
+                  {t.code}
+                </b>
+              </span>
               {!t.isActive && <span className={s.flag}>موقوفة</span>}
             </div>
             <div className={s.qrBtns}>
@@ -107,12 +114,13 @@ export function TablesTab({ api, notify, fail }: TabProps) {
                 disabled={busy}
                 onClick={() =>
                   run(async () => {
-                    if (
-                      !window.confirm(
-                        `كود جديد لطاولة ${t.number}؟ الكود المطبوع القديم رح يبطّل يشتغل، ولازم تطبع الجديد.`,
-                      )
-                    )
-                      return
+                    const ok = await askConfirm({
+                      title: `كود جديد لطاولة ${t.number}؟`,
+                      message: 'الكود المطبوع القديم رح يبطّل يشتغل، ولازم تطبع الجديد.',
+                      confirmLabel: 'كود جديد',
+                      danger: true,
+                    })
+                    if (!ok) return
                     replace(await api.updateTable(t.id, { newQr: true }))
                     notify(`طاولة ${t.number}: كود جديد. اطبعه وبدّل القديم`)
                   })

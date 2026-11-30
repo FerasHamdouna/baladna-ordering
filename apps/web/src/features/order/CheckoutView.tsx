@@ -9,11 +9,20 @@ import { cart, useCart } from '@/features/cart/cart.store'
 import { api, ApiRequestError } from '@/lib/api'
 import { cn } from '@/lib/cn'
 import { formatPrice } from '@/lib/price'
-import { lastPaymentMethod, recentOrders, tableSession, useHydrated, useTableSession } from './order.storage'
+import {
+  checkoutDraft,
+  lastPaymentMethod,
+  recentOrders,
+  tableSession,
+  useHydrated,
+  useTableSession,
+} from './order.storage'
 import { lineDetails, OrderShell, PageMessage, styles as s, SummaryLines } from './parts'
 import { resolveCart } from './resolveCart'
+import { TablePicker } from './TablePicker'
 
-type PickupChoice = 'asap' | '30' | '60' | 'custom'
+const PICKUP_CHOICES = ['asap', '30', '60', 'custom'] as const
+type PickupChoice = (typeof PICKUP_CHOICES)[number]
 
 const TYPES: Array<{ type: OrderType; em: string; title: string; sub: string }> = [
   { type: 'dine_in', em: '🪑', title: 'بالمطعم', sub: 'على طاولتي' },
@@ -65,13 +74,18 @@ export function CheckoutView() {
   const { lines, total } = useCart()
   const table = useTableSession()
 
-  const [typeChoice, setType] = useState<OrderType | null>(null)
+  // What the customer typed before leaving (to scan the table QR, back to the cart…) comes back.
+  // Read on the client's first render only; the server renders the skeleton below either way.
+  const [draft] = useState(() => checkoutDraft.get())
+  const [typeChoice, setType] = useState<OrderType | null>(draft?.type ?? null)
   const type: OrderType = typeChoice ?? (table ? 'dine_in' : 'pickup')
-  const [name, setName] = useState('')
-  const [phone, setPhone] = useState('')
-  const [pickup, setPickup] = useState<PickupChoice>('asap')
-  const [customTime, setCustomTime] = useState('')
-  const [note, setNote] = useState('')
+  const [name, setName] = useState(draft?.name ?? '')
+  const [phone, setPhone] = useState(draft?.phone ?? '')
+  const [pickup, setPickup] = useState<PickupChoice>(
+    PICKUP_CHOICES.includes(draft?.pickup as PickupChoice) ? (draft!.pickup as PickupChoice) : 'asap',
+  )
+  const [customTime, setCustomTime] = useState(draft?.customTime ?? '')
+  const [note, setNote] = useState(draft?.note ?? '')
   const [errors, setErrors] = useState<Errors>({})
   const [submitting, setSubmitting] = useState(false)
   const [done, setDone] = useState(false)
@@ -86,6 +100,10 @@ export function CheckoutView() {
       menu.current = null
     })
   }, [needsMenu])
+
+  useEffect(() => {
+    if (!done) checkoutDraft.set({ type: typeChoice, name, phone, pickup, customTime, note })
+  }, [done, typeChoice, name, phone, pickup, customTime, note])
 
   if (!hydrated) {
     return (
@@ -180,6 +198,7 @@ export function CheckoutView() {
         total: order.total,
         createdAt: order.timestamps.createdAt,
       })
+      checkoutDraft.clear()
       setDone(true)
       router.replace(`/order/${encodeURIComponent(order.code)}/pay`)
       cart.clear()
@@ -242,14 +261,11 @@ export function CheckoutView() {
                   <span>
                     {table.number ? `طاولة رقم ${table.number}` : 'طاولتك محفوظة'}
                     <br />
-                    <small>✓ من الـ QR اللي مسحته</small>
+                    <small>✓ طاولتك محفوظة</small>
                   </span>
                 </div>
               ) : (
-                <p className={s.alert} role="alert" data-invalid={errors.table ? '' : undefined} tabIndex={-1}>
-                  <span aria-hidden="true">📷</span>
-                  <span>{ERR.table} أو اختار «استلام» أو «طلب مسبق».</span>
-                </p>
+                <TablePicker invalid={Boolean(errors.table)} />
               )}
               <div className={s.field}>
                 <label htmlFor="co-name0">

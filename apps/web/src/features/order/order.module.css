@@ -924,3 +924,11 @@
     font-size: 30px;
   }
 }
+
+/* Reduced motion: endless decorative loops hold still. */
+@media (prefers-reduced-motion: reduce) {
+  .big,
+  .tlNow .dot {
+    animation-play-state: paused;
+  }
+}

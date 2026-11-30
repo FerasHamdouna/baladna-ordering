@@ -76,6 +76,11 @@ export function lineKey(itemId: string, variantId: string, addonIds: string[], n
 }
 
 export const cart = {
+  /** Lines in the cart right now (read outside React, e.g. before a redirect). */
+  lines(): CartLine[] {
+    load()
+    return lines
+  },
   add(line: Omit<CartLine, 'key'>) {
     load()
     const key = lineKey(

@@ -5,6 +5,7 @@ import { z } from 'zod'
 import type { Db } from '../../db/client'
 import { tables } from '../../db/schema'
 import { HttpError } from '../../errors'
+import { tableCode } from '../tables/table-code'
 
 /** Same shape as the seed's tokens (seed-ordering.ts): 16 url-safe characters, hard to guess. */
 const newToken = () => randomBytes(12).toString('base64url')
@@ -13,6 +14,7 @@ const toAdminTable = (t: typeof tables.$inferSelect): AdminTable => ({
   id: t.id,
   number: t.number,
   qrToken: t.qrToken,
+  code: tableCode(t.qrToken),
   isActive: t.isActive,
 })
 

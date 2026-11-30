@@ -8,7 +8,8 @@ import { useSyncExternalStore } from 'react'
  * - recent orders: code + accessToken (needed to upload the receipt and tap "وصلت"), so tracking can
  *   be reopened from «تتبّع طلبي»;
  * - the table from the QR code they scanned (`/t/<token>`);
- * - the last payment wallet they picked.
+ * - the last payment wallet they picked;
+ * - what they typed on the checkout page (so leaving it to scan a QR code loses nothing).
  */
 
 export type RecentOrder = {
@@ -29,6 +30,9 @@ export type TableSession = {
 const ORDERS_KEY = 'baladna.orders.v1'
 const TABLE_KEY = 'baladna.table.v1'
 const METHOD_KEY = 'baladna.paymethod.v1'
+const DRAFT_KEY = 'baladna.checkout.v1'
+/** A half-filled checkout is only worth restoring for a while. */
+const DRAFT_TTL_MS = 3 * 60 * 60 * 1000
 const MAX_ORDERS = 10
 /** A table scan counts for one visit, not forever. */
 const TABLE_TTL_MS = 6 * 60 * 60 * 1000
@@ -157,3 +161,30 @@ export function useHydrated() {
   )
 }
 const noopSubscribe = () => () => {}
+
+export type CheckoutDraft = {
+  type: OrderType | null
+  name: string
+  phone: string
+  pickup: string
+  customTime: string
+  note: string
+}
+type StoredDraft = CheckoutDraft & { savedAt: number }
+
+export const checkoutDraft = {
+  get(): CheckoutDraft | null {
+    if (typeof window === 'undefined') return null
+    const d = read<StoredDraft | null>(DRAFT_KEY, null)
+    if (!d || typeof d.savedAt !== 'number' || Date.now() - d.savedAt > DRAFT_TTL_MS) return null
+    return d
+  },
+  set: (d: CheckoutDraft) => write(DRAFT_KEY, { ...d, savedAt: Date.now() } satisfies StoredDraft),
+  clear: () => {
+    try {
+      window.localStorage.removeItem(DRAFT_KEY)
+    } catch {
+      // storage blocked: nothing to clear
+    }
+  },
+}

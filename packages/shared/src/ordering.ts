@@ -236,3 +236,19 @@ export type OrderRating = z.infer<typeof OrderRating>
 /** Response of `GET /orders/:code/rating`: null until the customer rates. */
 export const OrderRatingResponse = z.object({ rating: OrderRating.nullable() })
 export type OrderRatingResponse = z.infer<typeof OrderRatingResponse>
+
+/**
+ * Body of `POST /tables/find`: the customer can't scan the table's QR code, so they type the table
+ * number and the short code printed under it. Answers the table's QR token (as if scanned).
+ */
+export const FindTableInput = z.object({
+  number: z.coerce.number().int().min(1, 'اكتب رقم الطاولة').max(999),
+  code: z
+    .string()
+    .trim()
+    .min(4, 'الكود 4 أحرف')
+    .max(8, 'الكود 4 أحرف'),
+})
+export type FindTableInput = z.input<typeof FindTableInput>
+export const FindTableResponse = z.object({ token: z.string(), number: z.number().int() })
+export type FindTableResponse = z.infer<typeof FindTableResponse>
