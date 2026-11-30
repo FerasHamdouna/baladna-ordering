@@ -9,13 +9,13 @@
  * variant labelled SINGLE_VARIANT_LABEL. Anything uncertain or not representable is printed.
  */
 import { readFileSync } from 'node:fs'
+import { SINGLE_VARIANT_LABEL } from '@baladna/shared'
 import { fileURLToPath } from 'node:url'
 import { z } from 'zod'
 import { toAgorot } from '../money'
 import { db, sql } from './client'
 import { categories, items, itemVariants, settings } from './schema'
 
-export const SINGLE_VARIANT_LABEL = 'عادي'
 
 const menuFile = fileURLToPath(new URL('../../../../docs/menu-data.json', import.meta.url))
 
@@ -84,6 +84,13 @@ function reportItem(item: RawItem, where: string) {
   }
 }
 
+/** First-time category order: the one the customer menu was designed with, then the file's order. */
+const DISPLAY_ORDER = ['shawarma', 'shawarma_lamb', 'sandwiches', 'crispy', 'meals', 'sharqi', 'grills', 'pizza', 'salads', 'cake', 'drinks']
+function categorySort(id: string, index: number) {
+  const i = DISPLAY_ORDER.indexOf(id)
+  return (i === -1 ? DISPLAY_ORDER.length + index : i) * 10
+}
+
 async function main() {
   const menu = RawMenu.parse(JSON.parse(readFileSync(menuFile, 'utf8')))
   let itemCount = 0
@@ -93,11 +100,9 @@ async function main() {
     for (const [ci, cat] of menu.categories.entries()) {
       await tx
         .insert(categories)
-        .values({ id: cat.id, nameAr: cat.name_ar, nameEn: cat.name_en ?? null, sort: ci * 10 })
-        .onConflictDoUpdate({
-          target: categories.id,
-          set: { nameAr: cat.name_ar, nameEn: cat.name_en ?? null, sort: ci * 10 },
-        })
+        .values({ id: cat.id, nameAr: cat.name_ar, nameEn: cat.name_en ?? null, sort: categorySort(cat.id, ci) })
+        // The owner orders categories from the settings; a re-seed keeps that order.
+        .onConflictDoUpdate({ target: categories.id, set: { nameAr: cat.name_ar, nameEn: cat.name_en ?? null } })
 
       if (cat.footnote_ar)
         notes.push(`[${cat.id}] footnote not stored${cat.footnote_uncertain ? ' (uncertain)' : ''}: ${cat.footnote_ar}`)

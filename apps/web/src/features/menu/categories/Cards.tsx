@@ -15,7 +15,7 @@ import {
 } from '../menu.extras.data'
 import { MenuIcon } from '../MenuIcon'
 import s from '../menu.module.css'
-import { AddButton, Hit, isChoiceList, itemBlurb, itemIcon, minPrice, Price, Seg, useVariantPick } from './parts'
+import { AddButton, Hit, isChoiceList, ItemVisual, itemBlurb, itemIcon, minPrice, Price, Seg, useVariantPick } from './parts'
 import { MenuLine } from './Shawarma'
 import type { CategoryBodyProps, MenuActions } from './types'
 
@@ -30,7 +30,7 @@ export function LambBody({ items, actions, meta }: CategoryBodyProps) {
         return (
           <article key={item.id} className={cn(s.card, s.lc, kilo && s.kilo)}>
             <span className={s.ic}>
-              <MenuIcon name={itemIcon(item, meta.icon)} />
+              <ItemVisual item={item} icon={itemIcon(item, meta.icon)} />
             </span>
             <h3>
               <Hit item={item} actions={actions} />
@@ -53,7 +53,7 @@ export function IconCardsBody({ items, actions, meta }: CategoryBodyProps) {
       {items.map((item) => (
         <article key={item.id} className={cn(s.card, s.sc)}>
           <div className={s.ic}>
-            <MenuIcon name={itemIcon(item, meta.icon)} />
+            <ItemVisual item={item} icon={itemIcon(item, meta.icon)} />
           </div>
           <h3>
             <Hit item={item} actions={actions} />

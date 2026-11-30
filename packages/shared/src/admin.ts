@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { ImageUrl } from './menu'
 import { OrderType } from './order'
 import { PaymentAccount, PaymentMethod } from './ordering'
 import { StaffRole } from './staff'
@@ -105,8 +106,16 @@ export const Price = z.number().min(0).max(10_000).multipleOf(0.01)
 
 export const AdminMenuItem = z.object({
   id: z.string(),
+  categoryId: z.string(),
   nameAr: z.string(),
+  description: z.string().nullable(),
+  imageUrl: z.string().nullable(),
+  /** false = sold out today ("خلص"). */
   isAvailable: z.boolean(),
+  /** Taken off the menu by the owner until shown again. */
+  isHidden: z.boolean(),
+  /** «الأكثر طلباً». */
+  isFeatured: z.boolean(),
   variants: z.array(z.object({ id: z.string(), label: z.string(), price: z.number() })),
   addons: z.array(z.object({ id: z.string(), name: z.string(), price: z.number(), isAvailable: z.boolean() })),
   /** The printed menu and the old website disagree on this item's prices; the owner should confirm. */
@@ -114,21 +123,31 @@ export const AdminMenuItem = z.object({
 })
 export type AdminMenuItem = z.infer<typeof AdminMenuItem>
 
-/** Response of `GET /staff/admin/menu`: every category and item, sold-out ones included. */
-export const AdminMenu = z.object({
-  categories: z.array(
-    z.object({ id: z.string(), nameAr: z.string(), isActive: z.boolean(), items: z.array(AdminMenuItem) }),
-  ),
+export const AdminCategory = z.object({
+  id: z.string(),
+  nameAr: z.string(),
+  /** false = hidden from the customer menu. */
+  isActive: z.boolean(),
+  items: z.array(AdminMenuItem),
 })
+export type AdminCategory = z.infer<typeof AdminCategory>
+
+/**
+ * Response of `GET /staff/admin/menu`: every category and item in display order, sold-out and
+ * hidden ones included. Archived ones (deleted while old orders still point at them) are left out.
+ */
+export const AdminMenu = z.object({ categories: z.array(AdminCategory) })
 export type AdminMenu = z.infer<typeof AdminMenu>
 
 /**
- * Body of `POST /staff/admin/menu/items/:id`. Variants and addons must belong to the item.
- * Any change (or `confirmPrices: true`) clears the item's price-review note.
+ * Body of `POST /staff/admin/menu/items/:id`: quick toggles and price edits. Variants and addons
+ * must belong to the item. Any price change (or `confirmPrices: true`) clears the price-review note.
  */
 export const UpdateMenuItemInput = z
   .object({
     isAvailable: z.boolean(),
+    isHidden: z.boolean(),
+    isFeatured: z.boolean(),
     variants: z.array(z.object({ id: z.string().uuid(), price: Price })),
     addons: z.array(z.object({ id: z.string().uuid(), price: Price.optional(), isAvailable: z.boolean().optional() })),
     confirmPrices: z.literal(true),
@@ -137,6 +156,77 @@ export const UpdateMenuItemInput = z
   .refine((v) => Object.keys(v).length > 0, 'ما في تغيير')
 export type UpdateMenuItemInput = z.infer<typeof UpdateMenuItemInput>
 
+const CategoryName = z.string().trim().min(1, 'اكتب اسم القسم').max(40, 'اسم القسم طويل')
+
+/** Body of `POST /staff/admin/menu/categories`. New categories go last. */
+export const CreateCategoryInput = z.object({ nameAr: CategoryName })
+export type CreateCategoryInput = z.infer<typeof CreateCategoryInput>
+
+/** Body of `POST /staff/admin/menu/categories/:id`. */
+export const UpdateCategoryInput = z
+  .object({ nameAr: CategoryName, isActive: z.boolean() })
+  .partial()
+  .refine((v) => Object.keys(v).length > 0, 'ما في تغيير')
+export type UpdateCategoryInput = z.infer<typeof UpdateCategoryInput>
+
+/** Body of `POST /staff/admin/menu/{categories,items}/:id/move`: swap with the neighbour. */
+export const MoveInput = z.object({ direction: z.enum(['up', 'down']) })
+export type MoveInput = z.infer<typeof MoveInput>
+
+/**
+ * Body of `POST /staff/admin/menu/items` (create, with `categoryId`) and
+ * `POST /staff/admin/menu/items/:id/save` (full edit; `categoryId` moves it).
+ * A single-price item has one variant labelled SINGLE_VARIANT_LABEL. Variants/addons with an
+ * `id` are updated, without one are added; the item's others are removed (a variant that old
+ * orders point at is archived instead).
+ */
+export const MenuItemInput = z
+  .object({
+    categoryId: z.string().min(1).optional(),
+    nameAr: z.string().trim().min(1, 'اكتب اسم الصنف').max(60, 'اسم الصنف طويل'),
+    description: z.string().trim().max(300, 'الوصف طويل').nullable(),
+    imageUrl: ImageUrl.nullable(),
+    isFeatured: z.boolean(),
+    variants: z
+      .array(
+        z.object({
+          id: z.string().uuid().optional(),
+          label: z.string().trim().min(1, 'اكتب اسم الحجم').max(20, 'اسم الحجم طويل'),
+          price: Price,
+        }),
+      )
+      .min(1, 'حط سعر واحد على الأقل')
+      .max(8, 'كثير أحجام'),
+    addons: z
+      .array(
+        z.object({
+          id: z.string().uuid().optional(),
+          name: z.string().trim().min(1, 'اكتب اسم الإضافة').max(40, 'اسم الإضافة طويل'),
+          price: Price,
+          isAvailable: z.boolean().default(true),
+        }),
+      )
+      .max(20, 'كثير إضافات'),
+  })
+  .refine((v) => new Set(v.variants.map((x) => x.label)).size === v.variants.length, {
+    message: 'في حجمين بنفس الاسم',
+    path: ['variants'],
+  })
+  .refine((v) => new Set(v.addons.map((x) => x.name)).size === v.addons.length, {
+    message: 'في إضافتين بنفس الاسم',
+    path: ['addons'],
+  })
+export type MenuItemInput = z.input<typeof MenuItemInput>
+export type MenuItemParsed = z.output<typeof MenuItemInput>
+
+/** Response of `POST /staff/admin/menu/images` (multipart, one file named `image`). */
+export const MenuImageUpload = z.object({ url: ImageUrl })
+export type MenuImageUpload = z.infer<typeof MenuImageUpload>
+
+/** Response of the delete routes: archived when old orders still point at it. */
+export const MenuDeleteResult = z.object({ deleted: z.literal(true), archived: z.boolean() })
+export type MenuDeleteResult = z.infer<typeof MenuDeleteResult>
+
 // ── Tables & QR codes ───────────────────────────────────────────────────────
 
 /** A dining table. Its QR code encodes `<site>/t/<qrToken>`. */
@@ -144,6 +234,8 @@ export const AdminTable = z.object({
   id: z.string(),
   number: z.number().int().positive(),
   qrToken: z.string(),
+  /** Printed under the QR code; typed with the table number when the customer can't scan. */
+  code: z.string(),
   isActive: z.boolean(),
 })
 export type AdminTable = z.infer<typeof AdminTable>

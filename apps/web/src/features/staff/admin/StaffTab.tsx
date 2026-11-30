@@ -6,6 +6,7 @@ import { ApiRequestError } from '@/lib/api'
 import { Icon } from '../cashier/Icon'
 import type { TabProps } from './AdminScreen'
 import { Field } from './PaymentTab'
+import { askConfirm, showNotice } from './Dialog'
 import s from './admin.module.css'
 
 const ROLES: StaffRole[] = ['cashier', 'kitchen', 'admin']
@@ -62,7 +63,11 @@ export function StaffTab({ api, me, notify, fail }: TabProps & { me: string }) {
       setShownPin({ name: row.name, pin: p.data })
       if (row.id === me) {
         // Changing your own PIN ends your own sessions too: back to the PIN screen.
-        window.alert(`تغيّر رمزك لـ ${p.data}. ادخل من جديد فيه.`)
+        await showNotice({
+          title: 'تغيّر رمزك',
+          message: `رمزك الجديد ${p.data}. ادخل فيه من جديد.`,
+          confirmLabel: 'ادخل',
+        })
         return fail(new ApiRequestError(401, 'staff_auth_required', ''))
       }
       notify(edit?.kind === 'reactivate' ? `رجع حساب ${row.name}` : `تغيّر رمز ${row.name} وطلع من كل الأجهزة`)
@@ -70,7 +75,13 @@ export function StaffTab({ api, me, notify, fail }: TabProps & { me: string }) {
 
   const deactivate = (row: AdminStaff) =>
     run(async () => {
-      if (!window.confirm(`توقف حساب «${row.name}»؟ رح يطلع من الشاشة فوراً وما بيقدر يدخل.`)) return
+      const ok = await askConfirm({
+        title: `توقف حساب «${row.name}»؟`,
+        message: 'رح يطلع من الشاشة فوراً وما بيقدر يدخل لحد ما ترجّعه.',
+        confirmLabel: 'وقّف الحساب',
+        danger: true,
+      })
+      if (!ok) return
       replace(await api.updateStaff(row.id, { isActive: false }))
       notify(`انوقف حساب ${row.name}`)
     })
@@ -150,19 +161,19 @@ export function StaffTab({ api, me, notify, fail }: TabProps & { me: string }) {
                 {!row.isActive && <span className={s.flag}>موقوف</span>}
                 {row.isActive && row.publicPin && <span className={`${s.flag} ${s.warn}`}>رمز تجريبي</span>}
                 <span className={s.sp} />
-                <select
-                  aria-label={`دور ${row.name}`}
-                  className={s.select}
+                <RoleSeg
+                  label={`دور ${row.name}`}
                   value={row.role}
                   disabled={busy || row.id === me || !row.isActive}
-                  onChange={(e) => changeRole(row, e.target.value as StaffRole)}
-                >
-                  {ROLES.map((r) => (
-                    <option key={r} value={r}>
-                      {STAFF_ROLE_LABEL_AR[r]}
-                    </option>
-                  ))}
-                </select>
+                  onChange={async (role) => {
+                    const ok = await askConfirm({
+                      title: `${row.name} يصير ${STAFF_ROLE_LABEL_AR[role]}؟`,
+                      message: 'رح يطلع من الشاشة اللي فاتح عليها، ويدخل من جديد على شاشته الجديدة.',
+                      confirmLabel: 'غيّر الدور',
+                    })
+                    if (ok) changeRole(row, role)
+                  }}
+                />
               </div>
 
               {editing ? (
@@ -203,7 +214,7 @@ export function StaffTab({ api, me, notify, fail }: TabProps & { me: string }) {
                       >
                         تغيير الرمز
                       </button>
-                      <button className={`${s.btn} ${s.ghost}`} disabled={busy} onClick={() => rename(row)}>
+                      <button className={s.btn} disabled={busy} onClick={() => rename(row)}>
                         تعديل الاسم
                       </button>
                       {row.id !== me && (
@@ -239,19 +250,10 @@ export function StaffTab({ api, me, notify, fail }: TabProps & { me: string }) {
           <Field label="الاسم" error={addErr.name}>
             <input value={add.name} maxLength={40} onChange={(e) => setAdd({ ...add, name: e.target.value })} />
           </Field>
-          <Field label="الدور">
-            <select
-              className={s.select}
-              value={add.role}
-              onChange={(e) => setAdd({ ...add, role: e.target.value as StaffRole })}
-            >
-              {ROLES.map((r) => (
-                <option key={r} value={r}>
-                  {STAFF_ROLE_LABEL_AR[r]}
-                </option>
-              ))}
-            </select>
-          </Field>
+          <div className={s.field}>
+            <span className={s.flabel}>الدور</span>
+            <RoleSeg label="الدور" value={add.role} onChange={(role) => setAdd({ ...add, role })} />
+          </div>
           <Field label="الرمز (4 لـ 6 أرقام)" error={addErr.pin}>
             <span className={s.withUnit}>
               <input
@@ -280,5 +282,34 @@ export function StaffTab({ api, me, notify, fail }: TabProps & { me: string }) {
         </div>
       </div>
     </section>
+  )
+}
+
+/** The three roles as one-tap buttons (instead of a dropdown). */
+function RoleSeg({
+  value,
+  onChange,
+  label,
+  disabled,
+}: {
+  value: StaffRole
+  onChange: (role: StaffRole) => void
+  label: string
+  disabled?: boolean
+}) {
+  return (
+    <div className={`${s.seg} ${s.roleSeg}`} role="group" aria-label={label}>
+      {ROLES.map((r) => (
+        <button
+          key={r}
+          type="button"
+          aria-pressed={value === r}
+          disabled={disabled}
+          onClick={() => r !== value && onChange(r)}
+        >
+          {STAFF_ROLE_LABEL_AR[r]}
+        </button>
+      ))}
+    </div>
   )
 }

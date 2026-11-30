@@ -1,7 +1,7 @@
 /**
  * "Added!" feedback: a small orange dot flies from the tapped "+" to the cart (the floating cart
  * bar, or the navbar cart button when that is the one on screen), then the target gives a little
- * bump. Skipped (no dot) when the user prefers reduced motion; the count badge still pops.
+ * bump.
  */
 
 const TARGETS = '[data-cart-target]'
@@ -40,13 +40,11 @@ export function flyToCart(from: Element | null | undefined) {
 /** Same, from a box measured earlier (e.g. a button inside a sheet that is closing). */
 export function flyFromRect(a: DOMRect) {
   if (typeof window === 'undefined') return
-  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
   // Wait two frames: on the first add the cart bar only mounts now.
   requestAnimationFrame(() =>
     requestAnimationFrame(async () => {
       const target = visibleTarget()
       if (!target) return
-      if (reduced) return bump(target)
       await settled(target)
 
       const b = target.getBoundingClientRect()

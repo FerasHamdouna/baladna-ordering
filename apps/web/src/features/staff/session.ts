@@ -60,10 +60,14 @@ export function useStaffSession(): StaffSession | null | undefined {
   }, [raw])
 }
 
-/** Where a staff member lands after the PIN: kitchen → kitchen, cashier → cashier board, owner → settings. */
+/**
+ * Where a staff member lands after the PIN: kitchen → kitchen, cashier → cashier board, owner →
+ * settings. `next` (the page that sent them to log in) is kept only when their role may open it,
+ * so a cashier logging in on a phone the owner used never lands on the owner's settings.
+ */
 export function homeFor(role: StaffMe['role'], next?: string): string {
   if (role === 'kitchen') return '/staff/kitchen'
-  if (role === 'cashier') return next && !next.startsWith('/staff/kitchen') ? next : '/staff/cashier'
+  if (role === 'cashier') return next?.startsWith('/staff/cashier') ? next : '/staff/cashier'
   return next ?? '/staff/admin'
 }
 
@@ -94,15 +98,17 @@ export async function staffRequest<T>(
   opts: { token: string; method?: 'GET' | 'POST'; body?: unknown; keepalive?: boolean },
 ): Promise<T> {
   let res: Response
+  // FormData (file uploads) goes as multipart; the browser sets its own Content-Type boundary.
+  const form = opts.body instanceof FormData ? opts.body : null
   try {
     res = await fetch(`${API_URL}${path}`, {
       method: opts.method ?? 'GET',
       headers: {
         Accept: 'application/json',
         Authorization: `Bearer ${opts.token}`,
-        ...(opts.body !== undefined ? { 'Content-Type': 'application/json' } : {}),
+        ...(opts.body !== undefined && !form ? { 'Content-Type': 'application/json' } : {}),
       },
-      body: opts.body !== undefined ? JSON.stringify(opts.body) : undefined,
+      body: form ?? (opts.body !== undefined ? JSON.stringify(opts.body) : undefined),
       cache: 'no-store',
       keepalive: opts.keepalive,
       signal: opts.keepalive ? undefined : AbortSignal.timeout(20_000),

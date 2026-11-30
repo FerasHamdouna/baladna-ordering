@@ -181,6 +181,8 @@
   border-bottom: 1px solid var(--line);
   overflow-x: auto;
   scrollbar-width: none;
+  /* Soft edges hint that more tabs are off-screen on a phone. */
+  mask-image: linear-gradient(to left, transparent, #000 20px, #000 calc(100% - 20px), transparent);
 }
 .tab {
   min-height: 40px;
@@ -795,4 +797,312 @@ a.btn[aria-disabled='true'] {
   background: var(--surface-2);
   border-radius: 10px;
   padding: 8px 12px;
+}
+
+/* ---------- menu editor ---------- */
+.catRow {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 6px 8px 6px 6px;
+  min-width: 0;
+}
+.catRow.cardOff {
+  background: var(--surface-2);
+}
+.catOpen {
+  flex: 1;
+  min-width: 0;
+  min-height: var(--tap);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border: 0;
+  background: transparent;
+  text-align: start;
+  padding: 4px 6px;
+}
+.catOpen strong {
+  font-size: 16px;
+  overflow-wrap: anywhere;
+}
+.catOpen > span:last-child {
+  margin-inline-start: auto;
+  color: var(--ink-2);
+}
+.moveBtns {
+  display: flex;
+  flex-direction: column;
+}
+.iconBtn {
+  min-width: 40px;
+  min-height: 40px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--ink-2);
+}
+.moveBtns .iconBtn {
+  min-height: 26px;
+}
+.iconBtn:hover {
+  background: rgba(0, 0, 0, 0.05);
+  color: var(--ink);
+}
+.iconBtn[disabled] {
+  visibility: hidden;
+}
+.iconBtn.bad {
+  color: var(--bad);
+}
+.iconBtn svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.thumb {
+  width: 48px;
+  height: 48px;
+  flex: none;
+  border-radius: 10px;
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  color: var(--line-2);
+}
+.thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.thumb.big {
+  width: 96px;
+  height: 96px;
+  border-radius: 16px;
+}
+.back {
+  justify-self: start;
+  padding-inline: 8px;
+}
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.chip {
+  min-height: 36px;
+  border: 1px dashed var(--line-2);
+  border-radius: 99px;
+  background: var(--surface);
+  padding: 0 12px;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--accent-text);
+}
+.chip:hover {
+  background: var(--accent-soft);
+}
+.lineRow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 110px auto;
+  gap: 6px;
+  align-items: center;
+}
+.lineRow.withSwitch {
+  grid-template-columns: minmax(0, 1fr) 96px auto auto;
+}
+.lineRow input {
+  min-height: var(--tap);
+  border: 1px solid var(--line-2);
+  border-radius: 10px;
+  background: #fff;
+  padding: 0 10px;
+  width: 100%;
+  min-width: 0;
+  font-size: 16px;
+}
+.lineRow input[dir='ltr'] {
+  text-align: left;
+  font-variant-numeric: tabular-nums;
+}
+.field textarea {
+  border: 1px solid var(--line-2);
+  border-radius: 10px;
+  background: #fff;
+  padding: 8px 12px;
+  width: 100%;
+  font: inherit;
+  font-size: 16px;
+  resize: vertical;
+}
+.photoField {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  background: rgba(0, 0, 0, 0.6);
+  display: grid;
+  place-items: center;
+  padding: 16px;
+}
+.cropBox {
+  width: 100%;
+  max-width: 360px;
+  background: var(--surface);
+  border-radius: 18px;
+  padding: 16px;
+  display: grid;
+  gap: 12px;
+}
+.cropBox canvas {
+  justify-self: center;
+  border-radius: 14px;
+  touch-action: none;
+  cursor: grab;
+  box-shadow: 0 0 0 2px var(--accent);
+  max-width: 100%;
+}
+.cropBox input[type='range'] {
+  width: 100%;
+  accent-color: var(--accent);
+}
+@media (max-width: 480px) {
+  .lineRow.withSwitch {
+    grid-template-columns: 96px minmax(0, 1fr) auto;
+  }
+  .lineRow.withSwitch > input:first-child {
+    grid-column: 1 / -1;
+  }
+}
+
+/* ---------- motion ---------- */
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+@keyframes pop {
+  from {
+    opacity: 0;
+    transform: scale(0.94);
+  }
+}
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes toastIn {
+  from {
+    opacity: 0;
+    transform: translateY(16px) scale(0.96);
+  }
+}
+/* Each tab and each menu view mounts a new section: it rises in, its rows follow one by one. */
+.section {
+  animation: rise 0.28s var(--ease, cubic-bezier(0.22, 1, 0.36, 1)) both;
+}
+.list > li,
+.cards > * {
+  animation: rise 0.3s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.list > li:nth-child(2),
+.cards > :nth-child(2) {
+  animation-delay: 0.03s;
+}
+.list > li:nth-child(3),
+.cards > :nth-child(3) {
+  animation-delay: 0.06s;
+}
+.list > li:nth-child(4),
+.cards > :nth-child(4) {
+  animation-delay: 0.09s;
+}
+.list > li:nth-child(5),
+.cards > :nth-child(5) {
+  animation-delay: 0.12s;
+}
+.list > li:nth-child(n + 6),
+.cards > :nth-child(n + 6) {
+  animation-delay: 0.15s;
+}
+.toast {
+  animation: toastIn 0.25s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.overlay {
+  animation: fade 0.2s ease-out both;
+}
+.cropBox {
+  animation: pop 0.25s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.banner,
+.review,
+.itemEdit {
+  animation: fade 0.25s ease-out both;
+}
+.btn,
+.chip,
+.iconBtn,
+.catOpen,
+.tab {
+  transition:
+    transform 0.12s ease-out,
+    background-color 0.15s,
+    border-color 0.15s,
+    color 0.15s;
+}
+.btn:active:not([disabled]),
+.chip:active,
+.iconBtn:active,
+.catOpen:active {
+  transform: scale(0.96);
+}
+.thumb img {
+  animation: fade 0.3s ease-out both;
+}
+
+/* ---------- popups (Dialog.tsx) ---------- */
+.dlgIcon,
+.dlgIconBad {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  flex: none;
+  background: var(--ok-soft);
+  color: var(--ok-text);
+}
+.dlgIconBad {
+  background: var(--bad-soft);
+  color: var(--bad);
+}
+.btn.dangerBtn {
+  background: var(--bad);
+  border-color: var(--bad);
+  color: #fff;
+}
+.roleSeg {
+  display: flex;
+  width: 100%;
+}
+.roleSeg button {
+  flex: 1;
 }

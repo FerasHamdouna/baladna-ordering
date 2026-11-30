@@ -37,27 +37,18 @@
   }
 }
 
-.slot {
-  position: absolute;
-  inset: 0;
-  display: grid;
-  place-items: center;
-  align-content: center;
-  gap: 4px;
-  padding: 8px;
-  text-align: center;
-  direction: rtl;
-  color: var(--color-orange-600);
-  font-weight: 800;
-  font-size: 13px;
-  background: radial-gradient(circle at 30% 20%, rgba(255, 255, 255, 0.6), transparent 55%), var(--color-peach);
-}
-
 @keyframes slide {
   from {
     transform: translateX(-50%);
   }
   to {
     transform: translateX(0);
+  }
+}
+
+/* Reduced motion: endless decorative loops hold still. */
+@media (prefers-reduced-motion: reduce) {
+  .track {
+    animation-play-state: paused;
   }
 }

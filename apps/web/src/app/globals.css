@@ -40,8 +40,9 @@ html {
   scroll-behavior: smooth;
 }
 
-/* Gentle reveal on scroll, driven by RevealOnScroll. Only hidden when JS can show it again. */
-@media (scripting: enabled) and (prefers-reduced-motion: no-preference) {
+/* Gentle reveal on scroll, driven by RevealOnScroll. Only hidden when JS can show it again.
+   Under reduced motion it is a plain fade (no slide). */
+@media (scripting: enabled) {
   [data-reveal] {
     opacity: 0;
     transform: translateY(22px);
@@ -68,12 +69,12 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
+/* Many phones ask for reduced motion on battery saver, so motion is toned down, not removed:
+   short fades and entrances stay (they show what changed), slides shrink, endless decorative
+   loops pause in their own modules, and scrolling jumps instead of gliding. */
 @media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    animation: none !important;
-    transition: none !important;
+  [data-reveal] {
+    transform: none !important;
   }
   html {
     scroll-behavior: auto;

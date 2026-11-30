@@ -268,3 +268,13 @@
     height: 120px;
   }
 }
+
+/* Reduced motion: endless decorative loops hold still. */
+@media (prefers-reduced-motion: reduce) {
+  .sheen,
+  .panel,
+  .wave,
+  .track {
+    animation-play-state: paused;
+  }
+}

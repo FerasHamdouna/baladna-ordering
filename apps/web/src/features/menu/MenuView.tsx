@@ -10,7 +10,7 @@ import { rendererFor } from './categories/registry'
 import type { MenuActions, SectionTone } from './categories/types'
 import { CategoryTabs, sectionId, type TabEntry } from './CategoryTabs'
 import { ItemSheet, type SheetTarget } from './ItemSheet'
-import { CATEGORY_META, DEFAULT_META, DISPLAY_ORDER, MENU_COPY, type CategoryMeta, type StickerTone } from './menu.data'
+import { CATEGORY_META, DEFAULT_META, MENU_COPY, type CategoryMeta, type StickerTone } from './menu.data'
 import { MenuIcon } from './MenuIcon'
 import s from './menu.module.css'
 import { matchesQuery } from './search'
@@ -34,13 +34,9 @@ const STICKER_CLASS: Record<StickerTone, string | undefined> = {
   orange: s.stickerOrange,
 }
 
-/** Prototype order first, then whatever else the API sends, by its `sort`. */
+/** The owner orders categories in the settings; the API's `sort` is that order. */
 function orderCategories(categories: Category[]) {
-  const rank = (c: Category) => {
-    const i = DISPLAY_ORDER.indexOf(c.id)
-    return i === -1 ? DISPLAY_ORDER.length : i
-  }
-  return [...categories].sort((a, b) => rank(a) - rank(b) || a.sort - b.sort)
+  return [...categories].sort((a, b) => a.sort - b.sort)
 }
 
 const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -116,6 +112,19 @@ export function MenuView({ categories, items }: Props) {
     }
     return { open, add }
   }, [categories])
+
+  // `/menu?item=<id>` (a home-page offer) opens that item's sheet once, then drops the parameter.
+  useEffect(() => {
+    const url = new URL(window.location.href)
+    const id = url.searchParams.get('item')
+    if (!id) return
+    url.searchParams.delete('item')
+    history.replaceState(history.state, '', url)
+    const item = items.find((i) => i.id === id)
+    if (item) actions.open(item)
+    // Only on arrival; later menu refreshes must not reopen it.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
 
   return (
     <div className={s.page}>

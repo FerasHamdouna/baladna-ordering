@@ -1,12 +1,17 @@
+import { HOME_PHOTOS_MIN, type HomePhoto } from '@baladna/shared'
 import Image from 'next/image'
 import { ButtonLink } from '@/components/ui/ButtonLink'
 import { SectionHeading } from '@/components/ui/SectionHeading'
 import { RESTAURANT } from '@/lib/restaurant'
-import { KITCHEN_PHOTOS, type KitchenPhoto } from './photos.data'
 import styles from './photos.module.css'
 
-/** «من مطبخنا»: auto-scrolling strip of small tilted photos + the Instagram line. */
-export function PhotoStrip() {
+/**
+ * «من مطبخنا»: auto-scrolling strip of small tilted photos + the Instagram line. The owner manages
+ * the photos in the settings; with fewer than HOME_PHOTOS_MIN the strip would look empty, so the
+ * section is left out.
+ */
+export function PhotoStrip({ photos }: { photos: HomePhoto[] }) {
+  if (photos.length < HOME_PHOTOS_MIN) return null
   return (
     <section
       id="photos"
@@ -24,12 +29,12 @@ export function PhotoStrip() {
 
       <div className={styles.strip}>
         <ul className={styles.track}>
-          {KITCHEN_PHOTOS.map((p) => (
-            <Photo key={p.label} photo={p} />
+          {photos.map((p) => (
+            <Photo key={p.id} photo={p} />
           ))}
           {/* second copy for the seamless loop */}
-          {KITCHEN_PHOTOS.map((p) => (
-            <Photo key={`dup-${p.label}`} photo={p} hidden />
+          {photos.map((p) => (
+            <Photo key={`dup-${p.id}`} photo={p} hidden />
           ))}
         </ul>
       </div>
@@ -49,41 +54,22 @@ export function PhotoStrip() {
   )
 }
 
-function Photo({ photo, hidden = false }: { photo: KitchenPhoto; hidden?: boolean }) {
+function Photo({ photo, hidden = false }: { photo: HomePhoto; hidden?: boolean }) {
+  const alt = hidden ? '' : photo.alt
   return (
     <li className={styles.photo} aria-hidden={hidden || undefined}>
-      {photo.src ? (
-        <Image
-          src={photo.src}
-          alt={hidden ? '' : (photo.alt ?? photo.label)}
-          fill
-          sizes="220px"
-          className="object-cover"
-        />
+      {photo.imageUrl.startsWith('/images/') ? (
+        <Image src={photo.imageUrl} alt={alt} fill sizes="220px" className="object-cover" />
       ) : (
-        <div className={styles.slot}>
-          <CameraIcon />
-          {photo.label}
-        </div>
+        // eslint-disable-next-line @next/next/no-img-element -- uploaded photo (API /media or cloud URL), already 800 px
+        <img
+          src={photo.imageUrl}
+          alt={alt}
+          loading="lazy"
+          decoding="async"
+          className="absolute inset-0 size-full object-cover"
+        />
       )}
     </li>
-  )
-}
-
-function CameraIcon() {
-  return (
-    <svg
-      width="26"
-      height="22"
-      viewBox="0 0 24 20"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      aria-hidden="true"
-    >
-      <rect x="1" y="4" width="22" height="15" rx="3" />
-      <path d="M8 4l2-3h4l2 3" />
-      <circle cx="12" cy="11.5" r="4" />
-    </svg>
   )
 }

@@ -1123,3 +1123,55 @@
     grid-template-columns: repeat(3, 1fr);
   }
 }
+
+/* Owner-uploaded item photo filling an icon box (.ic). */
+.ic:has(> .photo) {
+  position: relative;
+  overflow: hidden;
+}
+.sc .ic:has(> .photo) {
+  height: auto;
+  aspect-ratio: 4 / 3;
+}
+.photo {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* Reduced motion: endless decorative loops hold still. */
+@media (prefers-reduced-motion: reduce) {
+  .glass .fill {
+    animation-play-state: paused;
+  }
+}
+
+/* Cards and lines rise in as they scroll into view (scroll-driven, no JS). Browsers without
+   view timelines just show them. `translate` leaves the cards' own hover `transform` alone. */
+@keyframes scrollIn {
+  from {
+    opacity: 0;
+    translate: 0 18px;
+  }
+}
+@supports (animation-timeline: view()) {
+  .card,
+  .line {
+    animation: scrollIn linear both;
+    animation-timeline: view();
+    animation-range: entry 0% entry 35%;
+  }
+}
+@keyframes scrollFade {
+  from {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .card,
+  .line {
+    animation-name: scrollFade;
+  }
+}

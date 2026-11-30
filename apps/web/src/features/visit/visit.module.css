@@ -40,3 +40,10 @@
     transform: translateY(-8px);
   }
 }
+
+/* Reduced motion: endless decorative loops hold still. */
+@media (prefers-reduced-motion: reduce) {
+  .pin {
+    animation-play-state: paused;
+  }
+}

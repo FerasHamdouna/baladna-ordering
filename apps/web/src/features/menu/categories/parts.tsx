@@ -5,13 +5,20 @@ import { useState } from 'react'
 import { cn } from '@/lib/cn'
 import { formatPrice } from '@/lib/price'
 import { ITEM_BLURBS, ITEM_ICONS } from '../menu.extras.data'
-import type { IconName } from '../MenuIcon'
+import { type IconName, MenuIcon } from '../MenuIcon'
 import s from '../menu.module.css'
 import type { MenuActions } from './types'
 
 export const minPrice = (item: MenuItem) => Math.min(...item.variants.map((v) => v.price))
 export const itemIcon = (item: MenuItem, fallback: IconName): IconName => ITEM_ICONS[item.nameAr] ?? fallback
 export const itemBlurb = (item: MenuItem) => item.description ?? ITEM_BLURBS[item.nameAr]
+
+/** The owner's photo of the item when there is one, else its drawn icon. Fills the icon box. */
+export function ItemVisual({ item, icon }: { item: MenuItem; icon: IconName }) {
+  // eslint-disable-next-line @next/next/no-img-element -- square 800px WebP, already sized by the owner's upload
+  if (item.imageUrl) return <img className={s.photo} src={item.imageUrl} alt="" loading="lazy" decoding="async" />
+  return <MenuIcon name={icon} />
+}
 
 export function Price({ value, className }: { value: number; className?: string }) {
   return <span className={cn(s.price, className)}>{formatPrice(value)}</span>

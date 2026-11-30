@@ -41,8 +41,7 @@ export function MobileMenu({ links }: { links: NavLink[] }) {
   /** Animated close (✕, backdrop, Esc). Links close at once so the page can scroll to the anchor. */
   const close = (animate = true) => {
     if (!dialogRef.current?.open) return
-    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    if (!animate || reduced) return finishClose()
+    if (!animate) return finishClose()
     setClosing(true)
     setTimeout(finishClose, CLOSE_MS)
   }

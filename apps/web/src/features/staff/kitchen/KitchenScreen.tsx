@@ -126,7 +126,9 @@ function Board({ session }: { session: StaffSession }) {
 
   const rootRef = useRef<HTMLDivElement>(null)
   const chromeRef = useRef<HTMLDivElement>(null)
-  const pending = useRef(new Map<string, { timer: ReturnType<typeof setTimeout>; run: (keepalive?: boolean) => void }>())
+  const pending = useRef(
+    new Map<string, { timer: ReturnType<typeof setTimeout>; run: (keepalive?: boolean) => Promise<void> }>(),
+  )
   const ding = useChime(sound)
 
   // ---------- data ----------
@@ -317,7 +319,11 @@ function Board({ session }: { session: StaffSession }) {
         .then((r) => applyResult(code, r))
         .catch((e: unknown) => {
           if (onAuthError(e)) return
-          showToast(`${code}: ${e instanceof Error && e.message ? e.message : 'ما زبطت، جرّب كمان مرة'}`, undefined, true)
+          showToast(
+            `${code}: ${e instanceof Error && e.message ? e.message : 'ما زبطت، جرّب كمان مرة'}`,
+            undefined,
+            true,
+          )
           reload()
         })
         .finally(() => {
@@ -348,9 +354,9 @@ function Board({ session }: { session: StaffSession }) {
       setOverlay((p) => ({ ...p, [code]: { ...o, status: 'ready', readyAt: new Date().toISOString() } }))
       const run = (keepalive = false) => {
         pending.current.delete(code)
-        void send(code, 'ready', keepalive)
+        return send(code, 'ready', keepalive)
       }
-      pending.current.set(code, { timer: setTimeout(run, UNDO_MS), run })
+      pending.current.set(code, { timer: setTimeout(() => void run(), UNDO_MS), run })
       showToast(`${code} جاهز، الكاشير والزبون رح يوصلهم تنبيه`, () => {
         const p = pending.current.get(code)
         if (!p) return
@@ -369,7 +375,7 @@ function Board({ session }: { session: StaffSession }) {
     const flush = () => {
       for (const p of [...map.values()]) {
         clearTimeout(p.timer)
-        p.run(true)
+        void p.run(true)
       }
     }
     window.addEventListener('pagehide', flush)
@@ -466,7 +472,9 @@ function Board({ session }: { session: StaffSession }) {
       <span className={s.code}>
         <span className={k.code}>{o.code}</span>
       </span>
-      <span className={k.ago}>{o.readyAt ? `${Math.max(0, Math.floor((serverNow - Date.parse(o.readyAt)) / MIN))} د` : ''}</span>
+      <span className={k.ago}>
+        {o.readyAt ? `${Math.max(0, Math.floor((serverNow - Date.parse(o.readyAt)) / MIN))} د` : ''}
+      </span>
       <Where o={o} />
     </article>
   )
@@ -509,6 +517,13 @@ function Board({ session }: { session: StaffSession }) {
             title={`خروج (${session.staff.name})`}
             aria-label="خروج"
             onClick={async () => {
+              // Send what is still in its undo window while the session is valid, then log out.
+              await Promise.all(
+                [...pending.current.values()].map((p) => {
+                  clearTimeout(p.timer)
+                  return p.run()
+                }),
+              )
               await logout(session)
               router.replace(LOGIN_HREF)
             }}

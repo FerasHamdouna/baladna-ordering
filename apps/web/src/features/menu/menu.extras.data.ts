@@ -1,4 +1,3 @@
-import type { ItemAddon } from '@baladna/shared'
 import type { IconName } from './MenuIcon'
 
 /*
@@ -107,37 +106,3 @@ export const DRINK_FILLS: Record<string, string> = {
   'مشروب غازي': '#5E2F1B',
 }
 export const DRINK_FILL_DEFAULT = '#F07A52'
-
-/*
- * SAMPLE DATA, for the design only: the printed menu lists no add-ons. The item sheet offers these
- * per category when the API returns none for the item. Replace with real add-ons from the restaurant.
- */
-const sample = (cat: string, list: Array<[string, number]>): ItemAddon[] =>
-  list.map(([name, price], i) => ({ id: `sample-${cat}-${i}`, name, price }))
-const SIDES: Array<[string, number]> = [
-  ['خبز زيادة', 2],
-  ['سلطة خضراء', 12],
-]
-export const SAMPLE_ADDONS: Record<string, ItemAddon[]> = {
-  shawarma: sample('shawarma', [
-    ['ثومية زيادة', 2],
-    ['جبنة', 3],
-    ['بطاطا جوا الساندويش', 3],
-  ]),
-  shawarma_lamb: sample('lamb', [
-    ['ثومية زيادة', 2],
-    ['بطاطا جوا الساندويش', 3],
-  ]),
-  sandwiches: sample('sandwiches', [
-    ['بطاطا زيادة', 5],
-    ['صوص ثومية', 5],
-  ]),
-  crispy: sample('crispy', [
-    ['صوص زيادة', 3],
-    ['بطاطا زيادة', 5],
-  ]),
-  meals: sample('meals', SIDES),
-  sharqi: sample('sharqi', SIDES),
-  grills: sample('grills', SIDES),
-  pizza: sample('pizza', [['جبنة زيادة', 5]]),
-}

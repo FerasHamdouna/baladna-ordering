@@ -1,21 +1,18 @@
 /**
- * Photos for the «من مطبخنا» strip. Entries without `src` render as labelled
- * placeholder slots until the restaurant sends real photos: add the file to
- * public/images/ and set `src` (and `alt`) on the matching entry.
+ * The starting «من مطبخنا» strip. The real list lives in the database (`home_photos`, managed in
+ * the settings → «الصفحة الرئيسية»; migration 0006 inserted these same photos). This copy is only
+ * shown when the API cannot be reached.
+ *
+ * TEMPORARY: every `/images/sample/*` photo is a free Unsplash stock photo (Unsplash License),
+ * not Baladna's kitchen. The owner replaces them from the settings before launch.
  */
-export type KitchenPhoto = {
-  label: string
-  src?: string
-  alt?: string
-}
-
-export const KITCHEN_PHOTOS: KitchenPhoto[] = [
-  { label: 'السيخ', src: '/images/photo-spit.jpg', alt: 'سيخ الشاورما في مطعم بلدنا' },
-  { label: 'واجهة المطعم' },
-  { label: 'فرشوحة عالصاج' },
-  { label: 'طبق مشاوي' },
-  { label: 'الصالة' },
-  { label: 'وجبة كرسبي' },
-  { label: 'الشيف' },
-  { label: 'كيك بلدنا' },
+export const KITCHEN_PHOTOS: { src: string; alt: string }[] = [
+  { src: '/images/photo-spit.jpg', alt: 'سيخ الشاورما في مطعم بلدنا' },
+  { src: '/images/sample/sample-front.jpg', alt: 'واجهة المطعم' },
+  { src: '/images/sample/sample-saj.jpg', alt: 'خبز الصاج' },
+  { src: '/images/sample/sample-grill.jpg', alt: 'طبق مشاوي' },
+  { src: '/images/sample/sample-hall.jpg', alt: 'صالة المطعم' },
+  { src: '/images/sample/sample-crispy.jpg', alt: 'وجبة كرسبي' },
+  { src: '/images/sample/sample-chef.jpg', alt: 'الشيف على المشاوي' },
+  { src: '/images/sample/sample-cake.jpg', alt: 'قطعة كيك' },
 ]

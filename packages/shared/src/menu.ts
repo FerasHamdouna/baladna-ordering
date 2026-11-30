@@ -15,13 +15,22 @@ export const ItemAddon = z.object({
 })
 export type ItemAddon = z.infer<typeof ItemAddon>
 
+/** Label of the one variant of a single-price item (the UI hides it). */
+export const SINGLE_VARIANT_LABEL = 'عادي'
+
+/**
+ * An item photo: an absolute URL (cloud storage), or a `/media/...` path served by the API, which
+ * the web app proxies on its own origin (next.config rewrites).
+ */
+export const ImageUrl = z.union([z.string().url(), z.string().regex(/^\/media\/[\w-]+(\/[\w-]+)*\.(webp|jpg|png)$/)])
+
 export const MenuItem = z.object({
   id: z.string(),
   categoryId: z.string(),
   nameAr: z.string(),
   nameEn: z.string().optional(),
   description: z.string().optional(),
-  imageUrl: z.string().url().optional(),
+  imageUrl: ImageUrl.optional(),
   isAvailable: z.boolean(),
   isFeatured: z.boolean(),
   variants: z.array(ItemVariant).min(1),

@@ -5,10 +5,12 @@ import { useRouter } from 'next/navigation'
 import { useCallback, useEffect, useState, useSyncExternalStore } from 'react'
 import { ApiRequestError } from '@/lib/api'
 import { Icon } from '../cashier/Icon'
-import { logout, type StaffSession, useStaffSession } from '../session'
+import { homeFor, logout, type StaffSession, useStaffSession } from '../session'
+import { DialogHost } from './Dialog'
 import { MenuTab } from './MenuTab'
 import { PaymentTab } from './PaymentTab'
 import { HoursTab } from './HoursTab'
+import { HomeTab } from './HomeTab'
 import { StaffTab } from './StaffTab'
 import { RatingsTab } from './RatingsTab'
 import { TablesTab } from './TablesTab'
@@ -22,6 +24,7 @@ const TABS = [
   { id: 'staff', label: 'الموظفين' },
   { id: 'hours', label: 'الدوام والمهلة' },
   { id: 'menu', label: 'المنيو' },
+  { id: 'home', label: 'الصفحة الرئيسية' },
   { id: 'tables', label: 'الطاولات و QR' },
   { id: 'ratings', label: 'التقييمات' },
 ] as const
@@ -45,25 +48,13 @@ export function AdminScreen() {
   return <Admin key={session.token} session={session} />
 }
 
+/** A cashier or kitchen session on the settings URL goes to its own screen. */
 function WrongRole({ session }: { session: StaffSession }) {
   const router = useRouter()
-  return (
-    <div className={s.root}>
-      <div className={s.banner} role="alert">
-        <Icon name="alert" />
-        <span>هالشاشة لصاحب المطعم (المدير) بس. انت داخل باسم «{session.staff.name}».</span>
-        <button
-          className={s.btn}
-          onClick={async () => {
-            await logout(session)
-            router.replace(LOGIN_HREF)
-          }}
-        >
-          دخول كمدير
-        </button>
-      </div>
-    </div>
-  )
+  useEffect(() => {
+    router.replace(homeFor(session.staff.role))
+  }, [router, session.staff.role])
+  return <div className={s.root} aria-busy="true" />
 }
 
 /** Toast-like status line shared by the tabs. */
@@ -130,7 +121,15 @@ function Admin({ session }: { session: StaffSession }) {
         </button>
       </header>
 
-      <nav className={s.tabs} role="tablist" aria-label="أقسام الإعدادات">
+      <nav
+        className={s.tabs}
+        role="tablist"
+        aria-label="أقسام الإعدادات"
+        ref={(nav) => {
+          // On a phone the tab row scrolls sideways: keep the open tab in view.
+          nav?.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+        }}
+      >
         {TABS.map((t) => (
           <button key={t.id} role="tab" aria-selected={tab === t.id} className={s.tab} onClick={() => pick(t.id)}>
             {t.label}
@@ -143,10 +142,12 @@ function Admin({ session }: { session: StaffSession }) {
         {tab === 'staff' && <StaffTab api={api} me={session.staff.id} notify={notify} fail={fail} />}
         {tab === 'hours' && <HoursTab api={api} notify={notify} fail={fail} />}
         {tab === 'menu' && <MenuTab api={api} notify={notify} fail={fail} />}
+        {tab === 'home' && <HomeTab api={api} notify={notify} fail={fail} />}
         {tab === 'tables' && <TablesTab api={api} notify={notify} fail={fail} />}
         {tab === 'ratings' && <RatingsTab api={api} notify={notify} fail={fail} />}
       </main>
 
+      <DialogHost />
       <div className={s.toastWrap} aria-live="polite">
         {note && (
           <div key={note.at} className={`${s.toast} ${note.kind === 'bad' ? s.toastBad : ''}`}>

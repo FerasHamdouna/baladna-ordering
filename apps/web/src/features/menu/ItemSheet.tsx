@@ -7,8 +7,6 @@ import { QtyStepper } from '@/features/cart/QtyStepper'
 import { cn } from '@/lib/cn'
 import { formatPrice } from '@/lib/price'
 import { isChoiceList, itemBlurb, itemIcon } from './categories/parts'
-import { MENU_COPY } from './menu.data'
-import { SAMPLE_ADDONS } from './menu.extras.data'
 import { MenuIcon, type IconName } from './MenuIcon'
 import st from './sheet.module.css'
 import { flyFromRect } from '@/features/cart/flyToCart'
@@ -23,7 +21,6 @@ export type SheetTarget = {
 
 type Props = { target: SheetTarget | null; onClose: () => void }
 
-const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
 const SWIPE_CLOSE_PX = 110
 
 /**
@@ -50,8 +47,7 @@ export function ItemSheet({ target, onClose }: Props) {
   const requestClose = useCallback(() => {
     const d = ref.current
     if (!d?.open) return
-    if (reducedMotion()) d.close()
-    else setClosing(true) // the panel's close animation calls close() when it ends
+    setClosing(true) // the panel's close animation calls close() when it ends
   }, [])
 
   const resetDrag = () => {
@@ -80,7 +76,7 @@ export function ItemSheet({ target, onClose }: Props) {
       // Finish the slide from where the finger left it, then close.
       p.style.transition = 'transform .2s ease-in'
       p.style.transform = 'translateY(105%)'
-      setTimeout(() => ref.current?.close(), reducedMotion() ? 0 : 200)
+      setTimeout(() => ref.current?.close(), 200)
     } else {
       p.style.transition = 'transform .25s var(--ease-out-soft)'
       p.style.transform = ''
@@ -134,7 +130,7 @@ function SheetBody({ target, onDone }: { target: SheetTarget; onDone: () => void
   const [qty, setQty] = useState(1)
   const [note, setNote] = useState('')
 
-  const options = item.addons.length ? item.addons : (SAMPLE_ADDONS[item.categoryId] ?? [])
+  const options = item.addons
   const variant = item.variants.find((v) => v.id === variantId) ?? item.variants[0]
   const chosen = options.filter((a) => addonIds.includes(a.id))
   const unitPrice = variant.price + chosen.reduce((n, a) => n + a.price, 0)
@@ -171,8 +167,12 @@ function SheetBody({ target, onDone }: { target: SheetTarget; onDone: () => void
               <path d="M6 6l12 12M18 6 6 18" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" />
             </svg>
           </button>
-          <MenuIcon name={itemIcon(item, target.categoryIcon)} />
-          <span className={st.phNote}>{MENU_COPY.photoNote}</span>
+          {item.imageUrl ? (
+            // eslint-disable-next-line @next/next/no-img-element -- owner-uploaded square photo
+            <img className={st.heroPhoto} src={item.imageUrl} alt={item.nameAr} />
+          ) : (
+            <MenuIcon name={itemIcon(item, target.categoryIcon)} />
+          )}
         </div>
 
         <div>
@@ -180,7 +180,7 @@ function SheetBody({ target, onDone }: { target: SheetTarget; onDone: () => void
           <h2 id="item-sheet-title" className={st.name}>
             {item.nameAr}
           </h2>
-          <p className={st.desc}>{itemBlurb(item) ?? MENU_COPY.descFallback}</p>
+          {itemBlurb(item) && <p className={st.desc}>{itemBlurb(item)}</p>}
         </div>
 
         {hasSizes && (
@@ -208,7 +208,7 @@ function SheetBody({ target, onDone }: { target: SheetTarget; onDone: () => void
         {options.length > 0 && (
           <fieldset className={st.blk}>
             <legend className={st.blkHead}>
-              إضافات <small>{item.addons.length ? 'اختياري' : 'اختياري · أمثلة للتصميم'}</small>
+              إضافات <small>اختياري</small>
             </legend>
             <div className={st.addons}>
               {options.map((a) => (

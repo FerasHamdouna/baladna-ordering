@@ -1,61 +1,182 @@
 'use client'
 
-import { type AdminMenu, type AdminMenuItem, Price, type UpdateMenuItemInput } from '@baladna/shared'
-import { useEffect, useMemo, useState } from 'react'
+import type { AdminCategory, AdminMenu, AdminMenuItem } from '@baladna/shared'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Icon } from '../cashier/Icon'
 import type { TabProps } from './AdminScreen'
-import { Switch } from './PaymentTab'
+import { ItemForm } from './ItemForm'
+import { CategoryHead, CategoryList, ItemLine, type Run } from './MenuLists'
 import s from './admin.module.css'
 
 type Filter = 'all' | 'review' | 'soldout'
+type View =
+  { at: 'cats' } | { at: 'cat'; id: string } | { at: 'item'; categoryId: string; itemId: string | null; back: View }
 
-/** Prices being typed, keyed by variant/addon id. */
-type Draft = Record<string, string>
-
-const fmt = (n: number) => (Number.isInteger(n) ? String(n) : n.toFixed(2))
-
-export function MenuTab({ api, notify, fail }: TabProps) {
+/**
+ * The owner's menu editor: categories → a category's items → one item's form. Every change goes
+ * to the API, which clears the customer menu's cache, so it shows on /menu right away.
+ */
+export function MenuTab(props: TabProps) {
+  const { api, notify, fail } = props
   const [menu, setMenu] = useState<AdminMenu | null>(null)
+  const [view, setView] = useState<View>({ at: 'cats' })
   const [q, setQ] = useState('')
   const [filter, setFilter] = useState<Filter>('all')
-  const [open, setOpen] = useState<string | null>(null)
+  const [busy, setBusy] = useState(false)
 
   useEffect(() => {
     api.menu().then(setMenu, fail)
   }, [api, fail])
 
-  const replace = (item: AdminMenuItem) =>
+  const go = (v: View) => {
+    setView(v)
+    window.scrollTo({ top: 0 })
+  }
+
+  const run: Run = useCallback(
+    async (job) => {
+      if (busy) return false
+      setBusy(true)
+      try {
+        await job()
+        return true
+      } catch (e) {
+        fail(e)
+        return false
+      } finally {
+        setBusy(false)
+      }
+    },
+    [busy, fail],
+  )
+
+  const putCategory = (c: AdminCategory) =>
+    setMenu((m) => m && { categories: m.categories.map((x) => (x.id === c.id ? c : x)) })
+
+  /** Puts a saved item in its (maybe new) category, at the end when it moved there. */
+  const putItem = (item: AdminMenuItem) =>
     setMenu(
       (m) =>
         m && {
-          categories: m.categories.map((c) => ({ ...c, items: c.items.map((i) => (i.id === item.id ? item : i)) })),
+          categories: m.categories.map((c) => {
+            const has = c.items.some((i) => i.id === item.id)
+            if (c.id === item.categoryId) {
+              return { ...c, items: has ? c.items.map((i) => (i.id === item.id ? item : i)) : [...c.items, item] }
+            }
+            return has ? { ...c, items: c.items.filter((i) => i.id !== item.id) } : c
+          }),
         },
     )
+  const dropItem = (id: string) =>
+    setMenu((m) => m && { categories: m.categories.map((c) => ({ ...c, items: c.items.filter((i) => i.id !== id) })) })
 
-  const counts = useMemo(() => {
-    const all = menu?.categories.flatMap((c) => c.items) ?? []
-    return { review: all.filter((i) => i.priceReview).length, soldout: all.filter((i) => !i.isAvailable).length }
-  }, [menu])
+  const setAvailable = async (item: AdminMenuItem, on: boolean) => {
+    putItem(await api.updateItem(item.id, { isAvailable: on }))
+    notify(on ? `${item.nameAr} رجع متوفر` : `${item.nameAr} خلصان، اختفى من المنيو`)
+  }
+
+  const all = useMemo(() => menu?.categories.flatMap((c) => c.items.map((i) => ({ item: i, cat: c }))) ?? [], [menu])
+  const counts = {
+    review: all.filter((x) => x.item.priceReview).length,
+    soldout: all.filter((x) => !x.item.isAvailable).length,
+  }
 
   if (!menu) return <p className={s.loading}>عم نحمّل…</p>
 
+  if (view.at === 'item') {
+    const cat = menu.categories.find((c) => c.id === view.categoryId)
+    const item = cat?.items.find((i) => i.id === view.itemId) ?? null
+    return (
+      <section className={s.section}>
+        <ItemForm
+          key={view.itemId ?? 'new'}
+          {...props}
+          item={item}
+          categoryId={view.categoryId}
+          categories={menu.categories}
+          onSaved={(saved) => {
+            putItem(saved)
+            go(view.back.at === 'cat' ? { at: 'cat', id: saved.categoryId } : view.back)
+          }}
+          onDeleted={(id) => {
+            dropItem(id)
+            go(view.back)
+          }}
+          onClose={() => go(view.back)}
+        />
+      </section>
+    )
+  }
+
+  // A category deleted meanwhile falls back to the list.
+  const cat = view.at === 'cat' ? menu.categories.find((c) => c.id === view.id) : undefined
+  if (view.at === 'cat' && cat) {
+    return (
+      <section className={s.section}>
+        <button type="button" className={`${s.btn} ${s.ghost} ${s.back}`} onClick={() => go({ at: 'cats' })}>
+          <Icon name="chevR" /> كل الأقسام
+        </button>
+        <CategoryHead
+          key={cat.id}
+          category={cat}
+          run={run}
+          onRename={async (nameAr) => {
+            putCategory(await api.updateCategory(cat.id, { nameAr }))
+            notify('انحفظ اسم القسم')
+          }}
+          onActive={async (isActive) => {
+            putCategory(await api.updateCategory(cat.id, { isActive }))
+            notify(isActive ? `قسم ${cat.nameAr} رجع ظاهر` : `قسم ${cat.nameAr} مخفي من المنيو`)
+          }}
+          onDelete={async () => {
+            const res = await api.deleteCategory(cat.id)
+            setMenu((m) => m && { categories: m.categories.filter((c) => c.id !== cat.id) })
+            notify(res.archived ? `انحذف قسم ${cat.nameAr} (الطلبات القديمة محفوظة)` : `انحذف قسم ${cat.nameAr}`)
+            go({ at: 'cats' })
+          }}
+        />
+        {cat.items.length === 0 && <p className={s.muted}>ما في أصناف بهالقسم لسا.</p>}
+        <ul className={s.list}>
+          {cat.items.map((i, k) => (
+            <ItemLine
+              key={i.id}
+              item={i}
+              first={k === 0}
+              last={k === cat.items.length - 1}
+              run={run}
+              onOpen={() => go({ at: 'item', categoryId: cat.id, itemId: i.id, back: view })}
+              onMove={(d) => void run(async () => putCategory(await api.moveItem(i.id, d)))}
+              onAvailable={(on) => setAvailable(i, on)}
+            />
+          ))}
+        </ul>
+        <button
+          type="button"
+          className={`${s.btn} ${s.ok} ${s.big}`}
+          onClick={() => go({ at: 'item', categoryId: cat.id, itemId: null, back: view })}
+        >
+          + صنف جديد
+        </button>
+      </section>
+    )
+  }
+
   const needle = q.trim()
-  const shown = menu.categories
-    .map((c) => ({
-      ...c,
-      items: c.items.filter(
-        (i) =>
-          (!needle || i.nameAr.includes(needle) || c.nameAr.includes(needle)) &&
-          (filter === 'all' || (filter === 'review' ? i.priceReview : !i.isAvailable)),
-      ),
-    }))
-    .filter((c) => c.items.length > 0)
+  const searching = needle !== '' || filter !== 'all'
+  const found = all.filter(
+    ({ item, cat }) =>
+      (!needle || item.nameAr.includes(needle) || cat.nameAr.includes(needle)) &&
+      (filter === 'all' || (filter === 'review' ? item.priceReview : !item.isAvailable)),
+  )
 
   return (
     <section className={s.section}>
       <header className={s.secHead}>
         <h1>المنيو</h1>
-        <p>علّم الصنف «خلصان» ليختفي من المنيو فوراً، ورجّعه لما يتوفر. تعديل الأسعار بيأثر على الطلبات الجديدة بس.</p>
+        <p>
+          افتح القسم لتضيف أو تعدّل أصنافه. «خلصان» بيخفي الصنف من المنيو فوراً لحد ما ترجّعه. تعديل الأسعار بيأثر على
+          الطلبات الجديدة بس.
+        </p>
       </header>
 
       {counts.review > 0 && (
@@ -78,7 +199,7 @@ export function MenuTab({ api, notify, fail }: TabProps) {
         <div className={s.seg} role="group" aria-label="فلتر">
           {(
             [
-              ['all', 'الكل'],
+              ['all', 'الأقسام'],
               ['review', `للمراجعة (${counts.review})`],
               ['soldout', `خلصان (${counts.soldout})`],
             ] as const
@@ -90,203 +211,36 @@ export function MenuTab({ api, notify, fail }: TabProps) {
         </div>
       </div>
 
-      {shown.length === 0 && <p className={s.muted}>ما في أصناف هون.</p>}
-
-      {shown.map((c) => (
-        <div key={c.id} className={s.cat}>
-          <h2>
-            {c.nameAr}
-            {!c.isActive && <span className={s.flag}>القسم مخفي</span>}
-          </h2>
+      {searching ? (
+        <>
+          {found.length === 0 && <p className={s.muted}>ما في أصناف هون.</p>}
           <ul className={s.list}>
-            {c.items.map((i) => (
-              <ItemRow
-                key={i.id}
-                item={i}
-                open={open === i.id}
-                onToggle={() => setOpen(open === i.id ? null : i.id)}
-                save={async (body, msg) => {
-                  try {
-                    replace(await api.updateItem(i.id, body))
-                    notify(msg)
-                    return true
-                  } catch (e) {
-                    fail(e)
-                    return false
-                  }
-                }}
+            {found.map(({ item, cat }) => (
+              <ItemLine
+                key={item.id}
+                item={item}
+                categoryName={cat.nameAr}
+                run={run}
+                onOpen={() => go({ at: 'item', categoryId: cat.id, itemId: item.id, back: { at: 'cats' } })}
+                onAvailable={(on) => setAvailable(item, on)}
               />
             ))}
           </ul>
-        </div>
-      ))}
-    </section>
-  )
-}
-
-function ItemRow({
-  item,
-  open,
-  onToggle,
-  save,
-}: {
-  item: AdminMenuItem
-  open: boolean
-  onToggle: () => void
-  save: (body: UpdateMenuItemInput, msg: string) => Promise<boolean>
-}) {
-  const [draft, setDraft] = useState<Draft>({})
-  const [addonsOn, setAddonsOn] = useState<Record<string, boolean>>({})
-  const [busy, setBusy] = useState(false)
-  const [err, setErr] = useState('')
-
-  const priceOf = (id: string, current: number) => draft[id] ?? fmt(current)
-  const dirty =
-    item.variants.some((v) => draft[v.id] !== undefined && draft[v.id] !== fmt(v.price)) ||
-    item.addons.some(
-      (a) =>
-        (draft[a.id] !== undefined && draft[a.id] !== fmt(a.price)) ||
-        (addonsOn[a.id] !== undefined && addonsOn[a.id] !== a.isAvailable),
-    )
-
-  const go = async (body: UpdateMenuItemInput, msg: string) => {
-    setBusy(true)
-    const ok = await save(body, msg)
-    setBusy(false)
-    return ok
-  }
-
-  const savePrices = async () => {
-    const variants: { id: string; price: number }[] = []
-    const addons: { id: string; price?: number; isAvailable?: boolean }[] = []
-    for (const v of item.variants) {
-      if (draft[v.id] === undefined || draft[v.id] === fmt(v.price)) continue
-      const p = Price.safeParse(Number(draft[v.id]))
-      if (draft[v.id]!.trim() === '' || !p.success) return setErr(`سعر «${v.label}» مش مزبوط`)
-      variants.push({ id: v.id, price: p.data })
-    }
-    for (const a of item.addons) {
-      const entry: { id: string; price?: number; isAvailable?: boolean } = { id: a.id }
-      if (draft[a.id] !== undefined && draft[a.id] !== fmt(a.price)) {
-        const p = Price.safeParse(Number(draft[a.id]))
-        if (draft[a.id]!.trim() === '' || !p.success) return setErr(`سعر «${a.name}» مش مزبوط`)
-        entry.price = p.data
-      }
-      if (addonsOn[a.id] !== undefined && addonsOn[a.id] !== a.isAvailable) entry.isAvailable = addonsOn[a.id]
-      if (entry.price !== undefined || entry.isAvailable !== undefined) addons.push(entry)
-    }
-    setErr('')
-    const ok = await go(
-      { ...(variants.length ? { variants } : {}), ...(addons.length ? { addons } : {}) },
-      `انحفظت أسعار ${item.nameAr}`,
-    )
-    if (ok) {
-      setDraft({})
-      setAddonsOn({})
-    }
-  }
-
-  return (
-    <li className={`${s.itemRow} ${item.isAvailable ? '' : s.cardOff}`}>
-      <div className={s.itemMain}>
-        <button className={s.itemName} aria-expanded={open} onClick={onToggle}>
-          <strong>{item.nameAr}</strong>
-          <span className={`${s.muted} ${s.num}`}>{item.variants.map((v) => `${fmt(v.price)}`).join(' / ')} ₪</span>
-          {item.priceReview && <span className={`${s.flag} ${s.warn}`}>للمراجعة</span>}
-        </button>
-        <Switch
-          on={item.isAvailable}
-          label={item.isAvailable ? 'متوفر' : 'خلصان'}
-          disabled={busy}
-          onChange={(on) =>
-            go({ isAvailable: on }, on ? `${item.nameAr} رجع متوفر` : `${item.nameAr} خلصان، اختفى من المنيو`)
-          }
+        </>
+      ) : (
+        <CategoryList
+          categories={menu.categories}
+          run={run}
+          onOpen={(id) => go({ at: 'cat', id })}
+          onMove={(id, d) => void run(async () => setMenu(await api.moveCategory(id, d)))}
+          onAdd={async (nameAr) => {
+            const c = await api.addCategory({ nameAr })
+            setMenu((m) => m && { categories: [...m.categories, c] })
+            notify(`انضاف قسم ${c.nameAr}. افتحه وضيف أصنافه.`)
+            return true
+          }}
         />
-      </div>
-
-      {open && (
-        <div className={s.itemEdit}>
-          {item.priceReview && (
-            <div className={s.review}>
-              <span>
-                المطبوع: <b className={s.num}>{item.priceReview.printed}</b> · الموقع القديم:{' '}
-                <b className={s.num}>{item.priceReview.oldSite}</b>
-              </span>
-              <button
-                className={`${s.btn} ${s.softOk}`}
-                disabled={busy}
-                onClick={() => go({ confirmPrices: true }, `تأكدت أسعار ${item.nameAr}`)}
-              >
-                الأسعار الحالية صح
-              </button>
-            </div>
-          )}
-          <div className={s.prices}>
-            {item.variants.map((v) => (
-              <label key={v.id} className={s.priceField}>
-                <span>{v.label}</span>
-                <span className={s.withUnit}>
-                  <input
-                    dir="ltr"
-                    inputMode="decimal"
-                    value={priceOf(v.id, v.price)}
-                    onChange={(e) => setDraft({ ...draft, [v.id]: e.target.value })}
-                  />
-                  <span>₪</span>
-                </span>
-              </label>
-            ))}
-          </div>
-          {item.addons.length > 0 && (
-            <>
-              <h3 className={s.subHead}>الإضافات</h3>
-              <div className={s.prices}>
-                {item.addons.map((a) => {
-                  const on = addonsOn[a.id] ?? a.isAvailable
-                  return (
-                    <div key={a.id} className={`${s.priceField} ${on ? '' : s.cardOff}`}>
-                      <span>{a.name}</span>
-                      <span className={s.withUnit}>
-                        <input
-                          dir="ltr"
-                          inputMode="decimal"
-                          aria-label={`سعر ${a.name}`}
-                          value={priceOf(a.id, a.price)}
-                          onChange={(e) => setDraft({ ...draft, [a.id]: e.target.value })}
-                        />
-                        <span>₪</span>
-                      </span>
-                      <Switch
-                        on={on}
-                        label={on ? 'متوفرة' : 'خلصانة'}
-                        onChange={(v) => setAddonsOn({ ...addonsOn, [a.id]: v })}
-                      />
-                    </div>
-                  )
-                })}
-              </div>
-            </>
-          )}
-          {err && <p className={s.err}>{err}</p>}
-          <div className={s.actions}>
-            <button className={`${s.btn} ${s.ok}`} disabled={busy || !dirty} onClick={savePrices}>
-              حفظ الأسعار
-            </button>
-            {dirty && (
-              <button
-                className={`${s.btn} ${s.ghost}`}
-                onClick={() => {
-                  setDraft({})
-                  setAddonsOn({})
-                  setErr('')
-                }}
-              >
-                تراجع
-              </button>
-            )}
-          </div>
-        </div>
       )}
-    </li>
+    </section>
   )
 }

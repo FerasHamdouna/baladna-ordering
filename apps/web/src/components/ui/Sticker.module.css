@@ -12,6 +12,11 @@
     pop 0.5s var(--ease-pop) var(--delay, 0s) both,
     sway 3.4s ease-in-out calc(var(--delay, 0s) + 0.5s) infinite;
 }
+@media (prefers-reduced-motion: reduce) {
+  .sticker {
+    animation: pop 0.5s var(--ease-pop) var(--delay, 0s) both;
+  }
+}
 
 .peach {
   background: var(--color-peach);

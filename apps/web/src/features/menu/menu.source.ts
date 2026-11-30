@@ -51,8 +51,7 @@ export function parseMenu(data: unknown): Menu {
  * - nameEn, imageUrl: absent everywhere.
  * - isAvailable ("خلص اليوم"): absent, every item is available.
  * - isFeatured ("الأكثر طلباً"): absent, every item is false.
- * - addons: none in the printed menu, so none here. The item sheet shows clearly marked sample
- *   add-ons (menu.extras.data.ts) until the restaurant gives real ones.
+ * - addons: none in the printed menu, so none here (the owner adds real ones in the settings).
  * - single-price items have no variant label: they get one variant labelled "عادي".
  * - variants keep the printed order (كبير / وسط / صغير, دجاجة / نصف / ربع, S / M).
  * - `flavors_ar` (علبة حلويات) becomes same-price variants, so the chosen flavour reaches the order.

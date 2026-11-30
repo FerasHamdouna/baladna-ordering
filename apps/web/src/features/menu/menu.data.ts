@@ -10,8 +10,6 @@ export const MENU_COPY = {
   searchEmpty: (q: string) => `ما لقينا «${q}» بالمنيو. جرّب اسم ثاني، أو امسح البحث وتصفّح الأقسام.`,
   searchClear: 'امسح البحث',
   tabsLabel: 'أقسام المنيو',
-  descFallback: 'وصف الصنف بيضيفه المطعم من لوحة الإدارة.',
-  photoNote: 'صورة الصنف',
 }
 
 export type StickerTone = 'peach' | 'white' | 'orange'
@@ -80,21 +78,3 @@ export const CATEGORY_META: Record<string, CategoryMeta> = {
 }
 
 export const DEFAULT_META: CategoryMeta = { icon: 'plate' }
-
-/**
- * Display order approved in the menu prototype. Categories listed here come first in this order;
- * any other category from the API follows, in the API's `sort` order.
- */
-export const DISPLAY_ORDER = [
-  'shawarma',
-  'shawarma_lamb',
-  'sandwiches',
-  'crispy',
-  'meals',
-  'sharqi',
-  'grills',
-  'pizza',
-  'salads',
-  'cake',
-  'drinks',
-]
