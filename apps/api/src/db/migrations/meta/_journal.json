@@ -29,6 +29,27 @@
       "when": 1795856029050,
       "tag": "0003_pay_later",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796024744829,
+      "tag": "0004_menu_control",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1796030109165,
+      "tag": "0005_order_abuse",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796040837937,
+      "tag": "0006_home_page",
+      "breakpoints": true
     }
   ]
 }

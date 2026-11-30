@@ -59,6 +59,8 @@ export const categories = pgTable('categories', {
   nameEn: text('name_en'),
   sort: integer('sort').notNull().default(0),
   isActive: boolean('is_active').notNull().default(true),
+  /** Set instead of deleting when old orders still point at the category's items. Hidden everywhere. */
+  archivedAt: timestamp('archived_at', { withTimezone: true }),
   ...timestamps,
 })
 
@@ -75,7 +77,11 @@ export const items = pgTable(
     imageUrl: text('image_url'),
     isAvailable: boolean('is_available').notNull().default(true),
     isFeatured: boolean('is_featured').notNull().default(false),
+    /** Owner took it off the menu for now (unlike isAvailable, which is "sold out today"). */
+    isHidden: boolean('is_hidden').notNull().default(false),
     sort: integer('sort').notNull().default(0),
+    /** Set instead of deleting when old orders point at the item. Hidden everywhere. */
+    archivedAt: timestamp('archived_at', { withTimezone: true }),
     ...timestamps,
   },
   (t) => [unique('items_category_name_uq').on(t.categoryId, t.nameAr), index('items_category_idx').on(t.categoryId)],
@@ -92,6 +98,8 @@ export const itemVariants = pgTable(
     /** Agorot. */
     price: integer('price').notNull(),
     sort: integer('sort').notNull().default(0),
+    /** Set instead of deleting when old orders point at the variant. Hidden everywhere. */
+    archivedAt: timestamp('archived_at', { withTimezone: true }),
   },
   (t) => [
     unique('item_variants_item_label_uq').on(t.itemId, t.label),
@@ -157,6 +165,10 @@ export const orders = pgTable(
     paidVia: text('paid_via'),
     paidAt: timestamp('paid_at', { withTimezone: true }),
     isDemo: boolean('is_demo').notNull().default(false),
+    /** Random id the customer's browser keeps (header x-device-id): caps open orders per device. */
+    deviceId: text('device_id'),
+    /** Set when the cashier marks the order fake: it can no longer be paid or revived. */
+    spamAt: timestamp('spam_at', { withTimezone: true }),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
     /** pending_payment orders past this become expired (settings.payment_timeout_minutes). */
     paymentDeadline: timestamp('payment_deadline', { withTimezone: true }).notNull(),
@@ -175,7 +187,29 @@ export const orders = pgTable(
     unique('orders_day_code_uq').on(t.businessDate, t.code),
     index('orders_status_idx').on(t.status),
     index('orders_created_at_idx').on(t.createdAt),
+    index('orders_phone_idx').on(t.phone),
+    index('orders_device_idx').on(t.deviceId),
     check('orders_total_ck', sql`${t.total} >= 0`),
+  ],
+)
+
+/**
+ * Phones and devices the cashier blocked after a fake order («طلب وهمي»), until `until`.
+ * IPs are never blocked: a whole mobile network or the restaurant Wi-Fi can share one.
+ */
+export const blockedClients = pgTable(
+  'blocked_clients',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    kind: text('kind').notNull(),
+    value: text('value').notNull(),
+    until: timestamp('until', { withTimezone: true }).notNull(),
+    orderCode: text('order_code'),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    index('blocked_clients_lookup_idx').on(t.kind, t.value),
+    check('blocked_clients_kind_ck', sql`${t.kind} in ('phone', 'device')`),
   ],
 )
 
@@ -266,6 +300,38 @@ export const settings = pgTable('settings', {
     .notNull()
     .defaultNow()
     .$onUpdate(() => new Date()),
+})
+
+// ── Home page (owner-managed) ────────────────────────────────────────────────
+/** Offers on the landing page. Shown while `is_active` and `ends_at` (if any) is in the future. */
+export const homeOffers = pgTable(
+  'home_offers',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    tag: text('tag').notNull(),
+    title: text('title').notNull(),
+    description: text('description'),
+    /** Agorot. */
+    price: integer('price').notNull(),
+    oldPrice: integer('old_price'),
+    endsAt: timestamp('ends_at', { withTimezone: true }),
+    /** Links the coupon to one item; null (or a deleted item) = the whole menu. */
+    itemId: uuid('item_id').references(() => items.id, { onDelete: 'set null' }),
+    imageUrl: text('image_url'),
+    isActive: boolean('is_active').notNull().default(true),
+    sort: integer('sort').notNull().default(0),
+    ...timestamps,
+  },
+  (t) => [check('home_offers_price_check', sql`${t.price} > 0`)],
+)
+
+/** The «من مطبخنا» strip, in `sort` order. */
+export const homePhotos = pgTable('home_photos', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  imageUrl: text('image_url').notNull(),
+  alt: text('alt').notNull().default(''),
+  sort: integer('sort').notNull().default(0),
+  ...timestamps,
 })
 
 // ── Relations (for db.query.*) ───────────────────────────────────────────────
