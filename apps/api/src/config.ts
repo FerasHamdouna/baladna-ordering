@@ -44,10 +44,23 @@ const EnvSchema = z.object({
    * Cloudinary instead of the local folders above. Required in production: Render's disk is
    * wiped on every restart.
    */
-  CLOUDINARY_URL: z
-    .string()
-    .regex(/^cloudinary:\/\/[^:]+:[^@]+@[^/?#]+/, 'CLOUDINARY_URL must be cloudinary://<key>:<secret>@<cloud>')
-    .optional(),
+  CLOUDINARY_URL: z.preprocess(
+    // Cloudinary's dashboard copies the whole line (`CLOUDINARY_URL=cloudinary://...`), sometimes quoted.
+    (v) =>
+      typeof v === 'string'
+        ? v
+            .trim()
+            .replace(/^CLOUDINARY_URL\s*=\s*/i, '')
+            .replace(/^["']|["']$/g, '') || undefined
+        : v,
+    z
+      .string()
+      .regex(
+        /^cloudinary:\/\/\d+:[^@<>*\s]+@[\w-]+$/,
+        'CLOUDINARY_URL must be cloudinary://<api_key>:<api_secret>@<cloud_name> with the real secret (not ***** or <your_api_secret>)',
+      )
+      .optional(),
+  ),
   /** HMAC key for signed receipt URLs. Required (32+ chars) in production. */
   RECEIPT_URL_SECRET: z.string().min(32).optional(),
   /** Lifetime of a signed receipt URL. */

@@ -1,6 +1,7 @@
 /** Cloudinary storage helpers that need no network. */
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import { loadConfig } from '../src/config'
 import { CloudinaryMediaStorage, parseCloudinaryUrl, signParams } from '../src/storage/cloudinary'
 
 test('parseCloudinaryUrl reads key, secret and cloud name', () => {
@@ -10,6 +11,14 @@ test('parseCloudinaryUrl reads key, secret and cloud name', () => {
     cloudName: 'my-cloud',
   })
   assert.throws(() => parseCloudinaryUrl('https://example.com'))
+})
+
+test('config accepts the line exactly as Cloudinary copies it', () => {
+  const env = { DATABASE_URL: 'postgres://x@localhost/db', NODE_ENV: 'test' as const }
+  for (const raw of ['CLOUDINARY_URL=cloudinary://123:abc@my-cloud', ' "cloudinary://123:abc@my-cloud" ']) {
+    assert.equal(loadConfig({ ...env, CLOUDINARY_URL: raw }).CLOUDINARY_URL, 'cloudinary://123:abc@my-cloud')
+  }
+  assert.equal(loadConfig({ ...env, CLOUDINARY_URL: '' }).CLOUDINARY_URL, undefined)
 })
 
 test('signParams matches the example in the Cloudinary docs', () => {
