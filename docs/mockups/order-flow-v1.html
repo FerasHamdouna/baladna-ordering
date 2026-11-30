@@ -1,0 +1,374 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>بلدنا — إتمام الطلب، الدفع، التتبّع (prototype v1)</title>
+<style>
+  @font-face { font-family: 'Lalezar'; src: url(fonts/lalezar-ar.woff2) format('woff2'); font-display: block; }
+  @font-face { font-family: 'Tajawal'; font-weight: 500; src: url(fonts/tajawal-500-ar.woff2) format('woff2'); }
+  @font-face { font-family: 'Tajawal'; font-weight: 700; src: url(fonts/tajawal-700-ar.woff2) format('woff2'); }
+  @font-face { font-family: 'Tajawal'; font-weight: 800; src: url(fonts/tajawal-800-ar.woff2) format('woff2'); }
+  :root {
+    --orange: #EA5B2F; --orange-600: #C94A1F; --orange-400: #F07A52; --peach: #FBE3D3; --cream-ink: #FFF6EF;
+    --brown: #4E3127; --brown-700: #3A241C; --cream: #F7F2EE; --muted: #5C5C5C; --line: #E8E4E1; --ok: #1F7A3A; --ok-bg: #E6F4EA;
+    --display: 'Lalezar', sans-serif; --body: 'Tajawal', 'Segoe UI', sans-serif; --ease: cubic-bezier(.22,1,.36,1);
+  }
+  * { box-sizing: border-box; margin: 0; }
+  html, body { overflow-x: clip; }
+  body { background: var(--cream); color: var(--brown); font-family: var(--body); }
+  button, input, textarea { font: inherit; color: inherit; }
+  [hidden] { display: none !important; }
+
+  /* top bar + stepper */
+  .bar { position: sticky; top: 0; z-index: 20; background: color-mix(in srgb, var(--cream) 92%, transparent); backdrop-filter: blur(8px); border-bottom: 1px solid var(--line); }
+  .bar .in { max-width: 1040px; margin-inline: auto; padding: 12px 16px; display: flex; align-items: center; gap: 12px; }
+  .back { width: 44px; height: 44px; border-radius: 12px; border: 1.5px solid var(--line); background: #fff; display: grid; place-items: center; cursor: pointer; flex: none; }
+  .bar h1 { font-family: var(--display); font-size: 24px; font-weight: 400; flex: 1; }
+  .steps { max-width: 1040px; margin-inline: auto; padding: 0 16px 12px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .st { display: grid; gap: 6px; font-weight: 800; font-size: 13px; color: var(--muted); }
+  .st i { height: 5px; border-radius: 99px; background: var(--line); }
+  .st.on { color: var(--brown); } .st.on i { background: var(--orange); }
+  .st.done i { background: var(--brown-700); }
+
+  .page { max-width: 1040px; margin-inline: auto; padding: 18px 16px 120px; display: grid; gap: 18px; }
+  .card { background: #fff; border: 1.5px solid var(--line); border-radius: 22px; padding: 16px; display: grid; gap: 14px; }
+  .card h2 { font-weight: 800; font-size: 18px; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .card h2 small { color: var(--muted); font-weight: 700; font-size: 13px; }
+  .hint { color: var(--muted); font-weight: 600; font-size: 14px; line-height: 1.6; }
+  .field { display: grid; gap: 6px; }
+  .field label { font-weight: 800; font-size: 14px; }
+  .field input, .field textarea { width: 100%; min-height: 50px; border: 1.5px solid var(--line); border-radius: 14px; padding: 12px 14px; background: var(--cream); font-weight: 600; font-size: 16px; }
+  .field input:focus, .field textarea:focus { outline: 0; border-color: var(--orange); background: #fff; box-shadow: 0 0 0 3px rgba(234,91,47,.15); }
+  .field .err { color: var(--orange-600); font-weight: 800; font-size: 13px; }
+  .btn { min-height: 52px; border-radius: 14px; border: 0; padding: 0 20px; font-weight: 800; font-size: 17px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 10px; }
+  .btn.primary { background: var(--orange); color: #fff; box-shadow: 0 8px 20px rgba(234,91,47,.3); }
+  .btn.primary:disabled { background: #E9C9BB; box-shadow: none; cursor: not-allowed; }
+  .btn.ghost { background: #fff; border: 1.5px solid var(--line); color: var(--brown); }
+  .btn.dark { background: var(--brown-700); color: #fff; }
+  .foot { position: fixed; z-index: 30; inset: auto 0 0 0; background: #fff; border-top: 1px solid var(--line); padding: 12px 16px calc(12px + env(safe-area-inset-bottom)); }
+  .foot .in { max-width: 1040px; margin-inline: auto; display: flex; align-items: center; gap: 14px; }
+  .foot .sum { display: grid; } .foot .sum small { color: var(--muted); font-weight: 700; font-size: 13px; }
+  .foot .sum b { font-family: var(--display); font-size: 28px; font-weight: 400; color: var(--orange); line-height: 1; }
+  .foot .btn { flex: 1; }
+
+  /* ===== screen 1: checkout ===== */
+  .types { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .type { position: relative; border: 2px solid var(--line); border-radius: 18px; padding: 14px 10px; background: var(--cream); display: grid; justify-items: center; gap: 6px; text-align: center; cursor: pointer; }
+  .type .em { font-size: 28px; line-height: 1; }
+  .type b { font-weight: 800; font-size: 15px; }
+  .type small { color: var(--muted); font-weight: 700; font-size: 12px; line-height: 1.3; }
+  .type[aria-checked="true"] { border-color: var(--orange); background: #FFF1EA; box-shadow: 0 0 0 3px rgba(234,91,47,.15); }
+  .type[aria-checked="true"]::after { content: '✓'; position: absolute; top: 8px; left: 8px; width: 22px; height: 22px; border-radius: 50%; background: var(--orange); color: #fff; font-size: 13px; display: grid; place-items: center; }
+  .table-ok { display: flex; align-items: center; gap: 12px; background: var(--ok-bg); color: var(--ok); border-radius: 16px; padding: 12px 14px; font-weight: 800; }
+  .table-ok .num { font-family: var(--display); font-size: 30px; font-weight: 400; background: #fff; border-radius: 12px; padding: 0 12px; line-height: 1.4; }
+  .chips { display: flex; gap: 8px; flex-wrap: wrap; }
+  .chip { border: 1.5px solid var(--line); background: var(--cream); border-radius: 99px; padding: 9px 14px; min-height: 44px; font-weight: 800; font-size: 14px; cursor: pointer; }
+  .chip[aria-pressed="true"] { background: var(--orange); border-color: var(--orange); color: #fff; }
+  .info { display: flex; gap: 10px; align-items: flex-start; background: var(--peach); border-radius: 16px; padding: 12px 14px; font-weight: 700; font-size: 14px; line-height: 1.6; }
+  .lines { display: grid; gap: 10px; }
+  .ln { display: grid; grid-template-columns: auto 1fr auto; gap: 10px; align-items: start; }
+  .ln .q { min-width: 30px; height: 30px; border-radius: 9px; background: var(--peach); color: var(--orange-600); font-weight: 800; display: grid; place-items: center; }
+  .ln b { font-weight: 800; } .ln small { display: block; color: var(--muted); font-weight: 600; font-size: 13px; }
+  .ln .p { font-family: var(--display); color: var(--brown); font-size: 19px; }
+  .totals { border-top: 2px dashed var(--line); padding-top: 12px; display: grid; gap: 6px; font-weight: 700; }
+  .totals div { display: flex; justify-content: space-between; } .totals .t b { font-family: var(--display); font-size: 26px; color: var(--orange); font-weight: 400; }
+
+  /* ===== screen 2: payment ===== */
+  .deadline { display: flex; align-items: center; justify-content: space-between; gap: 12px; background: var(--brown-700); color: #fff; border-radius: 20px; padding: 14px 16px; }
+  .deadline .code { font-weight: 800; } .deadline .code b { display: block; font-family: var(--display); font-size: 26px; font-weight: 400; color: var(--orange-400); line-height: 1.1; }
+  .deadline .clock { text-align: center; } .deadline .clock small { display: block; font-weight: 700; font-size: 12px; color: #D9C6BA; }
+  .deadline .clock b { font-family: system-ui, sans-serif; font-variant-numeric: tabular-nums; font-size: 26px; direction: ltr; display: block; }
+  .methods { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .method { border: 2px solid var(--line); border-radius: 18px; padding: 14px; background: var(--cream); display: flex; align-items: center; gap: 10px; cursor: pointer; font-weight: 800; }
+  .method i { width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; color: #fff; font-style: normal; font-family: var(--display); font-size: 18px; flex: none; }
+  .method[aria-checked="true"] { border-color: var(--orange); background: #FFF1EA; box-shadow: 0 0 0 3px rgba(234,91,47,.15); }
+  .acct { display: grid; gap: 8px; }
+  .copy-row { display: flex; align-items: center; gap: 10px; background: var(--cream); border: 1.5px dashed #D9C9BE; border-radius: 16px; padding: 10px 10px 10px 14px; }
+  .copy-row div { flex: 1; min-width: 0; } .copy-row small { display: block; color: var(--muted); font-weight: 700; font-size: 12px; }
+  .copy-row b { font-weight: 800; font-size: 18px; direction: ltr; display: block; text-align: right; overflow-wrap: anywhere; }
+  .copy-row b.money { font-family: var(--display); font-weight: 400; font-size: 26px; color: var(--orange); direction: rtl; }
+  .copy { min-height: 44px; border-radius: 12px; border: 0; background: var(--brown-700); color: #fff; font-weight: 800; padding: 0 14px; cursor: pointer; white-space: nowrap; }
+  .copy.done { background: var(--ok); }
+  .howto { list-style: none; padding: 0; display: grid; gap: 8px; counter-reset: h; }
+  .howto li { counter-increment: h; display: flex; gap: 10px; align-items: center; font-weight: 700; }
+  .howto li::before { content: counter(h); width: 28px; height: 28px; flex: none; border-radius: 50%; background: var(--peach); color: var(--orange-600); display: grid; place-items: center; font-weight: 800; }
+  .drop { position: relative; border: 2.5px dashed var(--orange-400); border-radius: 20px; background: #FFF8F4; padding: 22px 14px; display: grid; justify-items: center; gap: 8px; text-align: center; cursor: pointer; }
+  .drop b { font-weight: 800; font-size: 17px; } .drop small { color: var(--muted); font-weight: 600; }
+  .drop input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+  .preview { display: flex; gap: 12px; align-items: center; background: var(--ok-bg); border-radius: 18px; padding: 10px; }
+  .preview .thumb { width: 64px; height: 84px; border-radius: 10px; background: #fff; display: grid; place-items: center; overflow: hidden; border: 1px solid #CFE7D6; }
+  .preview .thumb img { width: 100%; height: 100%; object-fit: cover; }
+  .preview div { flex: 1; } .preview b { color: var(--ok); font-weight: 800; } .preview small { display: block; color: var(--muted); font-weight: 600; font-size: 13px; }
+
+  /* ===== screen 3: tracking ===== */
+  .status-hero { position: relative; overflow: hidden; border-radius: 26px; padding: 20px; padding-inline-end: 96px; background: var(--orange); color: #fff; display: grid; gap: 6px; box-shadow: 6px 6px 0 var(--brown-700); }
+  .status-hero small { font-weight: 800; color: #FFE3D6; }
+  .status-hero h2 { font-family: var(--display); font-size: 34px; font-weight: 400; line-height: 1.1; }
+  .status-hero p { font-weight: 600; color: #FFE3D6; }
+  .status-hero .big { position: absolute; left: 14px; bottom: 10px; font-size: 64px; opacity: .9; animation: bob 2.4s ease-in-out infinite; }
+  .status-hero.rejected { background: var(--brown-700); box-shadow: 6px 6px 0 var(--orange-600); }
+  .status-hero.ready { background: var(--ok); box-shadow: 6px 6px 0 var(--brown-700); }
+  @keyframes bob { 50% { transform: translateY(-6px); } }
+  .meta { display: flex; gap: 8px; flex-wrap: wrap; }
+  .meta span { background: rgba(255,255,255,.18); border-radius: 99px; padding: 5px 12px; font-weight: 800; font-size: 13px; }
+  .timeline { list-style: none; padding: 0; display: grid; }
+  .tl { position: relative; display: grid; grid-template-columns: 40px 1fr; gap: 12px; padding-bottom: 20px; }
+  .tl:last-child { padding-bottom: 0; }
+  .tl .dot { width: 40px; height: 40px; border-radius: 50%; background: #fff; border: 2px solid var(--line); display: grid; place-items: center; font-weight: 800; color: #C9B9AE; z-index: 1; }
+  .tl:not(:last-child)::after { content: ''; position: absolute; top: 40px; bottom: 0; right: 19px; width: 2px; background: var(--line); }
+  .tl b { display: block; font-weight: 800; margin-top: 8px; color: #A99A90; } .tl small { color: var(--muted); font-weight: 600; font-size: 13px; }
+  .tl.done .dot { background: var(--brown-700); border-color: var(--brown-700); color: #fff; } .tl.done b { color: var(--brown); }
+  .tl.done:not(:last-child)::after { background: var(--brown-700); }
+  .tl.now .dot { background: var(--orange); border-color: var(--orange); color: #fff; box-shadow: 0 0 0 0 rgba(234,91,47,.6); animation: pulse 1.6s infinite; } .tl.now b { color: var(--orange-600); }
+  @keyframes pulse { 100% { box-shadow: 0 0 0 14px rgba(234,91,47,0); } }
+  .arrived { width: 100%; min-height: 64px; font-size: 20px; }
+  .reject-box { display: grid; gap: 10px; background: #FFF1EA; border: 2px solid var(--orange-400); border-radius: 18px; padding: 14px; }
+  .reject-box b { color: var(--orange-600); font-weight: 800; }
+  .stars { display: flex; gap: 6px; direction: ltr; justify-content: center; }
+  .stars button { font-size: 34px; background: none; border: 0; cursor: pointer; color: #E2D6CE; min-width: 44px; min-height: 44px; }
+  .stars button.on { color: var(--orange); }
+  .demo { border: 2px dashed #1A1A1A; border-radius: 18px; padding: 12px; display: grid; gap: 8px; background: #fff; }
+  .demo b { font: 800 13px system-ui, sans-serif; }
+  .demo .row { display: flex; gap: 8px; flex-wrap: wrap; }
+  .demo button { min-height: 40px; border-radius: 10px; border: 1.5px solid #1A1A1A; background: #fff; font-weight: 800; padding: 0 12px; cursor: pointer; font-size: 14px; }
+
+  /* desktop: two columns (form + sticky summary) */
+  @media (min-width: 960px) {
+    .page { grid-template-columns: 1.4fr 1fr; align-items: start; }
+    .page > .side { position: sticky; top: 130px; grid-column: 2; grid-row: 1 / span 6; }
+    .page > :not(.side) { grid-column: 1; }
+  }
+  @media (max-width: 380px) { .types { gap: 6px; } .type { padding: 12px 6px; } .type small { display: none; } }
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+</style>
+</head>
+<body>
+
+<header class="bar">
+  <div class="in"><button class="back" id="back" aria-label="رجوع">→</button><h1 id="title">إتمام الطلب</h1></div>
+  <div class="steps" aria-hidden="true"><span class="st" data-s="1"><i></i>الطلب</span><span class="st" data-s="2"><i></i>الدفع</span><span class="st" data-s="3"><i></i>التتبّع</span></div>
+</header>
+
+<!-- =================== 1. CHECKOUT =================== -->
+<main class="page" id="s1">
+  <section class="card">
+    <h2>وين بدك طلبك؟</h2>
+    <div class="types" role="radiogroup" aria-label="نوع الطلب" id="types">
+      <button type="button" class="type" role="radio" aria-checked="true" data-t="dine"><span class="em">🪑</span><b>بالمطعم</b><small>على طاولتي</small></button>
+      <button type="button" class="type" role="radio" aria-checked="false" data-t="pickup"><span class="em">🛍️</span><b>استلام</b><small>بمرّ آخده</small></button>
+      <button type="button" class="type" role="radio" aria-checked="false" data-t="pre"><span class="em">🚶</span><b>طلب مسبق</b><small>بيجهز لما أوصل</small></button>
+    </div>
+
+    <div data-for="dine">
+      <div class="table-ok"><span class="num">7</span><span>طاولة رقم 7<br><small style="font-weight:700">✓ من الـ QR اللي مسحته</small></span></div>
+      <div class="field" style="margin-top:12px"><label for="n0">اسمك <small style="color:var(--muted)">(اختياري)</small></label><input id="n0" placeholder="عشان القرصون يناديك"></div>
+    </div>
+
+    <div data-for="pickup" hidden>
+      <div class="field"><label for="n1">الاسم</label><input id="n1" placeholder="مثلاً: أبو محمد" value="فراس"></div>
+      <div class="field"><label for="p1">رقم الجوال</label><input id="p1" inputmode="tel" dir="ltr" placeholder="059xxxxxxx" value="059"><span class="err" id="p1err" hidden>الرقم لازم يكون 10 أرقام ويبدأ بـ 059 أو 056</span></div>
+      <div class="field"><label>وقت الاستلام</label>
+        <div class="chips" id="times"><button type="button" class="chip" aria-pressed="true">بأسرع وقت (~20 د)</button><button type="button" class="chip" aria-pressed="false">بعد 30 دقيقة</button><button type="button" class="chip" aria-pressed="false">بعد ساعة</button><button type="button" class="chip" aria-pressed="false">وقت ثاني…</button></div>
+      </div>
+    </div>
+
+    <div data-for="pre" hidden>
+      <div class="field"><label for="n2">الاسم</label><input id="n2" value="فراس"></div>
+      <div class="field"><label for="p2">رقم الجوال</label><input id="p2" inputmode="tel" dir="ltr" value="0599123456"></div>
+      <p class="info"><span>💡</span><span>بتدفع هلأ، وإحنا <b>ما بنبلّش التحضير إلا لما توصل</b> وتكبس «وصلت» من شاشة التتبّع (أو تمسح QR الطاولة). هيك أكلك بيوصلك سخن.</span></p>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>ملاحظة للمطبخ <small>اختياري</small></h2>
+    <div class="field"><textarea id="note" rows="2" placeholder="مثلاً: كل الساندويشات بدون بصل"></textarea></div>
+  </section>
+
+  <aside class="card side">
+    <h2>طلبك <small><a href="#" style="color:var(--orange-600)">تعديل</a></small></h2>
+    <div class="lines">
+      <div class="ln"><span class="q">2</span><span><b>بيتا شاورما</b><small>+ ثومية زيادة</small></span><span class="p">28₪</span></div>
+      <div class="ln"><span class="q">1</span><span><b>أرز مع دجاج</b><small>ربع</small></span><span class="p">25₪</span></div>
+      <div class="ln"><span class="q">1</span><span><b>ليمون بالنعنع</b></span><span class="p">15₪</span></div>
+    </div>
+    <div class="totals"><div class="t"><span>المجموع</span><b>68₪</b></div></div>
+    <p class="hint">الدفع بالتحويل (بنك فلسطين أو PalPay) بالخطوة الجاية.</p>
+  </aside>
+</main>
+
+<!-- =================== 2. PAYMENT =================== -->
+<main class="page" id="s2" hidden>
+  <div class="deadline"><span class="code">رقم طلبك<b>B-027</b></span><span class="clock"><small>ادفع خلال</small><b id="clock">19:59</b></span></div>
+
+  <section class="card">
+    <h2>1. اختار وين بدك تحوّل</h2>
+    <div class="methods" role="radiogroup" id="methods">
+      <button type="button" class="method" role="radio" aria-checked="true" data-m="bop"><i style="background:#3A241C">ب</i>بنك فلسطين</button>
+      <button type="button" class="method" role="radio" aria-checked="false" data-m="palpay"><i style="background:#EA5B2F">P</i>PalPay</button>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>2. حوّل المبلغ على هالحساب</h2>
+    <div class="acct">
+      <div class="copy-row"><div><small id="acctLabel">رقم الحساب · بنك فلسطين</small><b id="acctNum">0000-000000-000</b></div><button class="copy" data-copy="acctNum">نسخ</button></div>
+      <div class="copy-row"><div><small>اسم صاحب الحساب</small><b style="direction:rtl">(بانتظار المطعم)</b></div></div>
+      <div class="copy-row"><div><small>المبلغ بالضبط</small><b class="money" id="amt">68₪</b></div><button class="copy" data-copy="amt">نسخ</button></div>
+    </div>
+    <ol class="howto"><li>افتح تطبيق البنك عندك وحوّل المبلغ</li><li>خد سكرين شوت لإشعار التحويل</li><li>ارجع هون وارفع الصورة</li></ol>
+  </section>
+
+  <section class="card">
+    <h2>3. ارفع صورة الإشعار</h2>
+    <label class="drop" id="drop"><span style="font-size:34px">🧾</span><b>اكبس وارفع سكرين شوت الإشعار</b><small>صورة من الجوال · JPG أو PNG</small><input type="file" accept="image/*" id="file"></label>
+    <div class="preview" id="preview" hidden><span class="thumb" id="thumb">🧾</span><div><b>✓ تم اختيار الصورة</b><small id="fname">receipt.jpg</small></div><button class="btn ghost" style="min-height:44px" id="change">تغيير</button></div>
+    <div class="field"><label for="sender">اسم المحوِّل <small style="color:var(--muted)">(إذا الحساب مش باسمك)</small></label><input id="sender" placeholder="اختياري"></div>
+    <p class="info"><span>🔒</span><span>الإشعار بيوصل للكاشير بس، مربوط برقم طلبك <b dir="ltr">B-027</b>. مش لازم تبعته على واتساب.</span></p>
+  </section>
+
+  <aside class="card side">
+    <h2>ملخص الطلب</h2>
+    <div class="lines">
+      <div class="ln"><span class="q">2</span><span><b>بيتا شاورما</b><small>+ ثومية زيادة</small></span><span class="p">28₪</span></div>
+      <div class="ln"><span class="q">1</span><span><b>أرز مع دجاج</b><small>ربع</small></span><span class="p">25₪</span></div>
+      <div class="ln"><span class="q">1</span><span><b>ليمون بالنعنع</b></span><span class="p">15₪</span></div>
+    </div>
+    <div class="totals"><div><span>نوع الطلب</span><span id="sumType">بالمطعم · طاولة 7</span></div><div class="t"><span>المجموع</span><b>68₪</b></div></div>
+  </aside>
+</main>
+
+<!-- =================== 3. TRACKING =================== -->
+<main class="page" id="s3" hidden>
+  <div class="status-hero" id="hero"><small id="hMeta">طلب B-027 · طاولة 7</small><h2 id="hTitle">الكاشير بيتأكد من الدفع</h2><p id="hSub">عادةً أقل من دقيقتين. خليك على هالصفحة، بتتحدث لحالها.</p><span class="big" id="hIcon">🧾</span></div>
+
+  <div class="reject-box" id="reject" hidden>
+    <b>❌ الدفع ما تأكد</b><span>السبب من الكاشير: «المبلغ اللي وصل 60₪ بدل 68₪»</span>
+    <button class="btn primary" id="reupload">ارفع إيصال جديد</button>
+  </div>
+  <button class="btn primary arrived" id="arrivedBtn" hidden>📍 وصلت المطعم: ابدأوا التحضير</button>
+
+  <section class="card">
+    <h2>حالة الطلب</h2>
+    <ol class="timeline" id="tl"></ol>
+  </section>
+
+  <section class="card" id="rate" hidden>
+    <h2 style="justify-content:center">كيف كان أكلك؟</h2>
+    <div class="stars" id="stars"><button>★</button><button>★</button><button>★</button><button>★</button><button>★</button></div>
+    <div class="field"><textarea rows="2" placeholder="بدك تحكيلنا إشي؟ (اختياري)"></textarea></div>
+    <button class="btn primary">أرسل التقييم</button>
+  </section>
+
+  <aside class="card side">
+    <h2>تفاصيل الطلب</h2>
+    <div class="lines">
+      <div class="ln"><span class="q">2</span><span><b>بيتا شاورما</b><small>+ ثومية زيادة</small></span><span class="p">28₪</span></div>
+      <div class="ln"><span class="q">1</span><span><b>أرز مع دجاج</b><small>ربع</small></span><span class="p">25₪</span></div>
+      <div class="ln"><span class="q">1</span><span><b>ليمون بالنعنع</b></span><span class="p">15₪</span></div>
+    </div>
+    <div class="totals"><div class="t"><span>المجموع</span><b>68₪</b></div></div>
+    <a class="btn ghost" href="tel:0597766566">📞 اتصل بالمطعم</a>
+  </aside>
+
+  <div class="demo"><b>DEMO (للتجربة بس، مش جزء من التصميم): حرّك حالة الطلب</b>
+    <div class="row"><button data-go="confirmed">الكاشير أكّد</button><button data-go="rejected">الكاشير رفض</button><button data-go="preparing">المطبخ بلّش</button><button data-go="ready">جاهز</button><button data-go="closed">تم الاستلام</button><button id="asPre">جرّب كطلب مسبق</button></div>
+  </div>
+</main>
+
+<footer class="foot" id="foot">
+  <div class="in"><span class="sum"><small>المجموع</small><b>68₪</b></span><button class="btn primary" id="next">كمّل للدفع ‹</button></div>
+</footer>
+
+<script>
+  const $ = id => document.getElementById(id);
+  let step = 1, type = 'dine';
+  const show = s => {
+    step = s;
+    [1, 2, 3].forEach(i => $('s' + i).hidden = i !== s);
+    document.querySelectorAll('.st').forEach(e => { const k = +e.dataset.s; e.classList.toggle('on', k === s); e.classList.toggle('done', k < s); });
+    $('title').textContent = ['', 'إتمام الطلب', 'الدفع', 'تتبّع طلبك'][s];
+    $('foot').hidden = s === 3;
+    $('next').textContent = s === 1 ? 'كمّل للدفع ‹' : 'أرسلت الإشعار ‹';
+    $('next').disabled = s === 2 && $('preview').hidden;
+    scrollTo(0, 0);
+  };
+  $('back').onclick = () => show(Math.max(1, step - 1));
+  $('next').onclick = () => {
+    if (step === 1 && type === 'pickup' && !/^05[69]\d{7}$/.test($('p1').value)) { $('p1err').hidden = false; $('p1').focus(); return; }
+    if (step === 2) { render(type === 'pre' ? 'pre_wait' : 'payment_submitted'); }
+    show(step + 1);
+  };
+
+  // order type
+  $('types').addEventListener('click', e => {
+    const b = e.target.closest('.type'); if (!b) return; type = b.dataset.t;
+    $('types').querySelectorAll('.type').forEach(t => t.setAttribute('aria-checked', String(t === b)));
+    document.querySelectorAll('[data-for]').forEach(d => d.hidden = d.dataset.for !== type);
+    $('sumType').textContent = { dine: 'بالمطعم · طاولة 7', pickup: 'استلام · بأسرع وقت', pre: 'طلب مسبق' }[type];
+  });
+  $('times').addEventListener('click', e => { const b = e.target.closest('.chip'); if (!b) return; $('times').querySelectorAll('.chip').forEach(c => c.setAttribute('aria-pressed', String(c === b))); });
+  $('p1').addEventListener('input', () => $('p1err').hidden = true);
+
+  // payment method + copy
+  const ACCTS = { bop: ['رقم الحساب · بنك فلسطين', '0000-000000-000'], palpay: ['رقم المحفظة · PalPay', '0590000000'] }; // placeholders
+  $('methods').addEventListener('click', e => {
+    const b = e.target.closest('.method'); if (!b) return;
+    $('methods').querySelectorAll('.method').forEach(m => m.setAttribute('aria-checked', String(m === b)));
+    [$('acctLabel').textContent, $('acctNum').textContent] = ACCTS[b.dataset.m];
+  });
+  document.querySelectorAll('[data-copy]').forEach(b => b.addEventListener('click', () => {
+    navigator.clipboard?.writeText($(b.dataset.copy).textContent.replace('₪', '')).catch(() => {});
+    b.textContent = 'تم النسخ ✓'; b.classList.add('done'); setTimeout(() => { b.textContent = 'نسخ'; b.classList.remove('done'); }, 1600);
+  }));
+  // receipt
+  $('file').addEventListener('change', e => {
+    const f = e.target.files[0]; if (!f) return;
+    $('fname').textContent = f.name; $('thumb').innerHTML = `<img alt="" src="${URL.createObjectURL(f)}">`;
+    $('drop').hidden = true; $('preview').hidden = false; $('next').disabled = false;
+  });
+  $('change').onclick = () => { $('file').value = ''; $('drop').hidden = false; $('preview').hidden = true; $('next').disabled = true; };
+  // countdown
+  let left = 20 * 60;
+  setInterval(() => { left = Math.max(0, left - 1); $('clock').textContent = String(Math.floor(left / 60)).padStart(2, '0') + ':' + String(left % 60).padStart(2, '0'); }, 1000);
+
+  // tracking states
+  const STEPS = [['received', 'استلمنا طلبك', 'B-027'], ['payment', 'الكاشير بيتأكد من الدفع', 'عادةً أقل من دقيقتين'], ['kitchen', 'بالمطبخ', 'بنجهّزه هلأ'], ['ready', 'جاهز!', ''], ['done', 'تم الاستلام', 'صحتين وعافية']];
+  const HERO = {
+    payment_submitted: ['الكاشير بيتأكد من الدفع', 'عادةً أقل من دقيقتين. خليك على هالصفحة، بتتحدث لحالها.', '🧾', 1, ''],
+    rejected: ['الدفع ما تأكد', 'شوف السبب تحت وارفع إيصال جديد.', '⚠️', 1, 'rejected'],
+    confirmed: ['تم تأكيد الدفع ✓', 'طلبك راح للمطبخ.', '✅', 2, ''],
+    pre_wait: ['دفعتك وصلت، بنستناك', 'لما توصل المطعم اكبس «وصلت» وبنبلّش نجهّز.', '🚶', 1, ''],
+    preparing: ['بالمطبخ 🔥', 'الشيف بيجهّز طلبك هلأ. حوالي 10 دقايق.', '👨‍🍳', 2, ''],
+    ready: ['طلبك جاهز!', type === 'dine' ? 'القرصون جاي فيه عطاولتك.' : 'تفضّل استلمه من الكاونتر.', '🛎️', 3, 'ready'],
+    closed: ['صحتين وعافية', 'شكراً إنك اخترت بلدنا.', '❤️', 5, '']
+  };
+  function render(state) {
+    let [t, s, ic, at, cls] = HERO[state];
+    if (state === 'ready') s = type === 'dine' ? 'القرصون جاي فيه عطاولتك.' : 'تفضّل استلمه من الكاونتر.';
+    $('hTitle').textContent = t; $('hSub').textContent = s; $('hIcon').textContent = ic;
+    $('hero').className = 'status-hero ' + cls;
+    $('hMeta').textContent = 'طلب B-027 · ' + ({ dine: 'طاولة 7', pickup: 'استلام', pre: 'طلب مسبق' }[state === 'pre_wait' ? 'pre' : type]);
+    $('reject').hidden = state !== 'rejected';
+    $('arrivedBtn').hidden = state !== 'pre_wait';
+    $('rate').hidden = state !== 'closed';
+    $('tl').innerHTML = STEPS.map(([k, n, d], i) => {
+      const done = i < at || state === 'closed', now = i === at && state !== 'closed';
+      const extra = state === 'pre_wait' && k === 'kitchen' ? 'بيبلّش لما تكبس «وصلت»' : (now ? d : '');
+      return `<li class="tl ${done ? 'done' : now ? 'now' : ''}"><span class="dot">${done ? '✓' : i + 1}</span><span><b>${n}</b>${extra ? `<small>${extra}</small>` : ''}</span></li>`;
+    }).join('');
+  }
+  document.querySelector('.demo').addEventListener('click', e => { const b = e.target.closest('[data-go]'); if (b) render(b.dataset.go); });
+  $('asPre').onclick = () => render('pre_wait');
+  $('arrivedBtn').onclick = () => render('preparing');
+  $('reupload').onclick = () => { $('change').click(); show(2); };
+  $('stars').addEventListener('click', e => { const i = [...$('stars').children].indexOf(e.target); if (i < 0) return; [...$('stars').children].forEach((s, k) => s.classList.toggle('on', k <= i)); });
+
+  // open a given screen from the URL: ?step=2 / ?step=3&state=ready
+  const q = new URLSearchParams(location.search);
+  if (q.get('type')) document.querySelector(`.type[data-t="${q.get('type')}"]`)?.click();
+  if (q.get('step') === '3') render(q.get('state') || 'payment_submitted');
+  show(+q.get('step') || 1);
+</script>
+</body>
+</html>

@@ -1,0 +1,299 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>بلدنا — شاشة الكاشير (prototype v1)</title>
+<style>
+  @font-face { font-family: 'Lalezar'; src: url(fonts/lalezar-ar.woff2) format('woff2'); font-display: block; }
+  @font-face { font-family: 'Tajawal'; font-weight: 500; src: url(fonts/tajawal-500-ar.woff2) format('woff2'); }
+  @font-face { font-family: 'Tajawal'; font-weight: 700; src: url(fonts/tajawal-700-ar.woff2) format('woff2'); }
+  @font-face { font-family: 'Tajawal'; font-weight: 800; src: url(fonts/tajawal-800-ar.woff2) format('woff2'); }
+  :root {
+    --orange: #EA5B2F; --orange-600: #C94A1F; --orange-400: #F07A52; --peach: #FBE3D3; --brown: #4E3127; --brown-700: #3A241C;
+    --cream: #F7F2EE; --muted: #5C5C5C; --line: #E8E4E1; --ok: #1F7A3A; --ok-bg: #E6F4EA; --warn: #9A5B00; --warn-bg: #FFF1D6;
+    --display: 'Lalezar', sans-serif; --body: 'Tajawal', 'Segoe UI', sans-serif; --ease: cubic-bezier(.22,1,.36,1);
+  }
+  * { box-sizing: border-box; margin: 0; }
+  html, body { height: 100%; }
+  body { background: #EFE8E3; color: var(--brown); font-family: var(--body); display: grid; grid-template-rows: auto auto 1fr; overflow: hidden; }
+  button, input, textarea { font: inherit; color: inherit; }
+  [hidden] { display: none !important; }
+
+  /* top bar */
+  .top { background: var(--brown-700); color: #fff; display: flex; align-items: center; gap: 14px; padding: 10px 16px; }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 18px; }
+  .brand .mk { width: 36px; height: 36px; border-radius: 50%; background: var(--orange); display: grid; place-items: center; }
+  .role { background: rgba(255,255,255,.12); border-radius: 99px; padding: 5px 12px; font-weight: 800; font-size: 14px; }
+  .live { display: inline-flex; align-items: center; gap: 6px; font-weight: 800; font-size: 13px; color: #B9E7C6; }
+  .live i { width: 9px; height: 9px; border-radius: 50%; background: #2DBE5B; animation: blink 1.4s infinite; }
+  @keyframes blink { 50% { opacity: .3; } }
+  .top .sp { flex: 1; }
+  .tbtn { min-height: 44px; min-width: 44px; border-radius: 12px; border: 1.5px solid rgba(255,255,255,.2); background: transparent; color: #fff; font-weight: 800; padding: 0 12px; cursor: pointer; position: relative; display: inline-flex; align-items: center; gap: 6px; }
+  .tbtn .n { position: absolute; top: -6px; left: -6px; min-width: 20px; height: 20px; border-radius: 99px; background: var(--orange); font-size: 12px; display: grid; place-items: center; }
+  .tbtn.calling { background: var(--orange); border-color: var(--orange); animation: shake .6s 3; }
+  @keyframes shake { 25% { transform: rotate(-4deg); } 75% { transform: rotate(4deg); } }
+  .clock { font-family: system-ui, sans-serif; font-weight: 800; font-variant-numeric: tabular-nums; direction: ltr; }
+
+  /* stats strip */
+  .stats { display: flex; gap: 10px; padding: 10px 16px; overflow-x: auto; }
+  .stat { flex: none; background: #fff; border: 1.5px solid var(--line); border-radius: 14px; padding: 8px 14px; display: flex; align-items: center; gap: 10px; font-weight: 800; }
+  .stat b { font-family: var(--display); font-weight: 400; font-size: 26px; line-height: 1; }
+  .stat.hot { background: var(--orange); border-color: var(--orange); color: #fff; }
+
+  /* board */
+  .board { display: grid; grid-template-columns: 1.25fr 1fr 1fr 1fr; gap: 12px; padding: 0 16px 16px; min-height: 0; }
+  .col { background: rgba(255,255,255,.55); border-radius: 20px; display: flex; flex-direction: column; min-height: 0; }
+  .col h2 { display: flex; align-items: center; justify-content: space-between; padding: 12px 14px 8px; font-weight: 800; font-size: 16px; }
+  .col h2 .c { min-width: 28px; height: 28px; border-radius: 99px; background: var(--brown-700); color: #fff; display: grid; place-items: center; font-size: 14px; }
+  .col.urgent { background: #FFE9DF; outline: 2px solid var(--orange-400); }
+  .col.urgent h2 .c { background: var(--orange); }
+  .list { flex: 1; overflow-y: auto; padding: 4px 10px 12px; display: grid; align-content: start; gap: 10px; }
+  .empty { color: var(--muted); font-weight: 700; text-align: center; padding: 24px 8px; }
+
+  .ord { background: #fff; border: 1.5px solid var(--line); border-radius: 16px; padding: 12px; display: grid; gap: 8px; cursor: pointer; transition: transform .15s, box-shadow .15s; }
+  .ord:hover { box-shadow: 0 6px 18px rgba(58,36,28,.1); }
+  .ord.sel { border-color: var(--orange); box-shadow: 0 0 0 3px rgba(234,91,47,.2); }
+  .ord.new { animation: pop .6s var(--ease); }
+  @keyframes pop { 0% { transform: scale(.9); opacity: 0; } 60% { transform: scale(1.03); } }
+  .ord .r1 { display: flex; align-items: center; gap: 8px; }
+  .ord .code { font-family: var(--display); font-size: 22px; line-height: 1; }
+  .tag { border-radius: 99px; padding: 3px 9px; font-weight: 800; font-size: 12px; background: var(--peach); color: var(--orange-600); white-space: nowrap; }
+  .tag.dine { background: #E8E1FB; color: #4B3A8F; } .tag.pickup { background: var(--peach); color: var(--orange-600); } .tag.pre { background: #DDF0F7; color: #195E78; }
+  .ord .age { margin-inline-start: auto; font-weight: 800; font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .ord .age.late { color: var(--orange-600); }
+  .ord .who { font-weight: 700; font-size: 14px; color: var(--muted); }
+  .ord .r2 { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .ord .tot { font-family: var(--display); font-size: 22px; color: var(--orange); }
+  .ord .pm { font-weight: 800; font-size: 13px; }
+  .ord .btns { display: flex; gap: 6px; }
+  .b { min-height: 44px; border-radius: 12px; border: 0; padding: 0 14px; font-weight: 800; cursor: pointer; }
+  .b.ok { background: var(--ok); color: #fff; } .b.no { background: #fff; color: var(--orange-600); border: 1.5px solid var(--orange-400); }
+  .b.dark { background: var(--brown-700); color: #fff; } .b.full { flex: 1; }
+  .dl { font-weight: 800; font-size: 12px; color: var(--warn); background: var(--warn-bg); border-radius: 8px; padding: 3px 8px; justify-self: start; }
+
+  /* detail drawer (receipt check) */
+  .scrim { position: fixed; inset: 0; background: rgba(26,16,12,.45); z-index: 40; }
+  .drawer { position: fixed; z-index: 50; top: 0; bottom: 0; left: 0; width: min(560px, 100vw); background: var(--cream); display: grid; grid-template-rows: auto minmax(0, 1fr) auto; box-shadow: 10px 0 40px rgba(0,0,0,.25);
+    transform: translateX(-102%); transition: transform .35s var(--ease); }
+  .drawer.on { transform: none; }
+  .dh { display: flex; align-items: center; gap: 10px; padding: 14px 16px; background: #fff; border-bottom: 1px solid var(--line); }
+  .dh .code { font-family: var(--display); font-size: 30px; }
+  .dh .x { margin-inline-start: auto; width: 44px; height: 44px; border-radius: 12px; border: 1.5px solid var(--line); background: #fff; cursor: pointer; font-size: 18px; }
+  .db { overflow-y: auto; padding: 16px; display: grid; gap: 14px; align-content: start; }
+  .box { background: #fff; border: 1.5px solid var(--line); border-radius: 18px; padding: 14px; display: grid; gap: 10px; }
+  .box h3 { font-weight: 800; font-size: 15px; color: var(--muted); }
+  .pay-check { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; align-items: start; }
+  .receipt { aspect-ratio: 9/16; border-radius: 14px; background: #fff; border: 1.5px solid var(--line); overflow: hidden; position: relative; cursor: zoom-in;
+    background: repeating-linear-gradient(0deg, transparent 0 22px, #F2ECE8 22px 23px), #fff; display: grid; align-content: start; padding: 14px 12px; gap: 8px; font-size: 12px; font-weight: 700; color: #6b6b6b; }
+  .receipt b { font-size: 18px; color: #1a1a1a; } .receipt .ok { color: var(--ok); font-size: 14px; }
+  .receipt .zoom { position: absolute; bottom: 8px; left: 8px; background: rgba(0,0,0,.6); color: #fff; border-radius: 8px; padding: 3px 8px; font-size: 11px; }
+  .facts { display: grid; gap: 8px; }
+  .fact { background: var(--cream); border-radius: 12px; padding: 8px 10px; }
+  .fact small { display: block; color: var(--muted); font-weight: 700; font-size: 12px; }
+  .fact b { font-weight: 800; font-size: 16px; } .fact b.big { font-family: var(--display); font-weight: 400; font-size: 26px; color: var(--orange); }
+  .check-hint { background: var(--warn-bg); color: var(--warn); border-radius: 12px; padding: 10px 12px; font-weight: 700; font-size: 14px; line-height: 1.5; }
+  .items { display: grid; gap: 8px; }
+  .it { display: grid; grid-template-columns: auto 1fr auto; gap: 10px; align-items: start; }
+  .it .q { min-width: 28px; height: 28px; border-radius: 8px; background: var(--peach); color: var(--orange-600); font-weight: 800; display: grid; place-items: center; }
+  .it small { display: block; color: var(--muted); font-weight: 600; font-size: 13px; }
+  .it .note { color: var(--orange-600); font-weight: 800; }
+  .df { display: flex; gap: 10px; padding: 12px 16px; background: #fff; border-top: 1px solid var(--line); }
+  .df .b { flex: 1; min-height: 56px; font-size: 17px; }
+  .reasons { display: flex; gap: 8px; flex-wrap: wrap; }
+  .reasons button { min-height: 44px; border-radius: 99px; border: 1.5px solid var(--line); background: #fff; padding: 0 14px; font-weight: 800; cursor: pointer; }
+  .reasons button[aria-pressed="true"] { background: var(--orange); border-color: var(--orange); color: #fff; }
+  textarea { width: 100%; min-height: 70px; border-radius: 12px; border: 1.5px solid var(--line); padding: 10px 12px; font-weight: 600; }
+
+  /* toast */
+  .toast { position: fixed; z-index: 60; top: 70px; left: 50%; translate: -50% 0; background: var(--brown-700); color: #fff; border-radius: 16px; padding: 12px 16px; font-weight: 800; display: flex; gap: 12px; align-items: center;
+    box-shadow: 0 12px 30px rgba(0,0,0,.3); animation: drop .4s var(--ease); }
+  @keyframes drop { from { transform: translateY(-20px); opacity: 0; } }
+  .toast .b { min-height: 38px; }
+
+  .demo { position: fixed; z-index: 30; bottom: 12px; right: 12px; background: #fff; border: 2px dashed #1A1A1A; border-radius: 14px; padding: 8px; display: flex; gap: 6px; align-items: center; font: 800 12px system-ui, sans-serif; }
+  .demo button { min-height: 36px; border-radius: 10px; border: 1.5px solid #1A1A1A; background: #fff; font-weight: 800; padding: 0 10px; cursor: pointer; }
+
+  /* phone: one column at a time via tabs */
+  .ctabs { display: none; }
+  @media (max-width: 900px) {
+    body { overflow: auto; height: auto; }
+    .board { grid-template-columns: 1fr; }
+    .col:not(.on) { display: none; }
+    .ctabs { display: flex; gap: 6px; padding: 0 16px 10px; overflow-x: auto; }
+    .ctabs button { flex: none; min-height: 44px; border-radius: 99px; border: 1.5px solid var(--line); background: #fff; padding: 0 14px; font-weight: 800; cursor: pointer; }
+    .ctabs button[aria-pressed="true"] { background: var(--brown-700); color: #fff; border-color: var(--brown-700); }
+    .ctabs button .c { margin-inline-start: 6px; }
+    .pay-check { grid-template-columns: 1fr; } .receipt { max-height: 360px; aspect-ratio: auto; height: 360px; }
+    .top .role, .top .clock, .top .brand span:last-child { display: none; }
+    html, body { overflow-x: clip; }
+    .top { gap: 8px; padding: 8px 12px; }
+    .tbtn { padding: 0 10px; }
+    .tbtn .lbl { display: none; }
+    .drawer { left: 0; right: 0; width: auto; height: 100dvh; bottom: auto; }
+    .demo { left: 12px; right: 12px; justify-content: center; flex-wrap: wrap; }
+  }
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+</style>
+</head>
+<body>
+<header class="top">
+  <span class="brand"><span class="mk" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M7 2.5v19" stroke="#fff" stroke-width="3.4" stroke-linecap="round"/><circle cx="13.2" cy="14.6" r="6.3" stroke="#fff" stroke-width="3.4"/></svg></span><span>بلدنا</span></span>
+  <span class="role">الكاشير · أبو أحمد</span>
+  <span class="live"><i></i>مباشر</span>
+  <span class="sp"></span>
+  <span class="clock" id="clock">15:42</span>
+  <button class="tbtn" id="calls" title="نداءات الطاولات">🛎️<span class="lbl"> نداءات</span><span class="n" id="callsN">1</span></button>
+  <button class="tbtn" id="sound" aria-pressed="true" title="الصوت">🔔</button>
+  <button class="tbtn">خروج</button>
+</header>
+
+<div class="stats">
+  <span class="stat hot">بحاجة تأكيد <b id="sPay">0</b></span>
+  <span class="stat">بالمطبخ <b id="sKit">0</b></span>
+  <span class="stat">جاهز للتسليم <b id="sReady">0</b></span>
+  <span class="stat">طلبات اليوم <b>34</b></span>
+  <span class="stat">مبيعات اليوم <b>1,245₪</b></span>
+</div>
+
+<div class="ctabs" id="ctabs"></div>
+
+<main class="board" id="board">
+  <section class="col urgent on" data-col="check"><h2>🧾 بحاجة تأكيد الدفع <span class="c"></span></h2><div class="list"></div></section>
+  <section class="col" data-col="waiting"><h2>⏳ بانتظار الدفع <span class="c"></span></h2><div class="list"></div></section>
+  <section class="col" data-col="kitchen"><h2>🔥 بالمطبخ <span class="c"></span></h2><div class="list"></div></section>
+  <section class="col" data-col="ready"><h2>🛎️ جاهز للتسليم <span class="c"></span></h2><div class="list"></div></section>
+</main>
+
+<div class="scrim" id="scrim" hidden></div>
+<aside class="drawer" id="drawer" aria-hidden="true" role="dialog" aria-label="تفاصيل الطلب">
+  <div class="dh"><span class="code" id="dCode">B-027</span><span class="tag" id="dType"></span><button class="x" id="dClose" aria-label="إغلاق">✕</button></div>
+  <div class="db">
+    <div class="box" id="payBox">
+      <h3>تأكيد الدفع</h3>
+      <div class="pay-check">
+        <div class="receipt" title="اكبس للتكبير">
+          <span>بنك فلسطين · إشعار تحويل</span><b>68.00 ₪</b><span>إلى: مطعم بلدنا</span><span>من: محمد أحمد</span><span>الرقم المرجعي: 88213904</span><span>15:38 · 22/11/2026</span><span class="ok">✓ تمت العملية بنجاح</span>
+          <span class="zoom">🔍 تكبير</span>
+        </div>
+        <div class="facts">
+          <div class="fact"><small>لازم يوصلك بالضبط</small><b class="big" id="dTotal">68₪</b></div>
+          <div class="fact"><small>الطريقة</small><b id="dPm">بنك فلسطين</b></div>
+          <div class="fact"><small>اسم المحوِّل</small><b>محمد أحمد</b></div>
+          <div class="fact"><small>انرفع الإيصال</small><b>قبل 4 د</b></div>
+        </div>
+      </div>
+      <p class="check-hint">افتح تطبيق البنك وتأكد إنه وصل <b id="dHint">68₪</b> من <b>محمد أحمد</b> قبل ما تكبس «تم الدفع».</p>
+    </div>
+    <div class="box" id="rejectBox" hidden>
+      <h3>ليش رفضت؟ (بيوصل للزبون)</h3>
+      <div class="reasons" id="reasons"><button>المبلغ ناقص</button><button>ما وصل تحويل</button><button>الإيصال مش واضح</button><button>الإيصال قديم أو مكرر</button></div>
+      <textarea id="reasonTxt" placeholder="أو اكتب السبب…"></textarea>
+    </div>
+    <div class="box"><h3>الطلب</h3><div class="items" id="dItems"></div></div>
+    <div class="box"><h3>الزبون</h3><div id="dWho" style="font-weight:800"></div></div>
+  </div>
+  <div class="df" id="dFoot"></div>
+</aside>
+
+<div class="demo"><span>DEMO:</span><button id="simNew">طلب جديد</button><button id="simCall">نداء طاولة</button></div>
+
+<script>
+  const $ = id => document.getElementById(id);
+  const TYPE = { dine: 'طاولة', pickup: 'استلام', pre: 'طلب مسبق' };
+  let orders = [
+    { code: 'B-031', st: 'payment_submitted', type: 'pickup', who: 'محمد أحمد · 0599123456', total: 68, pm: 'بنك فلسطين', age: 4, items: [[2, 'بيتا شاورما', '+ ثومية زيادة'], [1, 'أرز مع دجاج', 'ربع'], [1, 'ليمون بالنعنع', '']] },
+    { code: 'B-030', st: 'payment_submitted', type: 'dine', table: 7, who: 'طاولة 7', total: 120, pm: 'PalPay', age: 2, items: [[1, 'وجبة كرسبي عائلي', ''], [2, 'مشروب غازي', '']], note: 'بدون بصل' },
+    { code: 'B-029', st: 'pending_payment', type: 'pre', who: 'سارة · 0567001122', total: 45, pm: 'بنك فلسطين', age: 7, deadline: 13, items: [[1, 'صاروخ شاورما', ''], [1, 'ليمون بالنعنع', '']] },
+    { code: 'B-028', st: 'preparing', type: 'dine', table: 3, who: 'طاولة 3', total: 90, pm: 'PalPay', age: 9, items: [[1, 'فتة مع دجاج', 'دجاجة']] },
+    { code: 'B-026', st: 'confirmed', type: 'pickup', who: 'أبو خالد · 0599887766', total: 54, pm: 'بنك فلسطين', age: 2, items: [[2, 'فرشوحة دبل الدبل', '']] },
+    { code: 'B-025', st: 'ready', type: 'pickup', who: 'رامي · 0592223344', total: 30, pm: 'بنك فلسطين', age: 16, items: [[1, 'وجبة شاورما لشخص', '']] },
+    { code: 'B-024', st: 'ready', type: 'dine', table: 5, who: 'طاولة 5', total: 75, pm: 'PalPay', age: 14, items: [[1, 'مشكل مشاوي', ''], [1, 'سلطة خضراء', '']] }
+  ];
+  const COLS = { check: ['payment_submitted'], waiting: ['pending_payment', 'rejected'], kitchen: ['confirmed', 'preparing'], ready: ['ready'] };
+  const LABEL = { confirmed: 'بالدور', preparing: 'بيتجهّز' };
+  let sel = null, newCode = null;
+
+  function card(o) {
+    const late = o.st === 'payment_submitted' ? o.age >= 3 : o.age >= 15;
+    let actions = '';
+    if (o.st === 'payment_submitted') actions = `<div class="btns"><button class="b ok full" data-act="open">راجع الإيصال</button></div>`;
+    if (o.st === 'ready') actions = `<div class="btns"><button class="b dark full" data-act="handover">${o.type === 'dine' ? 'تم التقديم' : 'تم التسليم'} ✓</button></div>`;
+    if (o.st === 'pending_payment') actions = `<span class="dl">⏳ لسا ما رفع إيصال · باقي ${o.deadline} د</span>`;
+    if (o.st === 'rejected') actions = `<span class="dl">❌ مرفوض: بانتظار إيصال جديد</span>`;
+    if (COLS.kitchen.includes(o.st)) actions = `<span class="dl" style="background:var(--peach);color:var(--orange-600)">${LABEL[o.st]}</span>`;
+    return `<article class="ord ${o.code === sel ? 'sel' : ''} ${o.code === newCode ? 'new' : ''}" data-code="${o.code}">
+      <div class="r1"><span class="code">${o.code}</span><span class="tag ${o.type}">${TYPE[o.type]}${o.table ? ' ' + o.table : ''}</span><span class="age ${late ? 'late' : ''}">${o.age} د</span></div>
+      <div class="who">${o.who}</div>
+      <div class="r2"><span class="tot">${o.total}₪</span><span class="pm">${o.pm}</span></div>
+      ${o.note ? `<div class="who" style="color:var(--orange-600)">📝 ${o.note}</div>` : ''}
+      ${actions}</article>`;
+  }
+  function render() {
+    Object.entries(COLS).forEach(([k, sts]) => {
+      const list = orders.filter(o => sts.includes(o.st)).sort((a, b) => b.age - a.age);
+      const col = document.querySelector(`[data-col="${k}"]`);
+      col.querySelector('.c').textContent = list.length;
+      col.querySelector('.list').innerHTML = list.map(card).join('') || '<p class="empty">ما في طلبات هون</p>';
+    });
+    $('sPay').textContent = orders.filter(o => o.st === 'payment_submitted').length;
+    $('sKit').textContent = orders.filter(o => COLS.kitchen.includes(o.st)).length;
+    $('sReady').textContent = orders.filter(o => o.st === 'ready').length;
+    $('ctabs').innerHTML = [['check', '🧾 تأكيد'], ['waiting', '⏳ بانتظار الدفع'], ['kitchen', '🔥 بالمطبخ'], ['ready', '🛎️ جاهز']].map(([k, n]) =>
+      `<button aria-pressed="${document.querySelector(`[data-col="${k}"]`).classList.contains('on')}" data-k="${k}">${n}<span class="c">(${document.querySelector(`[data-col="${k}"] .c`).textContent})</span></button>`).join('');
+  }
+  $('ctabs').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; document.querySelectorAll('.col').forEach(c => c.classList.toggle('on', c.dataset.col === b.dataset.k)); render(); });
+
+  // drawer
+  function open(code) {
+    const o = orders.find(x => x.code === code); if (!o) return; sel = code;
+    $('dCode').textContent = o.code; $('dType').textContent = TYPE[o.type] + (o.table ? ' ' + o.table : ''); $('dType').className = 'tag ' + o.type;
+    $('dTotal').textContent = $('dHint').textContent = o.total + '₪'; $('dPm').textContent = o.pm;
+    $('dItems').innerHTML = o.items.map(([q, n, x]) => `<div class="it"><span class="q">${q}</span><span><b>${n}</b>${x ? `<small>${x}</small>` : ''}</span></div>`).join('') + (o.note ? `<div class="note">📝 ${o.note}</div>` : '');
+    $('dWho').textContent = o.who;
+    const check = o.st === 'payment_submitted';
+    $('payBox').hidden = !check; $('rejectBox').hidden = true;
+    $('dFoot').innerHTML = check ? '<button class="b no" id="rej">❌ رفض</button><button class="b ok" id="conf">✅ تم الدفع: ابعته للمطبخ</button>' : '<button class="b dark" id="dClose2">سكّر</button>';
+    $('drawer').classList.add('on'); $('drawer').setAttribute('aria-hidden', 'false'); $('scrim').hidden = false; render();
+  }
+  const close = () => { $('drawer').classList.remove('on'); $('drawer').setAttribute('aria-hidden', 'true'); $('scrim').hidden = true; sel = null; render(); };
+  $('dClose').onclick = close; $('scrim').onclick = close;
+  addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
+  $('dFoot').addEventListener('click', e => {
+    const o = orders.find(x => x.code === sel);
+    if (e.target.id === 'conf') { o.st = 'confirmed'; o.age = 0; close(); toast(`✅ ${o.code} راح للمطبخ`); }
+    if (e.target.id === 'dClose2') close();
+    if (e.target.id === 'rej') { $('rejectBox').hidden = false; $('dFoot').innerHTML = '<button class="b no" id="back">رجوع</button><button class="b dark" id="sendRej">أرسل الرفض للزبون</button>'; $('reasonTxt').focus(); }
+    if (e.target.id === 'back') open(sel);
+    if (e.target.id === 'sendRej') {
+      const r = document.querySelector('#reasons [aria-pressed="true"]')?.textContent || $('reasonTxt').value.trim();
+      if (!r) { $('reasonTxt').placeholder = '⚠️ لازم تختار أو تكتب سبب'; $('reasonTxt').focus(); return; }
+      o.st = 'rejected'; close(); toast(`❌ ${o.code} انرفض: «${r}» (وصل للزبون)`);
+    }
+  });
+  $('reasons').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; $('reasons').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(x === b))); });
+
+  $('board').addEventListener('click', e => {
+    const c = e.target.closest('.ord'); if (!c) return;
+    const o = orders.find(x => x.code === c.dataset.code);
+    if (e.target.dataset.act === 'handover') { orders = orders.filter(x => x !== o); toast(`✓ ${o.code} انسلّم`); render(); return; }
+    open(o.code);
+  });
+
+  function toast(msg, action) {
+    document.querySelector('.toast')?.remove();
+    const t = document.createElement('div'); t.className = 'toast'; t.innerHTML = `<span>${msg}</span>${action || ''}`; document.body.append(t);
+    setTimeout(() => t.remove(), 3800);
+  }
+  // demo: new order + table call (with a short beep)
+  const beep = () => { if ($('sound').getAttribute('aria-pressed') !== 'true') return; try { const a = new AudioContext(), o = a.createOscillator(); o.frequency.value = 880; o.connect(a.destination); o.start(); setTimeout(() => o.stop(), 180); } catch {} };
+  let n = 32;
+  $('simNew').onclick = () => { const code = 'B-0' + n++; orders.push({ code, st: 'payment_submitted', type: 'pickup', who: 'زبون جديد · 0599000000', total: 27, pm: 'PalPay', age: 0, items: [[1, 'فرشوحة دبل الدبل', '']] }); newCode = code; render(); beep(); toast(`🔔 طلب جديد ${code}: إيصال بانتظارك`); };
+  $('simCall').onclick = () => { $('callsN').textContent = +$('callsN').textContent + 1; $('calls').classList.add('calling'); setTimeout(() => $('calls').classList.remove('calling'), 2000); beep(); toast('🛎️ طاولة 4 بتنادي الويتر', '<button class="b ok" onclick="this.closest(\'.toast\').remove()">تمام</button>'); };
+  $('calls').onclick = () => toast('🛎️ طاولة 4: نادى الويتر قبل 1 د', '<button class="b ok" onclick="this.closest(\'.toast\').remove()">رحت ✓</button>');
+  $('sound').onclick = () => { const on = $('sound').getAttribute('aria-pressed') === 'true'; $('sound').setAttribute('aria-pressed', String(!on)); $('sound').textContent = on ? '🔕' : '🔔'; };
+  setInterval(() => { const d = new Date(); $('clock').textContent = d.toTimeString().slice(0, 5); }, 1000);
+  render();
+</script>
+</body>
+</html>

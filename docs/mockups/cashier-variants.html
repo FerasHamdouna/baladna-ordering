@@ -1,0 +1,302 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>بلدنا — الكاشير: 5 تصاميم</title>
+<script>(function(){var q=new URLSearchParams(location.search);document.documentElement.dataset.v=q.get('v')||'1';if(q.get('shot'))document.documentElement.dataset.shot='1';})();</script>
+<style>
+  @font-face { font-family: 'Lalezar'; src: url(fonts/lalezar-ar.woff2) format('woff2'); font-display: block; }
+  @font-face { font-family: 'Tajawal'; font-weight: 500; src: url(fonts/tajawal-500-ar.woff2) format('woff2'); }
+  @font-face { font-family: 'Tajawal'; font-weight: 700; src: url(fonts/tajawal-700-ar.woff2) format('woff2'); }
+  @font-face { font-family: 'Tajawal'; font-weight: 800; src: url(fonts/tajawal-800-ar.woff2) format('woff2'); }
+  :root { --orange: #EA5B2F; --orange-600: #C94A1F; --orange-400: #F07A52; --peach: #FBE3D3; --brown: #4E3127; --brown-700: #3A241C;
+    --cream: #F7F2EE; --muted: #6B6560; --line: #E8E4E1; --ok: #1F7A3A; --ok-bg: #E6F4EA; --warn: #9A5B00; --warn-bg: #FFF1D6;
+    --display: 'Lalezar', sans-serif; --body: 'Tajawal', 'Segoe UI', sans-serif; --ease: cubic-bezier(.22,1,.36,1); }
+  * { box-sizing: border-box; margin: 0; }
+  html, body { height: 100%; overflow-x: clip; }
+  body { font-family: var(--body); color: var(--brown); background: var(--cream); }
+  button { font: inherit; color: inherit; cursor: pointer; }
+  [hidden] { display: none !important; }
+  .v { display: none; height: 100%; }
+  [data-v="1"] .v1, [data-v="2"] .v2, [data-v="3"] .v3, [data-v="4"] .v4, [data-v="5"] .v5 { display: flex; flex-direction: column; }
+  .mk { width: 34px; height: 34px; border-radius: 50%; background: var(--orange); display: grid; place-items: center; flex: none; }
+  .code { font-family: var(--display); font-weight: 400; line-height: 1; }
+  .money { font-family: var(--display); font-weight: 400; color: var(--orange); line-height: 1; }
+  .tag { border-radius: 99px; padding: 3px 9px; font-weight: 800; font-size: 12px; white-space: nowrap; }
+  .t-dine { background: #E8E1FB; color: #4B3A8F; } .t-pickup { background: var(--peach); color: var(--orange-600); } .t-pre { background: #DDF0F7; color: #195E78; }
+  .btn { min-height: 48px; border-radius: 12px; border: 0; padding: 0 18px; font-weight: 800; font-size: 16px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+  .ok { background: var(--ok); color: #fff; } .no { background: #fff; color: var(--orange-600); border: 1.5px solid var(--orange-400); }
+  .dark { background: var(--brown-700); color: #fff; } .ghost { background: #fff; border: 1.5px solid var(--line); }
+  /* receipt drawing (shared) */
+  .rcpt { background: repeating-linear-gradient(0deg, transparent 0 22px, #F2ECE8 22px 23px), #fff; border: 1.5px solid var(--line); border-radius: 14px; padding: 14px 12px;
+    display: grid; align-content: start; gap: 7px; font-size: 12px; font-weight: 700; color: #6b6b6b; position: relative; overflow: hidden; }
+  .rcpt b { font-size: 20px; color: #1a1a1a; } .rcpt .ok2 { color: var(--ok); font-size: 14px; }
+  .switch { position: fixed; z-index: 99; bottom: 12px; left: 50%; translate: -50% 0; background: #111; color: #fff; border-radius: 99px; padding: 6px 8px 6px 14px; display: flex; gap: 6px; align-items: center; font: 700 13px system-ui; }
+  .switch a { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; color: #fff; text-decoration: none; }
+  .switch a.on { background: var(--orange); }
+  [data-shot] .switch { display: none; }
+
+  /* =====================================================================
+     1 — INBOX: list on one side, the selected order always open on the other
+     ===================================================================== */
+  .v1 { background: #F4F1EE; }
+  .v1 .top { display: flex; align-items: center; gap: 12px; padding: 10px 16px; background: #fff; border-bottom: 1px solid var(--line); }
+  .v1 .top b { font-size: 18px; } .v1 .sp { flex: 1; }
+  .v1 .seg { display: flex; background: var(--cream); border-radius: 12px; padding: 4px; gap: 2px; }
+  .v1 .seg button { border: 0; background: transparent; border-radius: 9px; padding: 8px 12px; font-weight: 800; font-size: 14px; min-height: 40px; color: var(--muted); display: inline-flex; gap: 6px; align-items: center; }
+  .v1 .seg button i { font-style: normal; min-width: 22px; height: 22px; border-radius: 99px; background: #E5DED9; display: grid; place-items: center; font-size: 12px; }
+  .v1 .seg button.on { background: #fff; color: var(--brown); box-shadow: 0 1px 4px rgba(0,0,0,.08); } .v1 .seg button.on i { background: var(--orange); color: #fff; }
+  .v1 .main { flex: 1; display: grid; grid-template-columns: 380px 1fr; min-height: 0; }
+  .v1 .list { overflow-y: auto; border-inline-end: 1px solid var(--line); background: #fff; }
+  .v1 .row { display: grid; grid-template-columns: 1fr auto; gap: 4px 10px; padding: 14px 16px; border-bottom: 1px solid var(--line); cursor: pointer; position: relative; }
+  .v1 .row.sel { background: #FFF4EE; } .v1 .row.sel::before { content: ''; position: absolute; inset-block: 0; right: 0; width: 4px; background: var(--orange); }
+  .v1 .row .code { font-size: 22px; } .v1 .row .money { font-size: 20px; text-align: left; }
+  .v1 .row .sub { color: var(--muted); font-weight: 700; font-size: 13px; display: flex; gap: 8px; align-items: center; }
+  .v1 .row .age { color: var(--muted); font-weight: 800; font-size: 13px; text-align: left; } .v1 .row .age.late { color: var(--orange-600); }
+  .v1 .detail { overflow-y: auto; padding: 20px; display: grid; gap: 16px; align-content: start; }
+  .v1 .dhead { display: flex; align-items: center; gap: 12px; } .v1 .dhead .code { font-size: 40px; }
+  .v1 .grid2 { display: grid; grid-template-columns: 260px 1fr; gap: 16px; align-items: start; }
+  .v1 .rcpt { aspect-ratio: 9/14; }
+  .v1 .facts { display: grid; gap: 10px; }
+  .v1 .fact { background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; }
+  .v1 .fact small { display: block; color: var(--muted); font-weight: 700; font-size: 12px; } .v1 .fact b { font-weight: 800; font-size: 18px; }
+  .v1 .fact .money { font-size: 34px; }
+  .v1 .items { background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; display: grid; gap: 8px; }
+  .v1 .actions { position: sticky; bottom: 0; display: grid; grid-template-columns: 1fr 2fr; gap: 10px; padding-top: 10px; background: linear-gradient(transparent, #F4F1EE 30%); }
+  .v1 .actions .btn { min-height: 60px; font-size: 18px; }
+  .v1 .kbd { font: 700 11px system-ui; background: rgba(255,255,255,.25); border-radius: 6px; padding: 2px 6px; }
+
+  /* =====================================================================
+     2 — FOCUS QUEUE: one order at a time, huge receipt, next ones waiting
+     ===================================================================== */
+  .v2 { background: var(--brown-700); color: #fff; }
+  .v2 .top { display: flex; align-items: center; gap: 14px; padding: 12px 20px; }
+  .v2 .top .sp { flex: 1; }
+  .v2 .q { font-weight: 800; background: var(--orange); border-radius: 99px; padding: 6px 14px; }
+  .v2 .small { font-weight: 800; color: #D9C6BA; }
+  .v2 .stage { flex: 1; display: grid; grid-template-columns: 1fr 300px; gap: 18px; padding: 0 20px 20px; min-height: 0; }
+  .v2 .focus { background: var(--cream); color: var(--brown); border-radius: 28px; display: grid; grid-template-columns: 1fr 1fr; gap: 22px; padding: 22px; min-height: 0; box-shadow: 0 20px 50px rgba(0,0,0,.35); }
+  .v2 .rcpt { height: 100%; min-height: 360px; font-size: 14px; } .v2 .rcpt b { font-size: 30px; }
+  .v2 .right { display: grid; align-content: space-between; gap: 14px; }
+  .v2 .right .code { font-size: 54px; }
+  .v2 .must { background: #fff; border-radius: 18px; padding: 14px 16px; } .v2 .must small { font-weight: 800; color: var(--muted); } .v2 .must .money { font-size: 64px; display: block; }
+  .v2 .kv { display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; font-weight: 700; } .v2 .kv span { color: var(--muted); } .v2 .kv b { font-weight: 800; }
+  .v2 .acts { display: grid; grid-template-columns: 1fr 1.6fr; gap: 12px; } .v2 .acts .btn { min-height: 72px; font-size: 20px; border-radius: 18px; }
+  .v2 .side { display: grid; grid-template-rows: auto 1fr auto; gap: 12px; min-height: 0; }
+  .v2 .side h3 { font-weight: 800; color: #D9C6BA; font-size: 15px; }
+  .v2 .next { display: grid; gap: 8px; align-content: start; overflow-y: auto; }
+  .v2 .nx { background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.1); border-radius: 14px; padding: 10px 12px; display: flex; align-items: center; gap: 10px; }
+  .v2 .nx .code { font-size: 22px; } .v2 .nx .money { color: var(--orange-400); font-size: 20px; margin-inline-start: auto; }
+  .v2 .mini { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .v2 .mini div { background: rgba(255,255,255,.07); border-radius: 14px; padding: 10px 12px; font-weight: 800; } .v2 .mini b { display: block; font-family: var(--display); font-weight: 400; font-size: 30px; color: var(--orange-400); }
+
+  /* =====================================================================
+     3 — SWIMLANES: one horizontal lane per stage, compact rows with inline actions
+     ===================================================================== */
+  .v3 { background: #fff; }
+  .v3 .top { display: flex; align-items: center; gap: 12px; padding: 10px 16px; border-bottom: 2px solid var(--brown-700); }
+  .v3 .top .sp { flex: 1; } .v3 .search { min-height: 42px; border: 1.5px solid var(--line); border-radius: 12px; padding: 0 12px; display: flex; align-items: center; gap: 8px; color: var(--muted); font-weight: 700; min-width: 260px; }
+  .v3 .lanes { flex: 1; overflow-y: auto; padding: 12px 16px 70px; display: grid; gap: 14px; align-content: start; }
+  .v3 .lane { border-radius: 18px; border: 1.5px solid var(--line); overflow: hidden; }
+  .v3 .lane > header { display: flex; align-items: center; gap: 10px; padding: 10px 14px; font-weight: 800; }
+  .v3 .lane > header i { font-style: normal; min-width: 26px; height: 26px; border-radius: 99px; display: grid; place-items: center; background: #fff; color: var(--brown-700); font-size: 13px; }
+  .v3 .lane.l-pay > header { background: var(--orange); color: #fff; } .v3 .lane.l-wait > header { background: var(--warn-bg); color: var(--warn); }
+  .v3 .lane.l-kit > header { background: var(--peach); color: var(--orange-600); } .v3 .lane.l-ready > header { background: var(--ok-bg); color: var(--ok); }
+  .v3 .tr { display: grid; grid-template-columns: 90px 110px 1.4fr 1.6fr 80px 70px auto; gap: 12px; align-items: center; padding: 10px 14px; border-top: 1px solid var(--line); font-weight: 700; }
+  .v3 .tr .code { font-size: 22px; } .v3 .tr .money { font-size: 20px; } .v3 .tr .its { color: var(--muted); font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .v3 .tr .age.late { color: var(--orange-600); font-weight: 800; }
+  .v3 .tr .ra { display: flex; gap: 6px; } .v3 .tr .btn { min-height: 40px; padding: 0 12px; font-size: 14px; }
+  .v3 .thumb { width: 34px; height: 44px; border-radius: 6px; border: 1px solid var(--line); background: repeating-linear-gradient(0deg, transparent 0 6px, #EEE 6px 7px), #fff; }
+
+  /* =====================================================================
+     4 — PAPER TICKETS: brand-style receipt tickets pinned in columns
+     ===================================================================== */
+  .v4 { background: var(--brown-700); background-image: radial-gradient(circle at 1px 1px, rgba(255,255,255,.06) 1px, transparent 0); background-size: 20px 20px; color: #fff; }
+  .v4 .top { display: flex; align-items: center; gap: 12px; padding: 12px 18px; }
+  .v4 .top h1 { font-family: var(--display); font-weight: 400; font-size: 30px; color: var(--orange); }
+  .v4 .top .sp { flex: 1; }
+  .v4 .lbl { background: var(--orange); color: #fff; font-weight: 800; font-size: 14px; padding: 6px 16px 13px; clip-path: polygon(0 0,100% 0,100% 72%,50% 100%,0 72%); border-radius: 5px; }
+  .v4 .cols { flex: 1; display: grid; grid-template-columns: 1.2fr 1fr 1fr 1fr; gap: 16px; padding: 4px 18px 18px; min-height: 0; }
+  .v4 .col { display: grid; grid-template-rows: auto 1fr; gap: 12px; min-height: 0; justify-items: center; }
+  .v4 .stack { overflow-y: auto; width: 100%; display: grid; gap: 16px; align-content: start; padding: 6px 4px 20px; }
+  .v4 .tk { position: relative; background: #FFFDF9; color: var(--brown); padding: 14px 14px 22px; border-radius: 4px 4px 0 0; box-shadow: 0 8px 20px rgba(0,0,0,.35); rotate: var(--r, 0deg);
+    -webkit-mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% / 16px 100%; }
+  .v4 .tk::before { content: ''; position: absolute; top: -8px; left: 50%; translate: -50% 0; width: 18px; height: 18px; border-radius: 50%; background: var(--orange); box-shadow: 0 2px 0 rgba(0,0,0,.3); }
+  .v4 .tk .h { display: flex; justify-content: space-between; align-items: center; border-bottom: 2px dashed #E2D6CE; padding-bottom: 8px; }
+  .v4 .tk .code { font-size: 28px; } .v4 .tk .age { font-weight: 800; font-size: 13px; color: var(--muted); }
+  .v4 .tk ul { list-style: none; padding: 8px 0; display: grid; gap: 4px; font-weight: 700; font-size: 14px; }
+  .v4 .tk .f { display: flex; justify-content: space-between; align-items: center; border-top: 2px dashed #E2D6CE; padding-top: 8px; }
+  .v4 .tk .money { font-size: 26px; }
+  .v4 .tk .btn { min-height: 42px; font-size: 14px; padding: 0 12px; }
+  .v4 .stamp { position: absolute; top: 40px; left: 10px; rotate: -14deg; border: 3px double var(--ok); color: var(--ok); font-weight: 800; padding: 2px 10px; border-radius: 8px; font-size: 14px; }
+
+  /* =====================================================================
+     5 — COCKPIT: stats + "needs you now" alerts on top, everything else as compact counters
+     ===================================================================== */
+  .v5 { background: var(--cream); }
+  .v5 .top { display: flex; align-items: center; gap: 12px; padding: 10px 18px; background: #fff; border-bottom: 1px solid var(--line); }
+  .v5 .top .sp { flex: 1; }
+  .v5 .body { flex: 1; overflow-y: auto; padding: 16px 18px 70px; display: grid; grid-template-columns: 1.7fr 1fr; gap: 16px; align-content: start; }
+  .v5 .kpis { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+  .v5 .kpi { background: #fff; border: 1px solid var(--line); border-radius: 18px; padding: 14px 16px; }
+  .v5 .kpi small { color: var(--muted); font-weight: 800; } .v5 .kpi b { display: block; font-family: var(--display); font-weight: 400; font-size: 36px; line-height: 1.1; }
+  .v5 .kpi.hot { background: var(--orange); color: #fff; border-color: var(--orange); } .v5 .kpi.hot small { color: #FFE3D6; }
+  .v5 .kpi .bar { height: 6px; border-radius: 99px; background: var(--line); margin-top: 8px; overflow: hidden; } .v5 .kpi .bar i { display: block; height: 100%; background: var(--orange); }
+  .v5 h2 { font-weight: 800; font-size: 17px; margin-bottom: 10px; display: flex; gap: 8px; align-items: center; }
+  .v5 .alerts { display: grid; gap: 10px; }
+  .v5 .al { display: grid; grid-template-columns: 56px 1fr auto; gap: 14px; align-items: center; background: #fff; border-radius: 18px; padding: 12px; border: 2px solid var(--orange-400); box-shadow: 0 6px 18px rgba(234,91,47,.12); }
+  .v5 .al .ico { width: 56px; height: 56px; border-radius: 16px; background: var(--peach); display: grid; place-items: center; font-size: 26px; }
+  .v5 .al .code { font-size: 24px; } .v5 .al p { color: var(--muted); font-weight: 700; font-size: 14px; }
+  .v5 .al .btns { display: flex; gap: 8px; } .v5 .al .btn { min-height: 46px; }
+  .v5 .al.call { border-color: #8E7BD6; } .v5 .al.call .ico { background: #E8E1FB; }
+  .v5 .flow { background: #fff; border: 1px solid var(--line); border-radius: 18px; padding: 14px; display: grid; gap: 8px; }
+  .v5 .fl { display: flex; align-items: center; gap: 10px; padding: 8px 4px; border-bottom: 1px dashed var(--line); font-weight: 700; }
+  .v5 .fl:last-child { border: 0; } .v5 .fl .code { font-size: 20px; } .v5 .fl .st { margin-inline-start: auto; }
+
+  /* ---------- phones ---------- */
+  @media (max-width: 860px) {
+    html, body { height: auto; }
+    .v { height: auto; min-height: 100svh; }
+    .v1 .main { grid-template-columns: 1fr; } .v1 .detail { display: none; } .v1 .seg { overflow-x: auto; max-width: 100%; } .v1 .top { flex-wrap: wrap; }
+    .v1.open .list { display: none; } .v1.open .detail { display: grid; } .v1 .grid2 { grid-template-columns: 1fr; } .v1 .rcpt { aspect-ratio: auto; height: 300px; }
+    .v2 .stage { grid-template-columns: 1fr; padding: 0 12px 12px; } .v2 .focus { grid-template-columns: 1fr; padding: 16px; } .v2 .rcpt { min-height: 260px; height: 260px; }
+    .v2 .right .code { font-size: 40px; } .v2 .must .money { font-size: 48px; } .v2 .top .small { display: none; }
+    .v3 .search { display: none; }
+    .v3 .tr { grid-template-columns: 1fr auto; } .v3 .tr > :nth-child(n+3):not(.ra):not(.money) { display: none; } .v3 .tr .ra { grid-column: 1 / -1; } .v3 .tr .ra .btn { flex: 1; }
+    .v4 .cols { grid-template-columns: 1fr; } .v4 .col:not(:first-child) { display: none; }
+    .v5 .body { grid-template-columns: 1fr; } .v5 .kpis { grid-template-columns: 1fr 1fr; }
+    .v5 .al { grid-template-columns: 48px 1fr; } .v5 .al .btns { grid-column: 1 / -1; } .v5 .al .btn { flex: 1; } .v5 .al .ico { width: 48px; height: 48px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ============================== 1 ============================== -->
+<section class="v v1" id="v1">
+  <div class="top"><span class="mk"><svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M7 2.5v19" stroke="#fff" stroke-width="3.4" stroke-linecap="round"/><circle cx="13.2" cy="14.6" r="6.3" stroke="#fff" stroke-width="3.4"/></svg></span><b>الكاشير</b>
+    <div class="seg"><button class="on">تأكيد الدفع <i>2</i></button><button>بانتظار الدفع <i>1</i></button><button>بالمطبخ <i>2</i></button><button>جاهز <i>2</i></button></div>
+    <span class="sp"></span><button class="btn ghost" style="min-height:40px">🛎️ طاولة 4</button></div>
+  <div class="main">
+    <div class="list" id="v1list"></div>
+    <div class="detail">
+      <div class="dhead"><span class="code">B-031</span><span class="tag t-pickup">استلام</span><span style="color:var(--muted);font-weight:700">محمد أحمد · 0599123456 · قبل 4 د</span><button class="btn ghost v1back" style="margin-inline-start:auto;min-height:40px">رجوع</button></div>
+      <div class="grid2">
+        <div class="rcpt"><span>بنك فلسطين · إشعار تحويل</span><b>68.00 ₪</b><span>إلى: مطعم بلدنا</span><span>من: محمد أحمد</span><span>المرجع: 88213904</span><span>15:38 · 22/11</span><span class="ok2">✓ تمت العملية</span></div>
+        <div class="facts">
+          <div class="fact"><small>لازم يوصلك بالضبط</small><span class="money">68₪</span></div>
+          <div class="fact"><small>الطريقة · اسم المحوِّل</small><b>بنك فلسطين · محمد أحمد</b></div>
+          <div class="items"><b style="color:var(--muted);font-size:13px">الطلب</b><div>2× بيتا شاورما <small style="color:var(--muted)">+ ثومية</small></div><div>1× أرز مع دجاج <small style="color:var(--muted)">ربع</small></div><div>1× ليمون بالنعنع</div></div>
+        </div>
+      </div>
+      <div class="actions"><button class="btn no">❌ رفض <span class="kbd">R</span></button><button class="btn ok">✅ تم الدفع: للمطبخ <span class="kbd">Enter</span></button></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================== 2 ============================== -->
+<section class="v v2">
+  <div class="top"><span class="mk"><svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M7 2.5v19" stroke="#fff" stroke-width="3.4" stroke-linecap="round"/><circle cx="13.2" cy="14.6" r="6.3" stroke="#fff" stroke-width="3.4"/></svg></span>
+    <b style="font-size:18px">الكاشير</b><span class="q">1 من 2 بانتظار تأكيد</span><span class="sp"></span><span class="small">بالمطبخ 2 · جاهز 2 · مبيعات اليوم 1,245₪</span></div>
+  <div class="stage">
+    <div class="focus">
+      <div class="rcpt"><span>بنك فلسطين · إشعار تحويل</span><b>68.00 ₪</b><span>إلى: مطعم بلدنا</span><span>من: محمد أحمد</span><span>المرجع: 88213904</span><span>15:38 · 22/11</span><span class="ok2">✓ تمت العملية بنجاح</span></div>
+      <div class="right">
+        <div><span class="code">B-031</span> <span class="tag t-pickup" style="vertical-align:middle">استلام</span></div>
+        <div class="must"><small>شيّك إنه وصلك بالضبط</small><span class="money">68₪</span></div>
+        <div class="kv"><span>من</span><b>محمد أحمد</b><span>الطريقة</span><b>بنك فلسطين</b><span>جوال</span><b dir="ltr" style="text-align:right">0599123456</b><span>انرفع</span><b>قبل 4 دقايق</b><span>الطلب</span><b>2 بيتا شاورما · أرز مع دجاج ربع · ليمون</b></div>
+        <div class="acts"><button class="btn no">❌ رفض</button><button class="btn ok">✅ وصل: ابعته للمطبخ</button></div>
+      </div>
+    </div>
+    <div class="side">
+      <h3>الجاي بالدور</h3>
+      <div class="next"><div class="nx"><span class="code">B-030</span><span class="tag t-dine">طاولة 7</span><span class="money">120₪</span></div>
+        <div class="nx" style="opacity:.6"><span class="code">B-029</span><span class="tag t-pre">مسبق</span><span style="font-size:13px;font-weight:800">لسا ما دفع</span></div></div>
+      <div class="mini"><div>بالمطبخ<b>2</b></div><div>جاهز<b>2</b></div><div style="grid-column:1/-1;background:var(--orange)">🛎️ طاولة 4 بتنادي</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================== 3 ============================== -->
+<section class="v v3">
+  <div class="top"><span class="mk"><svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M7 2.5v19" stroke="#fff" stroke-width="3.4" stroke-linecap="round"/><circle cx="13.2" cy="14.6" r="6.3" stroke="#fff" stroke-width="3.4"/></svg></span><b style="font-size:18px">طلبات اليوم</b>
+    <span class="search">🔍 دوّر برقم الطلب أو الاسم أو الجوال</span><span class="sp"></span><button class="btn ghost" style="min-height:40px">🛎️ 1</button></div>
+  <div class="lanes" id="v3lanes"></div>
+</section>
+
+<!-- ============================== 4 ============================== -->
+<section class="v v4">
+  <div class="top"><h1>بلدنا · الكاشير</h1><span class="sp"></span><span style="font-weight:800;color:#D9C6BA">مبيعات اليوم 1,245₪</span></div>
+  <div class="cols" id="v4cols"></div>
+</section>
+
+<!-- ============================== 5 ============================== -->
+<section class="v v5">
+  <div class="top"><span class="mk"><svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M7 2.5v19" stroke="#fff" stroke-width="3.4" stroke-linecap="round"/><circle cx="13.2" cy="14.6" r="6.3" stroke="#fff" stroke-width="3.4"/></svg></span><b style="font-size:18px">الكاشير · أبو أحمد</b><span class="sp"></span><span style="font-weight:800;color:var(--ok)">● مباشر</span></div>
+  <div class="body">
+    <div class="kpis">
+      <div class="kpi hot"><small>بحاجتك هلأ</small><b>3</b></div>
+      <div class="kpi"><small>بالمطبخ</small><b>2 <span style="font-family:var(--body);font-size:15px;font-weight:800;color:var(--muted)">طلبات · متوسط 11 د</span></b></div>
+      <div class="kpi"><small>طلبات اليوم</small><b>34</b><div class="bar"><i style="width:68%"></i></div></div>
+      <div class="kpi"><small>مبيعات اليوم</small><b>1,245₪</b><div class="bar"><i style="width:55%"></i></div></div>
+    </div>
+    <div>
+      <h2>⚡ بحاجتك هلأ</h2>
+      <div class="alerts">
+        <div class="al"><span class="ico">🧾</span><div><span class="code">B-031</span> <span class="tag t-pickup">استلام</span><p>إيصال 68₪ من محمد أحمد · بنك فلسطين · قبل 4 د</p></div><div class="btns"><button class="btn no">رفض</button><button class="btn ok">تم الدفع ✓</button></div></div>
+        <div class="al"><span class="ico">🧾</span><div><span class="code">B-030</span> <span class="tag t-dine">طاولة 7</span><p>إيصال 120₪ · PalPay · قبل 2 د · 📝 بدون بصل</p></div><div class="btns"><button class="btn no">رفض</button><button class="btn ok">تم الدفع ✓</button></div></div>
+        <div class="al call"><span class="ico">🛎️</span><div><span class="code">طاولة 4</span><p>نادت الويتر قبل دقيقة</p></div><div class="btns"><button class="btn dark">رحت ✓</button></div></div>
+      </div>
+    </div>
+    <div>
+      <h2>🍽️ بقية الطلبات</h2>
+      <div class="flow">
+        <div class="fl"><span class="code">B-025</span><span class="tag t-pickup">رامي</span><span class="st tag" style="background:var(--ok-bg);color:var(--ok)">جاهز · سلّمه</span></div>
+        <div class="fl"><span class="code">B-024</span><span class="tag t-dine">طاولة 5</span><span class="st tag" style="background:var(--ok-bg);color:var(--ok)">جاهز · قدّمه</span></div>
+        <div class="fl"><span class="code">B-028</span><span class="tag t-dine">طاولة 3</span><span class="st tag">🔥 بيتجهّز · 9 د</span></div>
+        <div class="fl"><span class="code">B-026</span><span class="tag t-pickup">أبو خالد</span><span class="st tag">بالدور · 2 د</span></div>
+        <div class="fl"><span class="code">B-029</span><span class="tag t-pre">سارة</span><span class="st tag" style="background:var(--warn-bg);color:var(--warn)">⏳ ما دفع · باقي 13 د</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="switch">التصميم: <a href="?v=1">1</a><a href="?v=2">2</a><a href="?v=3">3</a><a href="?v=4">4</a><a href="?v=5">5</a></div>
+
+<script>
+  const v = document.documentElement.dataset.v;
+  document.querySelectorAll('.switch a').forEach(a => { if (a.textContent === v) a.classList.add('on'); });
+  const O = [
+    { c: 'B-031', st: 'pay', t: 'pickup', w: 'محمد أحمد', tot: 68, pm: 'بنك فلسطين', age: 4, its: '2 بيتا شاورما · أرز مع دجاج ربع · ليمون' },
+    { c: 'B-030', st: 'pay', t: 'dine', w: 'طاولة 7', tot: 120, pm: 'PalPay', age: 2, its: 'وجبة كرسبي عائلي · 2 مشروب غازي' },
+    { c: 'B-029', st: 'wait', t: 'pre', w: 'سارة', tot: 45, pm: 'بنك فلسطين', age: 7, its: 'صاروخ شاورما · ليمون' },
+    { c: 'B-028', st: 'kit', t: 'dine', w: 'طاولة 3', tot: 90, pm: 'PalPay', age: 9, its: 'فتة مع دجاج' },
+    { c: 'B-026', st: 'kit', t: 'pickup', w: 'أبو خالد', tot: 54, pm: 'بنك فلسطين', age: 2, its: '2 فرشوحة دبل الدبل' },
+    { c: 'B-025', st: 'ready', t: 'pickup', w: 'رامي', tot: 30, pm: 'بنك فلسطين', age: 16, its: 'وجبة شاورما لشخص' },
+    { c: 'B-024', st: 'ready', t: 'dine', w: 'طاولة 5', tot: 75, pm: 'PalPay', age: 14, its: 'مشكل مشاوي · سلطة خضراء' }
+  ];
+  const T = { dine: 'طاولة', pickup: 'استلام', pre: 'مسبق' };
+  const tag = o => `<span class="tag t-${o.t}">${o.t === 'dine' ? o.w : T[o.t]}</span>`;
+
+  // 1
+  document.getElementById('v1list').innerHTML = O.filter(o => o.st === 'pay').concat(O.filter(o => o.st !== 'pay')).slice(0, 7).map((o, i) =>
+    `<div class="row ${i === 0 ? 'sel' : ''}"><span class="code">${o.c}</span><span class="money">${o.tot}₪</span><span class="sub">${tag(o)} ${o.t === 'dine' ? '' : o.w} · ${o.pm}</span><span class="age ${o.age >= 3 && o.st === 'pay' ? 'late' : ''}">${o.age} د</span></div>`).join('');
+  document.getElementById('v1list').addEventListener('click', e => { if (e.target.closest('.row') && innerWidth < 860) document.getElementById('v1').classList.add('open'); });
+  document.querySelector('.v1back').onclick = () => document.getElementById('v1').classList.remove('open');
+
+  // 3
+  const L = [['pay', 'l-pay', '🧾 بحاجة تأكيد الدفع'], ['wait', 'l-wait', '⏳ بانتظار الدفع'], ['kit', 'l-kit', '🔥 بالمطبخ'], ['ready', 'l-ready', '🛎️ جاهز للتسليم']];
+  const act = o => o.st === 'pay' ? '<span class="thumb"></span><button class="btn no">رفض</button><button class="btn ok">تم الدفع ✓</button>'
+    : o.st === 'ready' ? `<button class="btn dark">${o.t === 'dine' ? 'تم التقديم' : 'تم التسليم'} ✓</button>` : o.st === 'wait' ? '<span class="tag" style="background:var(--warn-bg);color:var(--warn)">باقي 13 د</span>' : '<span class="tag t-pickup">بيتجهّز</span>';
+  document.getElementById('v3lanes').innerHTML = L.map(([k, cl, n]) => { const r = O.filter(o => o.st === k); return `<section class="lane ${cl}"><header>${n}<i>${r.length}</i></header>${r.map(o =>
+    `<div class="tr"><span class="code">${o.c}</span>${tag(o)}<span>${o.t === 'dine' ? '' : o.w}</span><span class="its">${o.its}</span><span class="money">${o.tot}₪</span><span class="age ${o.age >= 3 && k === 'pay' ? 'late' : ''}">${o.age} د</span><span class="ra">${act(o)}</span></div>`).join('')}</section>`; }).join('');
+
+  // 4
+  const C = [['pay', 'تأكيد الدفع'], ['wait', 'بانتظار الدفع'], ['kit', 'بالمطبخ'], ['ready', 'جاهز']];
+  document.getElementById('v4cols').innerHTML = C.map(([k, n]) => `<div class="col"><span class="lbl">${n} · ${O.filter(o => o.st === k).length}</span><div class="stack">${O.filter(o => o.st === k).map((o, i) =>
+    `<article class="tk" style="--r:${i % 2 ? 1.2 : -1.2}deg">${k === 'ready' ? '<span class="stamp">جاهز</span>' : ''}<div class="h"><span class="code">${o.c}</span>${tag(o)}<span class="age">${o.age} د</span></div>
+     <ul>${o.its.split(' · ').map(x => `<li>${x}</li>`).join('')}</ul>
+     <div class="f"><span class="money">${o.tot}₪</span>${k === 'pay' ? '<span style="display:flex;gap:6px"><button class="btn no">رفض</button><button class="btn ok">تم ✓</button></span>' : k === 'ready' ? '<button class="btn dark">سلّمته ✓</button>' : `<small style="font-weight:800;color:var(--muted)">${o.pm}</small>`}</div></article>`).join('')}</div></div>`).join('');
+</script>
+</body>
+</html>

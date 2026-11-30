@@ -1,0 +1,12 @@
+{
+  "permissions": {
+    "deny": [
+      "Read(./.claude/skills/ui-ux-pro-max/data/**)",
+      "Read(./apps/api/src/db/migrations/meta/**)",
+      "Read(./apps/api/storage/**)",
+      "Read(./apps/web/public/prototype/**)",
+      "Read(./docs/inspiration/**)",
+      "Read(./docs/brand-refs/**)"
+    ]
+  }
+}

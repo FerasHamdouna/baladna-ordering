@@ -1,0 +1,28 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "baladna-web",
+      "runtimeExecutable": "npx",
+      "runtimeArgs": [
+        "next",
+        "dev",
+        "apps/web",
+        "-p",
+        "3010"
+      ],
+      "port": 3010
+    },
+    {
+      "name": "baladna-api",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "run",
+        "dev",
+        "-w",
+        "@baladna/api"
+      ],
+      "port": 4000
+    }
+  ]
+}

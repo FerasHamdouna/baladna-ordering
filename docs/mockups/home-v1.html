@@ -1,0 +1,432 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>بلدنا — الصفحة الرئيسية (prototype v1)</title>
+<style>
+  @font-face { font-family: 'Lalezar'; src: url(fonts/lalezar-ar.woff2) format('woff2'); font-display: block; }
+  @font-face { font-family: 'Tajawal'; font-weight: 500; src: url(fonts/tajawal-500-ar.woff2) format('woff2'); }
+  @font-face { font-family: 'Tajawal'; font-weight: 700; src: url(fonts/tajawal-700-ar.woff2) format('woff2'); }
+  @font-face { font-family: 'Tajawal'; font-weight: 800; src: url(fonts/tajawal-800-ar.woff2) format('woff2'); }
+
+  :root {
+    --orange: #EA5B2F; --orange-600: #C94A1F; --orange-400: #F07A52; --peach: #FBE3D3; --cream-ink: #FFF6EF;
+    --brown: #4E3127; --brown-700: #3A241C; --cream: #F7F2EE; --muted: #5C5C5C; --line: #E8E4E1;
+    --display: 'Lalezar', sans-serif; --body: 'Tajawal', 'Segoe UI', sans-serif;
+    --pad: clamp(16px, 4vw, 56px); --max: 1240px;
+  }
+  * { box-sizing: border-box; margin: 0; }
+  html, body { overflow-x: clip; }
+  html { scroll-behavior: smooth; }
+  body { background: var(--cream); color: var(--brown); font-family: var(--body); }
+  a { color: inherit; text-decoration: none; }
+  .wrap { max-width: var(--max); margin-inline: auto; padding-inline: var(--pad); }
+
+  /* section number badges (for discussing edits) — hide with ?clean=1 */
+  [data-sec] { position: relative; }
+  [data-sec]::before { content: attr(data-sec); position: absolute; z-index: 20; top: 10px; left: 10px; background: #1A1A1A; color: #fff;
+    font: 700 12px/1 system-ui, sans-serif; padding: 6px 10px; border-radius: 99px; direction: ltr; pointer-events: none; }
+  .clean [data-sec]::before { display: none; }
+
+  /* shared bits */
+  .label { display: inline-block; background: var(--orange); color: #fff; font-weight: 800; font-size: clamp(13px, 1.4vw, 16px);
+    padding: 8px 22px 16px; clip-path: polygon(0 0,100% 0,100% 72%,50% 100%,0 72%); border-radius: 6px; }
+  .h2 { font-family: var(--display); font-size: clamp(34px, 4.6vw, 64px); line-height: 1.1; font-weight: 400; }
+  .lead { color: var(--muted); font-size: clamp(15px, 1.4vw, 18px); line-height: 1.7; font-weight: 500; max-width: 46ch; }
+  .sec-head { display: grid; gap: 14px; justify-items: start; margin-bottom: clamp(22px, 4vw, 40px); }
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 48px; border-radius: 14px; padding: 13px 24px;
+    font: 800 16px var(--body); border: 0; cursor: pointer; }
+  .btn.primary { background: var(--orange); color: #fff; box-shadow: 0 8px 24px rgba(234,91,47,.3); }
+  .btn.ghost { background: #fff; color: var(--brown); border: 1.5px solid var(--line); }
+  .btn.dark { background: var(--brown-700); color: #fff; }
+  .sticker { position: absolute; z-index: 3; font-family: var(--display); font-size: clamp(15px, 1.5vw, 21px); padding: 6px 16px 8px; border-radius: 99px;
+    border: 3px solid var(--brown-700); box-shadow: 4px 4px 0 var(--brown-700); background: var(--peach); color: var(--orange-600); white-space: nowrap; rotate: var(--r, -6deg); }
+  section { padding-block: clamp(56px, 9vw, 110px); }
+
+  /* ---------- nav ---------- */
+  nav { position: sticky; top: 0; z-index: 30; background: color-mix(in srgb, var(--cream) 88%, transparent); backdrop-filter: blur(8px); }
+  nav .wrap { display: flex; align-items: center; justify-content: space-between; padding-block: 14px; }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 18px; }
+  .mark { width: 40px; height: 40px; border-radius: 50%; background: var(--orange); display: grid; place-items: center; }
+  .links { display: flex; gap: 26px; font-weight: 700; font-size: 15px; }
+  .links a.on { color: var(--orange); }
+  .cart { width: 44px; height: 44px; border-radius: 12px; border: 1.5px solid var(--line); background: #fff; display: grid; place-items: center; position: relative; }
+
+  /* ========== ① HERO (approved) ========== */
+  .hero { padding-block: clamp(16px, 4vh, 48px) 24px; }
+  .hero-grid { display: grid; grid-template-columns: 1fr 1.15fr; align-items: center; gap: clamp(24px, 4vw, 56px); }
+  .hero-text { display: grid; gap: 18px; justify-items: start; }
+  .tagline { font-family: var(--display); font-size: clamp(40px, 5.4vw, 84px); line-height: 1.05; }
+  .ctas { display: flex; gap: 12px; flex-wrap: wrap; }
+  .card { position: relative; justify-self: center; width: 100%; max-width: 620px; padding: 8% 7% 9%; display: grid; place-items: center; }
+  .card::before { content: ''; position: absolute; inset: 0; background: var(--orange); border-radius: 44px; box-shadow: 10px 10px 0 var(--brown-700); }
+  .lockup { --fs: clamp(64px, 9.2vw, 144px); position: relative; z-index: 1; display: flex; align-items: flex-end; font-size: var(--fs); line-height: 1; }
+  .word { font-family: var(--display); color: var(--cream-ink); white-space: nowrap; line-height: .9; }
+  .spit { width: .62em; height: 1.7em; margin-inline-start: -.24em; margin-bottom: .085em; flex: none; position: relative; z-index: 1; }
+  .grill { width: .66em; height: 1.62em; margin-inline-start: .06em; margin-bottom: .02em; flex: none; }
+  .spit svg, .grill svg { width: 100%; height: 100%; display: block; overflow: visible; }
+  .sheen { animation: sheen 2.8s linear infinite; } @keyframes sheen { from { transform: translateX(-60px); } to { transform: translateX(140px); } }
+  .panel { animation: flicker 2.6s ease-in-out infinite; } @keyframes flicker { 0%,100% { filter: brightness(1); } 40% { filter: brightness(1.18); } }
+  .tapes { position: relative; z-index: 3; height: clamp(120px, 13vw, 160px); }
+  .tape { position: absolute; left: -4%; right: -4%; top: 50%; translate: 0 -50%; overflow: hidden; direction: ltr; padding: 10px 0;
+    font-family: var(--display); font-size: clamp(20px, 2.3vw, 30px); }
+  .tape.front { z-index: 2; rotate: 3deg; background: var(--orange); color: #fff; }
+  .tape.back { z-index: 1; rotate: -3deg; background: var(--brown-700); color: var(--orange-400); }
+  .track { display: flex; width: max-content; animation: marquee 38s linear infinite; }
+  .tape.back .track { animation-direction: reverse; animation-duration: 44s; }
+  .item { direction: rtl; display: inline-flex; align-items: center; gap: 26px; padding-inline: 13px; white-space: nowrap; }
+  .item::after { content: ''; width: 9px; height: 9px; border-radius: 50%; background: currentColor; opacity: .7; }
+  @keyframes marquee { from { transform: translateX(-50%); } to { transform: translateX(0); } }
+
+  /* ========== ② SANDWICH BUILDS ON SCROLL ========== */
+  .build { padding: 0; height: 320vh; background: var(--cream); }
+  .build-stick { position: sticky; top: 0; height: 100svh; display: grid; align-items: center; overflow: hidden; }
+  .build-grid { display: grid; grid-template-columns: 1fr 1fr; align-items: center; gap: 32px; }
+  .stage { position: relative; width: min(420px, 82vw); aspect-ratio: 1 / 1.05; justify-self: center; }
+  .stage::before { content: ''; position: absolute; inset: 8% 4% 0; border-radius: 50%; background: radial-gradient(circle, var(--peach), transparent 68%); }
+  .layer { position: absolute; left: 6%; right: 6%; will-change: transform, opacity; }
+  .layer svg { width: 100%; display: block; overflow: visible; }
+  .layer-tag { position: absolute; inset-inline-start: 100%; top: 50%; translate: 0 -50%; margin-inline-start: 10px; white-space: nowrap;
+    background: #fff; border: 2px solid var(--brown-700); border-radius: 99px; padding: 4px 12px 5px; font-weight: 800; font-size: 14px; color: var(--brown-700); box-shadow: 3px 3px 0 var(--brown-700); }
+  .layer-tag b { color: var(--orange); }
+  .build-copy { display: grid; gap: 16px; justify-items: start; }
+  .build-steps { list-style: none; padding: 0; display: grid; gap: 10px; }
+  .build-steps li { display: flex; gap: 10px; align-items: center; font-weight: 700; color: var(--muted); transition: color .2s; }
+  .build-steps li i { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; background: #fff; border: 1.5px solid var(--line); font-style: normal; font-size: 13px; font-family: system-ui; transition: .2s; }
+  .build-steps li.on { color: var(--brown); } .build-steps li.on i { background: var(--orange); color: #fff; border-color: var(--orange); }
+  .build-done { opacity: 0; transform: translateY(10px); transition: .3s; display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+  .build-done.on { opacity: 1; transform: none; }
+  .price-pill { font-family: var(--display); font-size: 28px; color: var(--orange); }
+
+  /* ========== ③ BEST SELLERS ========== */
+  .best { background: #fff; }
+  .rail { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(230px, 1fr); gap: 16px; overflow-x: auto; scroll-snap-type: x mandatory; padding-bottom: 14px; scrollbar-width: thin; }
+  .dish { scroll-snap-align: start; position: relative; background: var(--cream); border-radius: 24px; padding: 18px; display: grid; gap: 10px; border: 1.5px solid var(--line); }
+  .dish .art { aspect-ratio: 4/3; border-radius: 18px; background: var(--peach); display: grid; place-items: center; position: relative; overflow: hidden; }
+  .dish .art svg { width: 56%; }
+  .dish h3 { font-size: 18px; font-weight: 800; }
+  .dish p { color: var(--muted); font-size: 14px; font-weight: 500; min-height: 2.6em; }
+  .dish .row { display: flex; align-items: center; justify-content: space-between; }
+  .dish .price { font-family: var(--display); font-size: 24px; color: var(--orange); }
+  .add { width: 44px; height: 44px; border-radius: 14px; background: var(--orange); color: #fff; border: 0; font-size: 24px; display: grid; place-items: center; cursor: pointer; box-shadow: 0 6px 14px rgba(234,91,47,.3); }
+  .badge { position: absolute; top: 12px; right: 12px; background: var(--brown-700); color: #fff; font-size: 12px; font-weight: 800; border-radius: 99px; padding: 4px 10px; }
+
+  /* ========== ④ HOW TO ORDER ========== */
+  .ways { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+  .way { background: #fff; border-radius: 28px; padding: 26px 22px; border: 1.5px solid var(--line); display: grid; gap: 14px; align-content: start; position: relative; }
+  .way .icon { width: 64px; height: 64px; border-radius: 20px; background: var(--peach); display: grid; place-items: center; }
+  .way h3 { font-family: var(--display); font-size: 26px; font-weight: 400; }
+  .way ol { padding-inline-start: 20px; display: grid; gap: 6px; color: var(--muted); font-weight: 500; line-height: 1.6; }
+  .way .num { position: absolute; top: 18px; left: 20px; font-family: var(--display); font-size: 54px; color: var(--peach); line-height: 1; }
+  .way.featured { background: var(--orange); color: #fff; border-color: var(--orange); box-shadow: 8px 8px 0 var(--brown-700); }
+  .way.featured .icon { background: rgba(255,255,255,.18); } .way.featured ol { color: #FFE3D6; } .way.featured .num { color: rgba(255,255,255,.22); }
+
+  /* ========== ⑤ OFFER TICKET ========== */
+  .offer { padding-block: clamp(30px, 5vw, 60px); }
+  .ticket { position: relative; display: grid; grid-template-columns: 1.3fr 1fr; align-items: center; gap: 24px; background: var(--brown-700); color: #fff;
+    border-radius: 28px; padding: clamp(24px, 4vw, 44px); overflow: hidden;
+    -webkit-mask: radial-gradient(circle 18px at 0 50%, #0000 98%, #000) , radial-gradient(circle 18px at 100% 50%, #0000 98%, #000);
+    -webkit-mask-composite: source-in; mask-composite: intersect; }
+  .ticket .h2 { color: var(--cream-ink); }
+  .ticket .lead { color: #D9C6BA; }
+  .ticket .combo { display: flex; gap: 10px; flex-wrap: wrap; }
+  .ticket .combo span { background: rgba(255,255,255,.08); border: 1px dashed rgba(255,255,255,.3); border-radius: 12px; padding: 8px 12px; font-weight: 700; }
+  .ticket .bigprice { font-family: var(--display); font-size: clamp(56px, 8vw, 110px); color: var(--orange-400); line-height: 1; text-align: center; }
+  .ticket .bigprice small { display: block; font-size: .28em; color: #D9C6BA; font-family: var(--body); font-weight: 700; }
+
+  /* ========== ⑥ CATEGORIES ========== */
+  .cats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+  .cat { background: #fff; border: 1.5px solid var(--line); border-radius: 22px; padding: 18px 14px; display: grid; justify-items: center; gap: 10px; text-align: center; font-weight: 800; transition: .2s; }
+  .cat:hover { border-color: var(--orange); transform: translateY(-3px); }
+  .cat .ic { width: 64px; height: 64px; border-radius: 50%; background: var(--orange); display: grid; place-items: center; }
+  .cat small { color: var(--muted); font-weight: 600; font-size: 13px; }
+  .cat.big { grid-column: span 2; grid-row: span 2; background: var(--orange); color: #fff; border-color: var(--orange); align-content: center; }
+  .cat.big .ic { width: 110px; height: 110px; background: var(--cream-ink); }
+  .cat.big small { color: #FFE3D6; }
+  .cat.big .nm { font-family: var(--display); font-size: 36px; font-weight: 400; }
+
+  /* ========== ⑦ VISIT US ========== */
+  .visit-grid { display: grid; grid-template-columns: 1fr 1.1fr; gap: 24px; align-items: stretch; }
+  .info { display: grid; gap: 14px; align-content: start; }
+  .info-row { display: flex; gap: 14px; align-items: flex-start; background: #fff; border: 1.5px solid var(--line); border-radius: 18px; padding: 16px; }
+  .info-row .ic { width: 44px; height: 44px; flex: none; border-radius: 14px; background: var(--peach); display: grid; place-items: center; }
+  .info-row b { display: block; font-weight: 800; margin-bottom: 2px; }
+  .info-row span { color: var(--muted); font-weight: 500; line-height: 1.5; }
+  .open { display: inline-flex; gap: 8px; align-items: center; font-weight: 800; color: #1F7A3A; }
+  .open i { width: 9px; height: 9px; border-radius: 50%; background: #2DBE5B; box-shadow: 0 0 0 4px rgba(45,190,91,.18); }
+  .map { position: relative; border-radius: 28px; overflow: hidden; min-height: 320px; background: var(--peach); border: 1.5px solid var(--line); }
+  .map svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .pin { position: absolute; top: 44%; left: 50%; translate: -50% -100%; display: grid; justify-items: center; gap: 6px; }
+  .pin .bub { background: var(--brown-700); color: #fff; font-weight: 800; border-radius: 12px; padding: 8px 12px; font-size: 14px; white-space: nowrap; }
+  .pin .dot { width: 54px; height: 54px; border-radius: 50% 50% 50% 0; rotate: -45deg; background: var(--orange); display: grid; place-items: center; box-shadow: 0 8px 18px rgba(234,91,47,.4); }
+  .pin .dot span { rotate: 45deg; }
+  .contact-btns { display: flex; gap: 10px; flex-wrap: wrap; }
+
+  /* ========== footer ========== */
+  footer { background: var(--brown-700); color: #E9DCD3; padding-top: 40px; margin-top: 0; overflow: hidden; }
+  .foot { display: flex; justify-content: space-between; gap: 24px; flex-wrap: wrap; padding-bottom: 28px; }
+  .foot .bigword { font-family: var(--display); font-size: clamp(60px, 11vw, 160px); color: var(--orange); line-height: .9; }
+  .foot ul { list-style: none; padding: 0; display: grid; gap: 8px; font-weight: 700; }
+  .foot small { color: #A9958A; }
+  footer .tape { position: relative; rotate: 0deg; translate: none; left: 0; right: 0; }
+
+  /* phone sticky order bar */
+  .sticky-order { display: none; }
+
+  /* ---------- mobile ---------- */
+  @media (max-width: 860px) {
+    .links { display: none; }
+    .hero-grid, .build-grid, .visit-grid, .ticket { grid-template-columns: 1fr; }
+    .hero-text { order: 2; justify-items: center; text-align: center; }
+    .ctas { justify-content: center; width: 100%; } .ctas .btn { flex: 1 1 100%; }
+    .card { order: 1; padding: 11% 5%; } .card::before { border-radius: 28px; box-shadow: 6px 6px 0 var(--brown-700); }
+    .lockup { --fs: 20.5vw; }
+    .tagline { font-size: 44px; }
+    .build { height: 300vh; }
+    .build-grid { gap: 8px; align-content: center; }
+    .build-copy { order: -1; justify-items: center; text-align: center; }
+    .build-copy .lead, .build-steps { display: none; }
+    .stage { width: min(300px, 64vw); }
+    /* phones: only the layer that is landing right now shows its name, above the stack */
+    .layer-tag { font-size: 13px; padding: 4px 10px 5px; inset-inline-start: auto; right: 50%; top: auto; bottom: 150%; margin: 0; translate: 50% 0;
+      opacity: 0; transition: opacity .2s; }
+    .layer.cur .layer-tag { opacity: 1; }
+    .stage { margin-top: 18px; }
+    .ways { grid-template-columns: 1fr; }
+    .cats { grid-template-columns: repeat(3, 1fr); gap: 10px; }
+    .cat { padding: 14px 8px; font-size: 14px; } .cat .ic { width: 52px; height: 52px; }
+    .cat.big { grid-column: 1 / -1; grid-row: auto; grid-template-columns: auto 1fr; justify-items: start; text-align: start; padding: 18px; }
+    .cat.big .ic { width: 80px; height: 80px; grid-row: span 3; }
+    .ticket .bigprice { text-align: start; }
+    .sticky-order { display: flex; position: fixed; z-index: 40; inset: auto 12px 12px; background: var(--brown-700); color: #fff; border-radius: 18px;
+      padding: 10px 10px 10px 16px; align-items: center; justify-content: space-between; box-shadow: 0 10px 30px rgba(58,36,28,.35); font-weight: 700; }
+    .sticky-order .btn { min-height: 42px; padding: 9px 16px; font-size: 15px; }
+    footer { padding-bottom: 80px; }
+  }
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } html { scroll-behavior: auto; } }
+</style>
+</head>
+<body>
+<script>if (new URLSearchParams(location.search).get('clean')) document.documentElement.classList.add('clean')</script>
+
+<!-- ===================== NAV ===================== -->
+<nav>
+  <div class="wrap">
+    <a class="brand" href="#"><span class="mark"><svg width="24" height="24" viewBox="0 0 24 24" fill="none"><path d="M7 2.5v19" stroke="#fff" stroke-width="3.4" stroke-linecap="round"/><circle cx="13.2" cy="14.6" r="6.3" stroke="#fff" stroke-width="3.4"/></svg></span>بلدنا</a>
+    <div class="links"><a class="on" href="#">الرئيسية</a><a href="#best">الأكثر طلباً</a><a href="#ways">كيف تطلب</a><a href="#cats">المنيو</a><a href="#visit">زورنا</a></div>
+    <a class="cart" href="#" aria-label="السلة"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#4E3127" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 7h14l-1.2 11.2a2 2 0 0 1-2 1.8H8.2a2 2 0 0 1-2-1.8L5 7Z"/><path d="M9 7V6a3 3 0 0 1 6 0v1"/></svg></a>
+  </div>
+</nav>
+
+<!-- ===================== ① HERO ===================== -->
+<header class="hero" data-sec="① Hero">
+  <div class="wrap hero-grid">
+    <div class="hero-text">
+      <span class="label">شاورما طازة كل يوم</span>
+      <p class="tagline">الطعم على أصولـــه</p>
+      <p class="lead">شاورما، كريسبي، ومأكولات شرقية من مطبخ بلدنا في غزة. اطلب من طاولتك أو جهّز طلبك من البيت واستلمه سخن.</p>
+      <div class="ctas"><a class="btn primary" href="#cats">اطلب الآن ‹</a><a class="btn ghost" href="#ways">امسح QR الطاولة</a></div>
+    </div>
+    <div class="card">
+      <span class="sticker" style="--r:-10deg;top:-4%;right:6%">طازة!</span>
+      <span class="sticker" style="--r:6deg;bottom:-5%;right:10%;background:#fff">سخنة من الصاج</span>
+      <span class="sticker" style="--r:-6deg;top:-4%;left:8%;background:var(--brown-700);color:#fff;box-shadow:4px 4px 0 var(--orange-600)">+ ثومية</span>
+      <h1 class="lockup" aria-label="بلدنا">
+        <span class="word" aria-hidden="true">بلدنـــــ</span>
+        <span class="spit" aria-hidden="true"><svg viewBox="0 0 124 340"><defs><linearGradient id="mg" x1="0" x2="1"><stop offset="0" stop-color="#7A3F25"/><stop offset=".45" stop-color="#A65A33"/><stop offset=".8" stop-color="#C8743F"/><stop offset="1" stop-color="#E08A4E"/></linearGradient><clipPath id="cc"><path d="M8 66 C8 48 116 48 116 66 L96 266 C94 284 30 284 28 266 Z"/></clipPath></defs><rect x="50" y="0" width="24" height="340" rx="12" fill="#FFF6EF"/><rect x="18" y="44" width="88" height="14" rx="7" fill="#3A241C"/><path d="M8 66 C8 48 116 48 116 66 L96 266 C94 284 30 284 28 266 Z" fill="url(#mg)"/><g clip-path="url(#cc)" fill="none" stroke-linecap="round"><path d="M0 86 q31 10 62 0 t62 0" stroke="#5E2F1B" stroke-width="5" opacity=".5"/><path d="M0 116 q31 9 62 0 t62 0" stroke="#F4A36B" stroke-width="4" opacity=".5"/><path d="M0 146 q31 10 62 0 t62 0" stroke="#5E2F1B" stroke-width="5" opacity=".5"/><path d="M0 176 q31 9 62 0 t62 0" stroke="#F4A36B" stroke-width="4" opacity=".5"/><path d="M0 206 q31 10 62 0 t62 0" stroke="#5E2F1B" stroke-width="5" opacity=".5"/><path d="M0 236 q31 9 62 0 t62 0" stroke="#F4A36B" stroke-width="4" opacity=".5"/><rect class="sheen" x="0" y="40" width="16" height="260" rx="8" fill="#FFE7D2" stroke="none" opacity=".35"/></g><rect x="30" y="290" width="64" height="10" rx="5" fill="#3A241C"/></svg></span>
+        <span class="grill" aria-hidden="true"><svg viewBox="0 0 130 320"><defs><radialGradient id="gg" cx=".55" cy=".5" r=".7"><stop offset="0" stop-color="#FFD2A8"/><stop offset=".35" stop-color="#F07A52"/><stop offset=".75" stop-color="#EA5B2F"/><stop offset="1" stop-color="#C94A1F"/></radialGradient><pattern id="mp" width="10" height="10" patternUnits="userSpaceOnUse"><path d="M0 0H10M0 0V10" stroke="#9E3517" stroke-width="1.6" opacity=".55"/></pattern></defs><rect x="10" y="8" width="100" height="292" rx="16" fill="#3A241C"/><rect class="panel" x="24" y="24" width="72" height="80" rx="8" fill="url(#gg)"/><rect x="24" y="24" width="72" height="80" rx="8" fill="url(#mp)"/><rect class="panel" x="24" y="116" width="72" height="80" rx="8" fill="url(#gg)"/><rect x="24" y="116" width="72" height="80" rx="8" fill="url(#mp)"/><rect class="panel" x="24" y="208" width="72" height="80" rx="8" fill="url(#gg)"/><rect x="24" y="208" width="72" height="80" rx="8" fill="url(#mp)"/><rect x="16" y="300" width="88" height="10" rx="5" fill="#3A241C"/></svg></span>
+      </h1>
+    </div>
+  </div>
+</header>
+<div class="tapes" aria-hidden="true">
+  <div class="tape front"><div class="track" data-items="شاورما|كريسبي|مشاوي|فرشوحة|صاروخ شاورما|الطعم على أصوله"></div></div>
+  <div class="tape back"><div class="track" data-items="فرشوحة دبل الدبل|وجبة زنجر|دبوس كرسبي|فينو شاورما|ألا كينج|ليمون بالنعنع"></div></div>
+</div>
+
+<!-- ===================== ② SANDWICH BUILDS ON SCROLL ===================== -->
+<section class="build" id="build" data-sec="② الساندويش بيتركّب">
+  <div class="build-stick">
+    <div class="wrap build-grid">
+      <div class="build-copy">
+        <span class="label">من الصاج لإيدك</span>
+        <h2 class="h2">فرشوحة شاورما<br>طبقة طبقة</h2>
+        <p class="lead">انزل لتحت وشوف كيف بنجهّزها: خبز صاج سخن، شاورما من السيخ، ثومية بلدنا، ومخلل وبطاطا.</p>
+        <ol class="build-steps" id="steps">
+          <li><i>1</i>خبز صاج</li><li><i>2</i>شاورما من السيخ</li><li><i>3</i>ثومية بلدنا</li><li><i>4</i>مخلل وبطاطا</li><li><i>5</i>تتلف وتنقص</li>
+        </ol>
+        <div class="build-done" id="done"><span class="price-pill">20 ₪</span><a class="btn primary" href="#">أضفها للسلة +</a></div>
+      </div>
+      <div class="stage" id="stage" aria-hidden="true">
+        <!-- layers: bottom → top -->
+        <div class="layer" style="bottom:10%"><svg viewBox="0 0 300 80"><ellipse cx="150" cy="46" rx="146" ry="30" fill="#E9C394" stroke="#3A241C" stroke-width="4"/><ellipse cx="150" cy="40" rx="134" ry="22" fill="#F4D6AE"/><g fill="#C9935A"><circle cx="80" cy="40" r="4"/><circle cx="140" cy="34" r="3"/><circle cx="210" cy="44" r="4"/><circle cx="180" cy="30" r="3"/><circle cx="110" cy="48" r="3"/></g></svg><span class="layer-tag">خبز صاج</span></div>
+        <div class="layer" style="bottom:22%"><svg viewBox="0 0 300 70"><path d="M20 40 q20 -26 45 -6 q22 -24 45 0 q22 -26 45 -2 q24 -24 46 0 q22 -22 46 4 q14 18 -10 26 H30 q-26 -6 -10 -22Z" fill="#A65A33" stroke="#3A241C" stroke-width="4" stroke-linejoin="round"/><path d="M48 38 q14 -10 28 0 M120 34 q14 -10 28 0 M196 36 q14 -10 28 0" stroke="#5E2F1B" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M70 46 q10 -6 20 0 M150 44 q10 -6 20 0" stroke="#F4A36B" stroke-width="4" fill="none" stroke-linecap="round"/></svg><span class="layer-tag">شاورما <b>من السيخ</b></span></div>
+        <div class="layer" style="bottom:33%"><svg viewBox="0 0 300 50"><path d="M30 28 q16 -16 34 -2 q14 14 30 -2 q18 -16 34 0 q16 14 32 -2 q18 -14 34 2 q16 14 34 -4 q14 -8 22 4 q4 16 -20 16 H44 q-26 0 -14 -12Z" fill="#FFFDF8" stroke="#3A241C" stroke-width="4" stroke-linejoin="round"/></svg><span class="layer-tag">ثومية <b>بلدنا</b></span></div>
+        <div class="layer" style="bottom:40%"><svg viewBox="0 0 300 60"><g stroke="#3A241C" stroke-width="3.5"><ellipse cx="70" cy="32" rx="26" ry="12" fill="#B7B06A"/><ellipse cx="128" cy="26" rx="26" ry="12" fill="#C8C27C"/><ellipse cx="236" cy="30" rx="24" ry="11" fill="#B7B06A"/></g><g stroke="#3A241C" stroke-width="3.5" fill="#F7B26A"><rect x="150" y="20" width="62" height="14" rx="5" transform="rotate(-8 150 20)"/><rect x="40" y="10" width="58" height="13" rx="5" transform="rotate(10 40 10)"/><rect x="176" y="34" width="60" height="13" rx="5" transform="rotate(6 176 34)"/></g></svg><span class="layer-tag">مخلل <b>وبطاطا</b></span></div>
+        <div class="layer" style="bottom:46%"><svg viewBox="0 0 300 120"><path d="M8 100 C8 30 292 30 292 100 Q150 120 8 100Z" fill="#E9C394" stroke="#3A241C" stroke-width="4"/><path d="M30 92 C40 48 260 48 270 92" fill="none" stroke="#F4D6AE" stroke-width="10" stroke-linecap="round"/><g fill="#B7773F" opacity=".8"><path d="M70 70 l18 -6 l-4 10 z"/><path d="M150 58 l18 -6 l-4 10 z"/><path d="M220 72 l18 -6 l-4 10 z"/></g></svg><span class="layer-tag">تتلف <b>وتنقص</b> على الصاج</span></div>
+        <span class="sticker" id="hotSticker" style="--r:-8deg;top:6%;right:0;opacity:0;transition:.3s">سخنة!</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== ③ BEST SELLERS ===================== -->
+<section class="best" id="best" data-sec="③ الأكثر طلباً">
+  <div class="wrap">
+    <div class="sec-head"><span class="label">الأكثر طلباً</span><h2 class="h2">اللي الكل بطلبه</h2></div>
+    <div class="rail" id="rail"></div>
+  </div>
+</section>
+
+<!-- ===================== ④ HOW TO ORDER ===================== -->
+<section id="ways" data-sec="④ كيف تطلب؟">
+  <div class="wrap">
+    <div class="sec-head"><span class="label">كيف تطلب؟</span><h2 class="h2">ثلاث طرق، وكلها بسيطة</h2><p class="lead">وبتدفع عن طريق التحويل وبترفع صورة الإيصال، والكاشير بأكّد على طول.</p></div>
+    <div class="ways">
+      <article class="way featured"><span class="num">1</span>
+        <span class="icon"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><path d="M14 14h3v3M21 14v.01M14 21h7v-4"/></svg></span>
+        <h3>بالمطعم: من طاولتك</h3><ol><li>امسح الـ QR اللي عالطاولة</li><li>اختار وأكّد الطلب</li><li>بيوصلك عالطاولة، وبتقدر تنادي الويتر من جوالك</li></ol></article>
+      <article class="way"><span class="num">2</span>
+        <span class="icon"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#C94A1F" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 8h14l-1.4 11a2 2 0 0 1-2 1.8H8.4a2 2 0 0 1-2-1.8L5 8Z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg></span>
+        <h3>استلام من المطعم</h3><ol><li>اطلب من المنيو</li><li>حوّل وارفع الإيصال</li><li>بنحكيلك «جاهز» وبتيجي تستلم</li></ol></article>
+      <article class="way"><span class="num">3</span>
+        <span class="icon"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#C94A1F" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 2h6"/></svg></span>
+        <h3>طلب مسبق من البيت</h3><ol><li>اختار وقت الاستلام</li><li>ادفع وارفع الإيصال</li><li>لما توصل اضغط «وصلت»، وبنجهّزه سخن</li></ol></article>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== ⑤ OFFER ===================== -->
+<section class="offer" data-sec="⑤ عرض / وجبة توفير">
+  <div class="wrap">
+    <div class="ticket">
+      <div style="display:grid;gap:14px;justify-items:start">
+        <span class="label">وجبة التوفير</span>
+        <h2 class="h2">وجبة شاورما لشخص</h2>
+        <p class="lead">كل اللي بتحتاجه بوجبة وحدة. (مثال للتصميم، المحتوى بيحدده المطعم.)</p>
+        <div class="combo"><span>ساندويش شاورما</span><span>+ بطاطا</span><span>+ ثومية</span><span>+ مشروب</span></div>
+      </div>
+      <div class="bigprice">30 ₪<small>بدل ما تطلبهم لحال</small><a class="btn primary" href="#" style="margin-top:14px">اطلبها هلأ</a></div>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== ⑥ CATEGORIES ===================== -->
+<section id="cats" data-sec="⑥ أقسام المنيو">
+  <div class="wrap">
+    <div class="sec-head"><span class="label">المنيو</span><h2 class="h2">شو نفسك اليوم؟</h2></div>
+    <div class="cats" id="catGrid"></div>
+  </div>
+</section>
+
+<!-- ===================== ⑦ VISIT US ===================== -->
+<section id="visit" data-sec="⑦ زورنا" style="background:#fff">
+  <div class="wrap">
+    <div class="sec-head"><span class="label">زورنا</span><h2 class="h2">بنستناك ببلدنا</h2></div>
+    <div class="visit-grid">
+      <div class="info">
+        <div class="info-row"><span class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#C94A1F" stroke-width="2" stroke-linecap="round"><path d="M12 21s-7-6.2-7-12a7 7 0 0 1 14 0c0 5.8-7 12-7 12Z"/><circle cx="12" cy="9" r="2.5"/></svg></span><div><b>العنوان</b><span>غزة - الرمال، الجندي المجهول، شارع عبد القادر الحسيني</span></div></div>
+        <div class="info-row"><span class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#C94A1F" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span><div><b>ساعات الدوام</b><span class="open"><i></i>مفتوح الآن</span><br><span>(الساعات الحقيقية بانتظار تأكيد المطعم)</span></div></div>
+        <div class="info-row"><span class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#C94A1F" stroke-width="2" stroke-linecap="round"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></svg></span><div><b>للطلب والحجز</b><span dir="ltr">0597766566</span><br><span>متوفر خدمة التوصيل (بانتظار التأكيد)</span></div></div>
+        <div class="contact-btns"><a class="btn primary" href="https://wa.me/970597766566">واتساب</a><a class="btn dark" href="tel:0597766566">اتصل فينا</a><a class="btn ghost" href="https://www.instagram.com/baladna.rest">إنستغرام</a></div>
+      </div>
+      <div class="map" aria-label="خريطة توضيحية">
+        <svg viewBox="0 0 600 400" preserveAspectRatio="xMidYMid slice"><rect width="600" height="400" fill="#FBE3D3"/><g stroke="#fff" stroke-linecap="round"><path d="M-20 120 L640 60" stroke-width="26"/><path d="M-20 300 L640 250" stroke-width="20"/><path d="M180 -20 L260 420" stroke-width="22"/><path d="M430 -20 L390 420" stroke-width="16"/></g><g fill="#F6D2BC"><rect x="40" y="150" width="110" height="80" rx="10"/><rect x="300" y="110" width="70" height="110" rx="10"/><rect x="460" y="120" width="110" height="90" rx="10"/><rect x="60" y="320" width="90" height="60" rx="10"/><rect x="460" y="290" width="100" height="80" rx="10"/></g><text x="512" y="52" font-family="Tajawal" font-size="16" fill="#C94A1F" font-weight="700">شارع عبد القادر الحسيني</text></svg>
+        <div class="pin"><span class="bub">مطعم بلدنا</span><span class="dot"><span><svg width="22" height="22" viewBox="0 0 24 24" fill="none"><path d="M7 2.5v19" stroke="#fff" stroke-width="3.4" stroke-linecap="round"/><circle cx="13.2" cy="14.6" r="6.3" stroke="#fff" stroke-width="3.4"/></svg></span></span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== FOOTER ===================== -->
+<footer data-sec="⑧ Footer">
+  <div class="wrap foot">
+    <div><div class="bigword">بلدنـــا</div><small>الطعم على أصوله · غزة</small></div>
+    <ul><li>المنيو</li><li>اطلب للاستلام</li><li>تتبّع طلبي</li><li>تواصل</li></ul>
+    <ul><li dir="ltr">0597766566</li><li>@baladna.rest</li><li>Baladna.Rest</li></ul>
+  </div>
+  <div class="tape front"><div class="track" data-items="شاورما|كريسبي|مشاوي|فرشوحة|الطعم على أصوله"></div></div>
+</footer>
+
+<div class="sticky-order"><span>طلبك: 2 أصناف · 32 ₪</span><a class="btn primary" href="#">كمّل الطلب</a></div>
+
+<script>
+  // tapes
+  document.querySelectorAll('.track').forEach(t => {
+    const html = t.dataset.items.split('|').map(s => `<span class="item">${s}</span>`).join('');
+    t.innerHTML = html.repeat(4);
+  });
+
+  // ③ best sellers (real names & prices from docs/menu-data.json)
+  const icons = {
+    shawarma: '<svg viewBox="0 0 64 64" fill="none" stroke="#C94A1F" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M32 4v56"/><path d="M16 14c0-4 32-4 32 0l-5 30c-1 4-21 4-22 0z" fill="#fff"/><path d="M18 22h28M20 30h24M22 38h20"/></svg>',
+    wrap: '<svg viewBox="0 0 64 64" fill="none" stroke="#C94A1F" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M10 46 L40 10 C48 4 60 16 54 24 L18 54 C12 58 6 52 10 46Z" fill="#fff"/><path d="M22 36 l10 10M30 28 l10 10"/></svg>',
+    crispy: '<svg viewBox="0 0 64 64" fill="none" stroke="#C94A1F" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M38 8c12 0 20 10 16 22-3 9-13 12-20 10L20 52a5 5 0 1 1-8-6l12-12c-3-8 1-26 14-26Z" fill="#fff"/><path d="M36 18l2 3M44 16l1 3M46 26l3 1"/></svg>',
+    burger: '<svg viewBox="0 0 64 64" fill="none" stroke="#C94A1F" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M10 28c0-12 44-12 44 0z" fill="#fff"/><path d="M8 36h48M10 44h44c0 6-4 8-8 8H18c-4 0-8-2-8-8Z"/></svg>',
+    drink: '<svg viewBox="0 0 64 64" fill="none" stroke="#C94A1F" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M18 16h28l-4 42H22z" fill="#fff"/><path d="M34 16l6-10M20 30h24"/></svg>',
+    plate: '<svg viewBox="0 0 64 64" fill="none" stroke="#C94A1F" stroke-width="3" stroke-linecap="round"><circle cx="32" cy="34" r="22" fill="#fff"/><circle cx="32" cy="34" r="13"/><path d="M8 8v16M4 8v8a4 4 0 0 0 8 0V8M56 8c-4 0-6 6-6 12h6v20"/></svg>',
+    grill: '<svg viewBox="0 0 64 64" fill="none" stroke="#C94A1F" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M8 26h48c0 14-10 22-24 22S8 40 8 26Z" fill="#fff"/><path d="M20 48l-6 10M44 48l6 10M22 18c0-4 4-4 4-8M32 18c0-4 4-4 4-8M42 18c0-4 4-4 4-8"/></svg>',
+    cake: '<svg viewBox="0 0 64 64" fill="none" stroke="#C94A1F" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M10 34h44v20H10z" fill="#fff"/><path d="M10 42c6 4 10-4 16 0s10-4 16 0 8-4 12 0M18 34v-8M32 34v-8M46 34v-8M18 20v-2M32 20v-2M46 20v-2"/></svg>',
+    pizza: '<svg viewBox="0 0 64 64" fill="none" stroke="#C94A1F" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M32 58 6 12c16-8 36-8 52 0z" fill="#fff"/><circle cx="26" cy="24" r="3"/><circle cx="38" cy="30" r="3"/><circle cx="31" cy="40" r="3"/></svg>',
+    salad: '<svg viewBox="0 0 64 64" fill="none" stroke="#C94A1F" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M6 30h52c0 14-12 24-26 24S6 44 6 30Z" fill="#fff"/><path d="M18 30c0-8 6-12 12-10M30 30c2-10 12-12 18-6M42 30c0-4 6-6 8-2"/></svg>'
+  };
+  const best = [
+    { n: 'صاروخ شاورما', p: 35, d: 'الأطول عنا، للجوعانين جد', i: 'shawarma', b: 'نجم بلدنا' },
+    { n: 'فرشوحة دبل الدبل', p: 27, d: 'دبل شاورما على خبز صاج', i: 'wrap' },
+    { n: 'وجبة زنجر', p: 50, d: 'زنجر مقرمش + بطاطا + مشروب', i: 'crispy', b: 'مقرمش' },
+    { n: 'بيتا شاورما', p: 12, d: 'الخفيفة السريعة', i: 'shawarma' },
+    { n: 'ألا كينج', p: 30, d: 'ساندويش دجاج بالصوص الأبيض', i: 'burger' },
+    { n: 'ليمون بالنعنع', p: 15, d: 'بارد ومنعش', i: 'drink' }
+  ];
+  document.getElementById('rail').innerHTML = best.map(x => `
+    <article class="dish">${x.b ? `<span class="badge">${x.b}</span>` : ''}
+      <div class="art">${icons[x.i]}</div>
+      <h3>${x.n}</h3><p>${x.d}</p>
+      <div class="row"><span class="price">${x.p ? x.p + ' ₪' : '— ₪'}</span><button class="add" aria-label="أضف ${x.n}">+</button></div>
+    </article>`).join('');
+
+  // ⑥ categories (from the API: 11 categories)
+  const cats = [
+    ['الشاورما', 16, 'shawarma', true], ['شاورما ضاني', 4, 'wrap'], ['الساندويتشات', 13, 'burger'], ['كرسبي', 5, 'crispy'],
+    ['الوجبات', 6, 'plate'], ['المشاوي', 2, 'grill'], ['الشرقي', null, 'plate'], ['البيتزا', 2, 'pizza'],
+    ['السلطات', 8, 'salad'], ['كيك بلدنا', 3, 'cake'], ['العصائر والمشروبات', 4, 'drink']
+  ];
+  document.getElementById('catGrid').innerHTML = cats.map(([n, c, i, big]) => `
+    <a class="cat${big ? ' big' : ''}" href="#"><span class="ic">${icons[i].replace('#fff', big ? '#fff' : '#FBE3D3').replace(/stroke="#C94A1F"/, big ? 'stroke="#C94A1F"' : 'stroke="#fff"')}</span>
+    <span class="nm">${n}</span><small>${c ? c + ' أصناف' : 'أطباق بيتية'}</small>${big ? '<small>الأكثر طلباً عنا</small>' : ''}</a>`).join('');
+  document.querySelectorAll('.cat .ic svg').forEach(s => { s.setAttribute('width', '60%'); });
+
+  // ② scroll-driven sandwich build
+  const section = document.getElementById('build');
+  const layers = [...document.querySelectorAll('#stage .layer')];
+  const steps = [...document.querySelectorAll('#steps li')];
+  const done = document.getElementById('done');
+  const hot = document.getElementById('hotSticker');
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function onScroll() {
+    const r = section.getBoundingClientRect();
+    const total = section.offsetHeight - innerHeight;
+    const p = reduce ? 1 : Math.min(1, Math.max(0, -r.top / total));
+    const n = layers.length;
+    layers.forEach((el, i) => {
+      const t = Math.min(1, Math.max(0, (p * (n + 0.6)) - i));
+      const ease = 1 - Math.pow(1 - t, 3);
+      el.style.transform = `translateY(${(1 - ease) * -55}vh) rotate(${(1 - ease) * (i % 2 ? 8 : -8)}deg)`;
+      el.style.opacity = t > 0 ? Math.min(1, t * 2) : 0;
+      steps[i] && steps[i].classList.toggle('on', t >= 1);
+      el.dataset.t = t;
+    });
+    // phones: label only the top-most layer that has started landing
+    const cur = layers.map(l => +l.dataset.t > 0).lastIndexOf(true);
+    layers.forEach((el, i) => el.classList.toggle('cur', i === cur && p <= 0.92));
+    const finished = p > 0.92;
+    done.classList.toggle('on', finished);
+    hot.style.opacity = finished ? 1 : 0;
+  }
+  addEventListener('scroll', onScroll, { passive: true });
+  addEventListener('resize', onScroll);
+  onScroll();
+</script>
+</body>
+</html>

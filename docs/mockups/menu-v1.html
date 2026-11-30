@@ -1,0 +1,633 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>بلدنا — المنيو (prototype v1)</title>
+<style>
+  @font-face { font-family: 'Lalezar'; src: url(fonts/lalezar-ar.woff2) format('woff2'); font-display: block; }
+  @font-face { font-family: 'Tajawal'; font-weight: 500; src: url(fonts/tajawal-500-ar.woff2) format('woff2'); }
+  @font-face { font-family: 'Tajawal'; font-weight: 700; src: url(fonts/tajawal-700-ar.woff2) format('woff2'); }
+  @font-face { font-family: 'Tajawal'; font-weight: 800; src: url(fonts/tajawal-800-ar.woff2) format('woff2'); }
+  :root {
+    --orange: #EA5B2F; --orange-600: #C94A1F; --orange-400: #F07A52; --peach: #FBE3D3; --cream-ink: #FFF6EF;
+    --brown: #4E3127; --brown-700: #3A241C; --char: #241612; --cream: #F7F2EE; --muted: #5C5C5C; --line: #E8E4E1;
+    --display: 'Lalezar', sans-serif; --body: 'Tajawal', 'Segoe UI', sans-serif; --pad: clamp(16px, 4vw, 48px); --max: 1180px;
+    --ease: cubic-bezier(.22,1,.36,1);
+  }
+  * { box-sizing: border-box; margin: 0; }
+  html, body { overflow-x: clip; }
+  html { scroll-behavior: smooth; scroll-padding-top: 130px; }
+  body { background: var(--cream); color: var(--brown); font-family: var(--body); padding-bottom: 90px; }
+  a { color: inherit; text-decoration: none; }
+  button { font-family: inherit; }
+  .wrap { max-width: var(--max); margin-inline: auto; padding-inline: var(--pad); }
+
+  [data-sec] { position: relative; }
+  [data-sec]::before { content: attr(data-sec); position: absolute; z-index: 20; top: 10px; left: 10px; background: #1A1A1A; color: #fff;
+    font: 700 12px/1 system-ui, sans-serif; padding: 6px 10px; border-radius: 99px; direction: ltr; pointer-events: none; }
+  .clean [data-sec]::before { display: none; }
+
+  /* shared */
+  .label { display: inline-block; background: var(--orange); color: #fff; font-weight: 800; font-size: 15px; padding: 7px 20px 15px; clip-path: polygon(0 0,100% 0,100% 72%,50% 100%,0 72%); border-radius: 6px; }
+  .cat-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 14px; flex-wrap: wrap; margin-bottom: 22px; }
+  .cat-head .t { display: grid; gap: 8px; justify-items: start; }
+  .cat-head h2 { font-family: var(--display); font-size: clamp(34px, 4.4vw, 56px); font-weight: 400; line-height: 1.05; display: flex; align-items: center; gap: 12px; }
+  .cat-head h2 .ic { width: 1.1em; height: 1.1em; flex: none; }
+  .cat-head p { color: var(--muted); font-weight: 600; }
+  .sticker { display: inline-block; font-family: var(--display); font-size: 19px; padding: 5px 16px 7px; border-radius: 99px; border: 3px solid var(--brown-700);
+    box-shadow: 4px 4px 0 var(--brown-700); background: var(--peach); color: var(--orange-600); white-space: nowrap; rotate: var(--r, -5deg); }
+  .price { font-family: var(--display); color: var(--orange); font-size: 22px; line-height: 1; white-space: nowrap; }
+  .add { width: 44px; height: 44px; flex: none; border-radius: 14px; border: 0; background: var(--orange); color: #fff; font-size: 24px; display: grid; place-items: center; cursor: pointer;
+    box-shadow: 0 6px 14px rgba(234,91,47,.28); transition: transform .15s; }
+  .add:active { transform: scale(.9); }
+  .add.light { background: #fff; color: var(--orange); box-shadow: none; }
+  .sec { padding-block: clamp(40px, 6vw, 72px); }
+  .seg { display: inline-flex; background: var(--cream); border: 1.5px solid var(--line); border-radius: 12px; padding: 3px; gap: 2px; }
+  .seg button { border: 0; background: transparent; border-radius: 9px; padding: 7px 12px; font-weight: 800; font-size: 14px; color: var(--muted); cursor: pointer; min-height: 36px; }
+  .seg button.on { background: var(--orange); color: #fff; }
+
+  /* ---------- page header + sticky tabs ---------- */
+  .top { padding-top: 22px; }
+  .top h1 { font-family: var(--display); font-size: clamp(42px, 6vw, 76px); font-weight: 400; line-height: 1; }
+  .top p { color: var(--muted); font-weight: 600; margin-top: 8px; }
+  .search { margin-top: 18px; display: flex; align-items: center; gap: 10px; background: #fff; border: 1.5px solid var(--line); border-radius: 16px; padding: 0 16px; min-height: 52px; max-width: 520px; }
+  .search input { border: 0; outline: 0; font: 600 16px var(--body); flex: 1; background: transparent; color: var(--brown); }
+  .tabs { position: sticky; top: 0; z-index: 30; background: color-mix(in srgb, var(--cream) 92%, transparent); backdrop-filter: blur(8px); margin-top: 18px; border-bottom: 1px solid var(--line); }
+  .tabs .wrap { display: flex; gap: 8px; overflow-x: auto; padding-block: 12px; scrollbar-width: none; }
+  .tab { display: inline-flex; align-items: center; gap: 7px; flex: none; border-radius: 99px; padding: 8px 14px; font-weight: 800; font-size: 15px; background: #fff; border: 1.5px solid var(--line); white-space: nowrap; transition: .2s; }
+  .tab svg { width: 20px; height: 20px; }
+  .tab.on { background: var(--orange); border-color: var(--orange); color: #fff; }
+  .tab.on svg * { stroke: #fff; }
+
+  /* ========== ① SHAWARMA: star card + printed-menu list ========== */
+  .shaw-grid { display: grid; grid-template-columns: 1fr 1.3fr; gap: 26px; align-items: start; }
+  .star { position: sticky; top: 120px; background: var(--orange); color: #fff; border-radius: 32px; padding: 24px; box-shadow: 8px 8px 0 var(--brown-700); display: grid; gap: 12px; overflow: hidden; }
+  .star .badge { justify-self: start; background: var(--brown-700); border-radius: 99px; padding: 5px 12px; font-weight: 800; font-size: 13px; }
+  .star .art { height: 220px; display: grid; place-items: center; position: relative; }
+  .star .art svg { height: 100%; }
+  .star h3 { font-family: var(--display); font-size: 40px; font-weight: 400; line-height: 1; }
+  .star p { color: #FFE3D6; font-weight: 600; }
+  .star .row { display: flex; align-items: center; justify-content: space-between; }
+  .star .price { color: #fff; font-size: 40px; }
+  .star .sticker { position: absolute; top: 70px; left: 18px; }
+  .menu-list { display: grid; gap: 22px; }
+  .group h4 { font-weight: 800; font-size: 15px; color: var(--orange-600); margin-bottom: 6px; display: flex; gap: 8px; align-items: center; }
+  .group h4::after { content: ''; flex: 1; height: 2px; background: var(--peach); }
+  .line { display: flex; align-items: center; gap: 10px; padding: 9px 0; border-bottom: 1px dashed #E2D6CE; }
+  .line .nm { font-weight: 800; font-size: 17px; }
+  .line .dots { flex: 1; border-bottom: 2px dotted #D9C9BE; translate: 0 -4px; min-width: 20px; }
+  .line .cap { background: var(--peach); border-radius: 99px; padding: 6px 12px 3px; }
+  .line .add { width: 38px; height: 38px; border-radius: 12px; font-size: 20px; }
+  .tagx { font-size: 11px; font-weight: 800; background: var(--brown-700); color: #fff; border-radius: 99px; padding: 2px 8px; }
+
+  /* ========== ② LAMB: premium dark band ========== */
+  .lamb { background: var(--brown-700); color: #fff; }
+  .lamb .cat-head p { color: #D9C6BA; }
+  .lamb-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+  .lc { border: 1.5px solid rgba(255,255,255,.14); border-radius: 24px; padding: 18px; display: grid; gap: 10px; background: linear-gradient(160deg, rgba(255,255,255,.06), transparent); }
+  .lc .ic { width: 54px; height: 54px; border-radius: 16px; background: rgba(240,122,82,.16); display: grid; place-items: center; }
+  .lc h3 { font-family: var(--display); font-size: 24px; font-weight: 400; }
+  .lc .row { display: flex; justify-content: space-between; align-items: center; }
+  .lc .price { color: var(--orange-400); font-size: 28px; }
+  .lc.kilo { background: var(--orange); border-color: var(--orange); }
+  .lc.kilo .price { color: #fff; } .lc.kilo .ic { background: rgba(255,255,255,.2); }
+
+  /* ========== ③ SANDWICHES: icon grid ========== */
+  .sand-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 12px; }
+  .sc { background: #fff; border: 1.5px solid var(--line); border-radius: 22px; padding: 14px; display: grid; gap: 10px; transition: transform .2s var(--ease), border-color .2s; }
+  .sc:hover { transform: translateY(-3px); border-color: var(--orange); }
+  .sc .ic { height: 84px; border-radius: 16px; background: var(--peach); display: grid; place-items: center; }
+  .sc .ic svg { height: 60%; }
+  .sc h3 { font-weight: 800; font-size: 16px; min-height: 2.4em; line-height: 1.2; }
+  .sc .row { display: flex; justify-content: space-between; align-items: center; }
+  .sc .add { width: 38px; height: 38px; font-size: 20px; border-radius: 12px; }
+
+  /* ========== ④ CRISPY: meal boxes ========== */
+  .crispy { background: repeating-linear-gradient(-45deg, #FDF0E7 0 22px, #fff 22px 44px); }
+  .box-row { display: grid; grid-template-columns: repeat(5, 1fr); gap: 14px; }
+  .box { position: relative; background: #fff; border: 2.5px solid var(--brown-700); border-radius: 14px 14px 26px 26px; padding: 0 14px 14px; display: grid; gap: 10px; box-shadow: 6px 6px 0 var(--brown-700); }
+  .box .lid { margin-inline: -14px; height: 70px; background: repeating-linear-gradient(90deg, var(--orange) 0 18px, #fff 18px 36px); border-radius: 11px 11px 0 0; border-bottom: 2.5px solid var(--brown-700);
+    display: grid; place-items: center; }
+  .box .pcs { background: var(--brown-700); color: #fff; font-family: var(--display); font-size: 26px; border-radius: 14px; padding: 2px 14px 6px; line-height: 1.2; }
+  .box .pcs small { font-family: var(--body); font-size: 13px; font-weight: 800; }
+  .box h3 { font-family: var(--display); font-size: 22px; font-weight: 400; line-height: 1.15; }
+  .box .row { display: flex; justify-content: space-between; align-items: center; }
+  .box .q { color: var(--muted); font-size: 12px; font-weight: 700; }
+
+  /* ========== ⑤ MEALS: wide plates ========== */
+  .meal-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; }
+  .mc { display: grid; grid-template-columns: 96px 1fr auto; gap: 14px; align-items: center; background: #fff; border: 1.5px solid var(--line); border-radius: 24px; padding: 12px; }
+  .plate { width: 96px; height: 96px; border-radius: 50%; background: radial-gradient(circle, #fff 52%, var(--peach) 53% 68%, #fff 69%); border: 2px solid var(--line); display: grid; place-items: center; }
+  .plate svg { width: 46%; }
+  .mc h3 { font-weight: 800; font-size: 17px; }
+  .mc p { color: var(--muted); font-size: 14px; font-weight: 600; margin-top: 2px; }
+  .mc .side { display: grid; justify-items: end; gap: 8px; }
+
+  /* ========== ⑥ SHARQI: homey table by size ========== */
+  .sharqi { background: #FFF9F4; border-block: 1.5px solid var(--line);
+    background-image: radial-gradient(circle at 1px 1px, rgba(201,74,31,.12) 1px, transparent 0); background-size: 18px 18px; }
+  .sh-tabs { margin-bottom: 16px; }
+  /* mobile-first: one card per dish, sizes as a full-width row of chips */
+  .sh-cards { display: grid; gap: 12px; }
+  .sh-card { background: #fff; border: 1.5px solid var(--line); border-radius: 22px; padding: 14px; display: grid; gap: 12px; }
+  .sh-card .top { display: flex; align-items: center; gap: 12px; }
+  .sh-card .dish { width: 52px; height: 52px; flex: none; border-radius: 50%; display: grid; place-items: center;
+    background: radial-gradient(circle, #fff 50%, var(--peach) 51% 70%, #fff 71%); border: 1.5px solid var(--line); }
+  .sh-card .dish svg { width: 52%; }
+  .sh-card h3 { font-weight: 800; font-size: 18px; line-height: 1.3; }
+  .sh-card h3 small { display: block; color: var(--muted); font-weight: 600; font-size: 13px; }
+  .sizes { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 8px; }
+  .size { display: grid; justify-items: center; gap: 2px; min-height: 58px; padding: 7px 4px 6px; border-radius: 14px; border: 1.5px solid var(--line);
+    background: var(--cream); cursor: pointer; transition: background .15s, border-color .15s, transform .15s; }
+  .size span { font-weight: 800; font-size: 13px; color: var(--muted); }
+  .size b { font-family: var(--display); font-weight: 400; font-size: 22px; color: var(--orange-600); line-height: 1; }
+  .size:hover { border-color: var(--orange); }
+  .size:active { transform: scale(.96); }
+  .size.added { background: var(--orange); border-color: var(--orange); } .size.added span, .size.added b { color: #fff; }
+  .reco { display: flex; gap: 8px; align-items: center; background: var(--brown-700); color: #fff; border-radius: 16px; padding: 10px 14px; font-weight: 800; font-size: 14px; margin-bottom: 12px; }
+  .sh-tabs { display: flex; width: 100%; max-width: 420px; }
+  .sh-tabs button { flex: 1; min-height: 44px; font-size: 15px; }
+  @media (min-width: 700px) { .sh-cards { grid-template-columns: repeat(2, 1fr); } }
+  @media (min-width: 1040px) { .sh-cards { grid-template-columns: repeat(3, 1fr); } }
+
+  /* ========== ⑦ GRILLS: charcoal ========== */
+  .grills { background: radial-gradient(70% 90% at 80% 100%, rgba(234,91,47,.35), transparent 60%), var(--char); color: #fff; overflow: hidden; }
+  .grills .cat-head p { color: #CDBCB1; }
+  .gr-row { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
+  .gc { position: relative; border-radius: 28px; padding: 22px; background: rgba(255,255,255,.05); border: 1.5px solid rgba(255,255,255,.12); display: grid; gap: 12px; }
+  .gc h3 { font-family: var(--display); font-size: 32px; font-weight: 400; }
+  .gc p { color: #D9C6BA; font-weight: 600; }
+  .gc .skewers { display: flex; gap: 8px; } .gc .skewers span { border: 1px solid rgba(255,255,255,.2); border-radius: 99px; padding: 4px 10px; font-weight: 700; font-size: 13px; }
+  .gc .row { display: flex; justify-content: space-between; align-items: center; }
+  .gc .price { color: var(--orange-400); font-size: 36px; }
+  .gc .kg { position: absolute; top: 18px; left: 18px; background: var(--orange); border-radius: 12px; padding: 4px 10px; font-family: var(--display); font-size: 18px; }
+  .embers { position: absolute; inset: auto 0 0 0; height: 60px; pointer-events: none; }
+  .embers i { position: absolute; bottom: -6px; width: 6px; height: 6px; border-radius: 50%; background: var(--orange-400); box-shadow: 0 0 10px var(--orange); animation: ember 3.6s linear infinite; opacity: 0; }
+  @keyframes ember { 0% { transform: translateY(0); opacity: 0; } 15% { opacity: 1; } 100% { transform: translateY(-140px) translateX(14px); opacity: 0; } }
+
+  /* ========== ⑧ PIZZA: size picker on the card ========== */
+  .pz-row { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
+  .pz { display: grid; grid-template-columns: 130px 1fr; gap: 16px; align-items: center; background: #fff; border: 1.5px solid var(--line); border-radius: 26px; padding: 16px; }
+  .pz .pie { width: 130px; height: 130px; border-radius: 50%; background: radial-gradient(circle, #F7B26A 55%, #E9C394 56% 70%, #D9A06A 71%); display: grid; place-items: center; border: 3px solid var(--brown-700); }
+  .pz .pie i { width: 12px; height: 12px; border-radius: 50%; background: var(--orange-600); position: absolute; }
+  .pz h3 { font-family: var(--display); font-size: 26px; font-weight: 400; }
+  .pz .row { display: flex; justify-content: space-between; align-items: center; margin-top: 10px; gap: 10px; flex-wrap: wrap; }
+
+  /* ========== ⑨ SALADS: compact two-column list ========== */
+  .sal { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px 22px; }
+  .sal .line .nm { font-size: 16px; font-weight: 700; }
+  .sal .line .price { font-size: 19px; }
+  .sal-sub { margin-top: 18px; display: flex; gap: 10px; flex-wrap: wrap; }
+  .sauce { display: inline-flex; align-items: center; gap: 10px; background: #fff; border: 1.5px solid var(--line); border-radius: 99px; padding: 6px 6px 6px 14px; font-weight: 800; }
+  .sauce .add { width: 34px; height: 34px; border-radius: 99px; font-size: 18px; }
+
+  /* ========== ⑩ CAKE: soft peach ========== */
+  .cake { background: var(--peach); }
+  .cake-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  .ck { background: #fff; border-radius: 30px; padding: 20px; display: grid; gap: 12px; box-shadow: 0 12px 30px rgba(201,74,31,.12); }
+  .ck .ic { height: 110px; border-radius: 22px; background: #FFF4EC; display: grid; place-items: center; }
+  .ck .ic svg { height: 70%; }
+  .ck h3 { font-family: var(--display); font-size: 26px; font-weight: 400; }
+  .ck .row { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+  .flavors { display: flex; gap: 6px; flex-wrap: wrap; }
+  .flavors span { background: var(--peach); color: var(--orange-600); border-radius: 99px; padding: 4px 10px; font-weight: 800; font-size: 13px; }
+  .order-note { margin-top: 16px; display: inline-flex; gap: 10px; align-items: center; background: #fff; border-radius: 16px; padding: 12px 16px; font-weight: 700; }
+
+  /* ========== ⑪ DRINKS: cups ========== */
+  .cups { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+  .cup { background: #fff; border: 1.5px solid var(--line); border-radius: 24px; padding: 16px 12px; display: grid; justify-items: center; gap: 8px; text-align: center; }
+  .cup .glass { width: 64px; height: 84px; position: relative; }
+  .cup .glass .fill { position: absolute; inset: 30% 10% 4% 10%; border-radius: 0 0 14px 14px; clip-path: polygon(0 0,100% 0,88% 100%,12% 100%); animation: slosh 3s ease-in-out infinite; }
+  @keyframes slosh { 50% { clip-path: polygon(0 6%,100% 0,88% 100%,12% 100%); } }
+  .cup .glass svg { position: absolute; inset: 0; }
+  .cup h3 { font-weight: 800; font-size: 16px; }
+  .cup .add { width: 38px; height: 38px; border-radius: 12px; font-size: 20px; }
+
+  /* ---------- item detail sheet ---------- */
+  [hidden] { display: none !important; }
+  #shawList .line, #salList .line, .lc, .sc, .box, .mc, .sh-card, .gc, .pz, .ck, .cup, .star { cursor: pointer; }
+  .sheet-bg { position: fixed; inset: 0; z-index: 70; background: rgba(26,16,12,.5); opacity: 0; transition: opacity .3s; }
+  .sheet-bg.on { opacity: 1; }
+  .sheet { position: fixed; z-index: 80; inset: auto 0 0 0; max-height: 92svh; background: var(--cream); border-radius: 28px 28px 0 0; display: flex; flex-direction: column;
+    transform: translateY(105%); transition: transform .4s var(--ease); box-shadow: 0 -10px 40px rgba(0,0,0,.2); }
+  .sheet.on { transform: none; }
+  .sheet .grab { width: 44px; height: 5px; border-radius: 99px; background: #D8CFC9; margin: 10px auto 0; flex: none; }
+  .sheet .scroll { overflow-y: auto; padding: 10px 18px 16px; display: grid; gap: 18px; }
+  .sheet .hero { position: relative; height: 190px; border-radius: 22px; background: radial-gradient(circle at 30% 25%, rgba(255,255,255,.7), transparent 55%), var(--peach); display: grid; place-items: center; overflow: hidden; }
+  .sheet .hero svg { height: 58%; }
+  .sheet .hero .ph-note { position: absolute; bottom: 10px; right: 12px; font-size: 12px; font-weight: 700; color: var(--orange-600); background: rgba(255,255,255,.8); border-radius: 99px; padding: 3px 10px; }
+  .sheet .x { position: absolute; top: 12px; left: 12px; width: 44px; height: 44px; border-radius: 50%; border: 0; background: #fff; font-size: 18px; cursor: pointer; box-shadow: 0 4px 12px rgba(0,0,0,.12); }
+  .sheet .cat { color: var(--orange-600); font-weight: 800; font-size: 14px; }
+  .sheet h2 { font-family: var(--display); font-size: 34px; font-weight: 400; line-height: 1.1; }
+  .sheet .desc { color: var(--muted); font-weight: 600; line-height: 1.6; }
+  .sheet .blk { display: grid; gap: 10px; }
+  .sheet .blk h4 { font-weight: 800; font-size: 16px; display: flex; justify-content: space-between; align-items: center; }
+  .sheet .blk h4 small { color: var(--muted); font-weight: 700; font-size: 12px; }
+  .sheet .opts { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 8px; }
+  .sheet .opt { min-height: 58px; border-radius: 14px; border: 2px solid var(--line); background: #fff; display: grid; justify-items: center; align-content: center; gap: 2px; cursor: pointer; font: inherit; }
+  .sheet .opt span { font-weight: 800; font-size: 14px; color: var(--brown); }
+  .sheet .opt b { font-family: var(--display); font-weight: 400; font-size: 20px; color: var(--orange-600); line-height: 1; }
+  .sheet .opt[aria-pressed="true"] { border-color: var(--orange); background: #FFF1EA; box-shadow: 0 0 0 3px rgba(234,91,47,.15); }
+  .addon { display: flex; align-items: center; gap: 12px; background: #fff; border: 1.5px solid var(--line); border-radius: 14px; padding: 10px 14px; min-height: 52px; cursor: pointer; font-weight: 800; }
+  .addon input { width: 22px; height: 22px; accent-color: var(--orange); }
+  .addon em { margin-inline-start: auto; font-style: normal; color: var(--orange-600); font-weight: 800; }
+  .sheet textarea { width: 100%; min-height: 70px; border: 1.5px solid var(--line); border-radius: 14px; padding: 12px; font: 600 15px var(--body); background: #fff; resize: vertical; color: var(--brown); }
+  .sheet .foot { flex: none; display: flex; gap: 10px; align-items: center; padding: 12px 18px calc(12px + env(safe-area-inset-bottom)); background: #fff; border-top: 1px solid var(--line); }
+  .qty { display: flex; align-items: center; gap: 4px; background: var(--cream); border-radius: 14px; padding: 4px; }
+  .qty button { width: 40px; height: 40px; border-radius: 11px; border: 0; background: #fff; font-size: 20px; font-weight: 800; color: var(--brown); cursor: pointer; }
+  .qty output { min-width: 28px; text-align: center; font-weight: 800; font-size: 18px; }
+  .sheet .go { flex: 1; min-height: 52px; border: 0; border-radius: 14px; background: var(--orange); color: #fff; font: 800 17px var(--body); cursor: pointer; display: flex; justify-content: space-between; align-items: center; padding: 0 18px; box-shadow: 0 8px 20px rgba(234,91,47,.3); }
+  @media (min-width: 760px) {
+    .sheet { inset: 50% auto auto 50%; width: 520px; max-height: 86vh; border-radius: 28px; transform: translate(-50%, -46%) scale(.96); opacity: 0; transition: transform .3s var(--ease), opacity .25s; pointer-events: none; }
+    .sheet.on { transform: translate(-50%, -50%); opacity: 1; pointer-events: auto; }
+    .sheet .grab { display: none; }
+    .sheet .foot { border-radius: 0 0 28px 28px; }
+  }
+
+  /* ---------- cart bar ---------- */
+  .cartbar { position: fixed; z-index: 40; inset: auto 12px 12px; max-width: 560px; margin-inline: auto; background: var(--brown-700); color: #fff; border-radius: 18px;
+    padding: 10px 10px 10px 16px; display: flex; align-items: center; justify-content: space-between; box-shadow: 0 10px 30px rgba(58,36,28,.35); font-weight: 800; transform: translateY(150%); transition: transform .35s var(--ease); }
+  .cartbar:not(.on) { visibility: hidden; }
+  .cartbar.on { transform: none; }
+  .cartbar .count { display: inline-grid; place-items: center; min-width: 26px; height: 26px; border-radius: 99px; background: var(--orange); margin-inline-end: 8px; }
+  .cartbar .count.pop { animation: pop .35s var(--ease); }
+  @keyframes pop { 50% { transform: scale(1.35); } }
+  .cartbar a { background: var(--orange); border-radius: 12px; padding: 10px 16px; }
+
+  /* ---------- mobile ---------- */
+  @media (max-width: 860px) {
+    .shaw-grid, .meal-grid, .gr-row, .pz-row, .cake-row { grid-template-columns: 1fr; }
+    .star { position: relative; top: 0; } .star .art { height: 160px; }
+    .lamb-row { grid-template-columns: 1fr 1fr; }
+    .sand-grid { grid-template-columns: 1fr 1fr; }
+    .box-row { grid-template-columns: 1fr 1fr; gap: 16px 12px; }
+    .box-row > :first-child { grid-column: 1 / -1; }
+    .mc { grid-template-columns: 72px 1fr auto; } .plate { width: 72px; height: 72px; }
+    .pz { grid-template-columns: 96px 1fr; } .pz .pie { width: 96px; height: 96px; }
+    .sal { grid-template-columns: 1fr; }
+    .cups { grid-template-columns: 1fr 1fr; }
+  }
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } html { scroll-behavior: auto; } }
+</style>
+</head>
+<body>
+<script>if (new URLSearchParams(location.search).get('clean')) document.documentElement.classList.add('clean')</script>
+
+<header class="top wrap">
+  <span class="label">منيو بلدنا</span>
+  <h1 style="margin-top:12px">شو بتحب تاكل اليوم؟</h1>
+  <p>اختار صنفك، وإحنا بنجهّزه سخن. الأسعار بالشيكل.</p>
+  <label class="search"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#C94A1F" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input placeholder="دوّر على صنف… (شاورما، زنجر، منسف)"></label>
+</header>
+
+<nav class="tabs" aria-label="أقسام المنيو"><div class="wrap" id="tabs"></div></nav>
+
+<!-- ① -->
+<section class="sec" id="shawarma" data-sec="① الشاورما">
+  <div class="wrap">
+    <div class="cat-head"><div class="t"><h2><span data-ic="shawarma"></span>الشاورما</h2><p>من السيخ للصاج، طازة كل يوم</p></div><span class="sticker" style="--r:-6deg">سخنة من الصاج</span></div>
+    <div class="shaw-grid">
+      <article class="star">
+        <span class="badge">⭐ نجم بلدنا</span>
+        <span class="sticker" style="--r:8deg">الأطول!</span>
+        <div class="art" id="starArt"></div>
+        <h3>صاروخ شاورما</h3><p>أطول ساندويش شاورما عنا، للجوعانين جد.</p>
+        <div class="row"><span class="price">35₪</span><button class="add light" data-add>+</button></div>
+      </article>
+      <div class="menu-list" id="shawList"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ② -->
+<section class="sec lamb" id="lamb" data-sec="② شاورما ضاني">
+  <div class="wrap">
+    <div class="cat-head"><div class="t"><h2><span data-ic="lamb"></span>شاورما ضاني</h2><p>لحمة خروف، للي بحب الطعم القوي</p></div><span class="sticker" style="--r:5deg;background:var(--orange);color:#fff;border-color:#fff;box-shadow:4px 4px 0 #000">لحمة ضاني</span></div>
+    <div class="lamb-row" id="lambRow"></div>
+  </div>
+</section>
+
+<!-- ③ -->
+<section class="sec" id="sandwiches" data-sec="③ الساندويتشات">
+  <div class="wrap">
+    <div class="cat-head"><div class="t"><h2><span data-ic="burger"></span>الساندويتشات</h2><p>كل ساندويش بيجي مع بطاطا وصوص <small style="color:#C94A1F">(بانتظار تأكيد المطعم)</small></p></div></div>
+    <div class="sand-grid" id="sandGrid"></div>
+  </div>
+</section>
+
+<!-- ④ -->
+<section class="sec crispy" id="crispy" data-sec="④ كرسبي">
+  <div class="wrap">
+    <div class="cat-head"><div class="t"><h2><span data-ic="crispy"></span>كرسبي</h2><p>مقرمش من برا، طري من جوا</p></div><span class="sticker" style="--r:-7deg;background:#fff">مقرمش!</span></div>
+    <div class="box-row" id="boxRow"></div>
+  </div>
+</section>
+
+<!-- ⑤ -->
+<section class="sec" id="meals" data-sec="⑤ الوجبات">
+  <div class="wrap">
+    <div class="cat-head"><div class="t"><h2><span data-ic="plate"></span>الوجبات</h2><p>صحن كامل، بيشبّع</p></div></div>
+    <div class="meal-grid" id="mealGrid"></div>
+  </div>
+</section>
+
+<!-- ⑥ -->
+<section class="sec sharqi" id="sharqi" data-sec="⑥ الشرقي">
+  <div class="wrap">
+    <div class="cat-head"><div class="t"><h2><span data-ic="pot"></span>الشرقي</h2><p>أكل البيت: منسف، مسخن، فتة وفخارات</p></div><span class="sticker" style="--r:-4deg">زي أكل الدار</span></div>
+    <div class="seg sh-tabs" id="shTabs"></div>
+    <div id="shBody"></div>
+  </div>
+</section>
+
+<!-- ⑦ -->
+<section class="sec grills" id="grills" data-sec="⑦ المشاوي">
+  <div class="wrap" style="position:relative;z-index:1">
+    <div class="cat-head"><div class="t"><h2><span data-ic="grill"></span>المشاوي</h2><p>على الفحم، بالكيلو</p></div><span class="sticker" style="--r:6deg;background:var(--orange);color:#fff;border-color:#fff;box-shadow:4px 4px 0 #000">ريحة فحم 🔥</span></div>
+    <div class="gr-row">
+      <article class="gc"><span class="kg">1 كيلو</span><h3 style="margin-top:30px">كيلو مشاوي مشكل</h3><p>تشكيلة مشاوي على الفحم.</p><div class="row"><span class="price">70₪</span><button class="add" data-add>+</button></div></article>
+      <article class="gc"><span class="kg">1 كيلو</span><h3 style="margin-top:30px">كيلو مشاوي</h3><div class="skewers"><span>كباب</span><span>شيش طاووق</span><span>صدر</span></div><div class="row"><span class="price">70₪</span><button class="add" data-add>+</button></div></article>
+    </div>
+  </div>
+  <div class="embers" id="embers"></div>
+</section>
+
+<!-- ⑧ -->
+<section class="sec" id="pizza" data-sec="⑧ البيتزا">
+  <div class="wrap">
+    <div class="cat-head"><div class="t"><h2><span data-ic="pizza"></span>البيتزا</h2><p>اختار الحجم من البطاقة مباشرة</p></div></div>
+    <div class="pz-row" id="pzRow"></div>
+  </div>
+</section>
+
+<!-- ⑨ -->
+<section class="sec" id="salads" data-sec="⑨ السلطات" style="background:#fff">
+  <div class="wrap">
+    <div class="cat-head"><div class="t"><h2><span data-ic="salad"></span>السلطات والصوصات</h2><p>زيادة على طلبك</p></div></div>
+    <div class="sal" id="salList"></div>
+    <div class="sal-sub"><span class="sauce">صوص ثومية · <span class="price" style="font-size:18px">5₪</span><button class="add" data-add>+</button></span><span class="sauce">صوص بيكانتي · <span class="price" style="font-size:18px">5₪</span><button class="add" data-add>+</button></span></div>
+  </div>
+</section>
+
+<!-- ⑩ -->
+<section class="sec cake" id="cake" data-sec="⑩ كيك بلدنا">
+  <div class="wrap">
+    <div class="cat-head"><div class="t"><h2><span data-ic="cake"></span>كيك بلدنا</h2><p>كيك وحلويات من مطبخنا</p></div><span class="sticker" style="--r:-5deg;background:#fff">حلو على أصوله</span></div>
+    <div class="cake-row">
+      <article class="ck"><div class="ic" data-ic2="cake"></div><h3>قالب كيك</h3><div class="seg" data-seg="120,90,60"><button class="on">كبير</button><button>وسط</button><button>صغير</button></div><div class="row"><span class="price" data-out>120₪</span><button class="add" data-add>+</button></div></article>
+      <article class="ck"><div class="ic" data-ic2="cake"></div><h3>بلاطة كيك</h3><div class="seg" data-seg="400,200"><button class="on">كاملة</button><button>نصف</button></div><div class="row"><span class="price" data-out>400₪</span><button class="add" data-add>+</button></div></article>
+      <article class="ck"><div class="ic" data-ic2="box"></div><h3>علبة حلويات</h3><div class="flavors"><span>بستاشيو</span><span>لوتس</span><span>موس شوكليت</span><span>ترايفل</span></div><div class="row"><span class="price">10₪</span><button class="add" data-add>+</button></div></article>
+    </div>
+    <div class="order-note">🎂 بدك كيكة لمناسبة؟ اطلبها قبل بيوم <a href="https://wa.me/970597766566" style="color:var(--orange-600);text-decoration:underline">على واتساب</a></div>
+  </div>
+</section>
+
+<!-- ⑪ -->
+<section class="sec" id="drinks" data-sec="⑪ العصائر والمشروبات">
+  <div class="wrap">
+    <div class="cat-head"><div class="t"><h2><span data-ic="drink"></span>العصائر والمشروبات</h2><p>بارد ومنعش</p></div></div>
+    <div class="cups" id="cups"></div>
+  </div>
+</section>
+
+<!-- item detail sheet (bottom sheet on phones, centered dialog on desktop) -->
+<div class="sheet-bg" id="sheetBg" hidden></div>
+<section class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="shName" aria-hidden="true">
+  <div class="grab" aria-hidden="true"></div>
+  <div class="scroll">
+    <div class="hero" id="shArt"><button class="x" id="shClose" type="button" aria-label="إغلاق">✕</button><span class="ph-note">صورة الصنف</span></div>
+    <div><div class="cat" id="shCat"></div><h2 id="shName"></h2><p class="desc" id="shDesc"></p></div>
+    <div class="blk" id="shSizesBlk"><h4>اختار الحجم <small>مطلوب</small></h4><div class="opts" id="shSizes"></div></div>
+    <div class="blk" id="shAddonsBlk"><h4>إضافات <small>اختياري · أمثلة للتصميم</small></h4><div id="shAddons" style="display:grid;gap:8px"></div></div>
+    <div class="blk"><h4>ملاحظة للمطبخ <small>اختياري</small></h4><textarea id="shNote" placeholder="مثلاً: بدون بصل، ثومية زيادة…"></textarea></div>
+  </div>
+  <div class="foot">
+    <div class="qty"><button type="button" id="qMinus" aria-label="أقل">−</button><output id="qVal">1</output><button type="button" id="qPlus" aria-label="أكثر">+</button></div>
+    <button class="go" id="shAdd" type="button"><span>أضف للسلة</span><span id="shTotal">0₪</span></button>
+  </div>
+</section>
+
+<div class="cartbar" id="cartbar"><span><span class="count" id="count">0</span>بالسلة · <span id="total">0</span>₪</span><a href="#">شوف السلة</a></div>
+
+<script>
+  // icons (line-art, brand orange)
+  const I = {
+    shawarma: '<path d="M32 4v56"/><path d="M16 14c0-4 32-4 32 0l-5 30c-1 4-21 4-22 0z" fill="#fff"/><path d="M18 22h28M20 30h24M22 38h20"/>',
+    lamb: '<path d="M14 40c-6-4-6-14 2-16 0-8 10-12 16-6 6-6 16-2 16 6 8 2 8 12 2 16" fill="#fff"/><path d="M20 40v14M44 40v14M18 40h28"/>',
+    wrap: '<path d="M10 46 L40 10 C48 4 60 16 54 24 L18 54 C12 58 6 52 10 46Z" fill="#fff"/><path d="M22 36 l10 10M30 28 l10 10"/>',
+    burger: '<path d="M10 28c0-12 44-12 44 0z" fill="#fff"/><path d="M8 36h48M10 44h44c0 6-4 8-8 8H18c-4 0-8-2-8-8Z"/>',
+    pie: '<path d="M6 40 32 14l26 26z" fill="#fff"/><path d="M6 40h52v8H6z"/>',
+    roll: '<rect x="8" y="22" width="48" height="20" rx="10" fill="#fff"/><path d="M20 22v20M32 22v20M44 22v20"/>',
+    crispy: '<path d="M38 8c12 0 20 10 16 22-3 9-13 12-20 10L20 52a5 5 0 1 1-8-6l12-12c-3-8 1-26 14-26Z" fill="#fff"/><path d="M36 18l2 3M44 16l1 3M46 26l3 1"/>',
+    plate: '<circle cx="32" cy="34" r="22" fill="#fff"/><circle cx="32" cy="34" r="13"/><path d="M8 8v16M4 8v8a4 4 0 0 0 8 0V8M56 8c-4 0-6 6-6 12h6v20"/>',
+    pot: '<path d="M8 28h48l-4 22c-1 4-4 6-8 6H20c-4 0-7-2-8-6z" fill="#fff"/><path d="M4 28h56M24 20c0-4 4-4 4-8M36 20c0-4 4-4 4-8"/>',
+    grill: '<path d="M8 26h48c0 14-10 22-24 22S8 40 8 26Z" fill="#fff"/><path d="M20 48l-6 10M44 48l6 10M22 18c0-4 4-4 4-8M32 18c0-4 4-4 4-8M42 18c0-4 4-4 4-8"/>',
+    pizza: '<path d="M32 58 6 12c16-8 36-8 52 0z" fill="#fff"/><circle cx="26" cy="24" r="3"/><circle cx="38" cy="30" r="3"/><circle cx="31" cy="40" r="3"/>',
+    salad: '<path d="M6 30h52c0 14-12 24-26 24S6 44 6 30Z" fill="#fff"/><path d="M18 30c0-8 6-12 12-10M30 30c2-10 12-12 18-6M42 30c0-4 6-6 8-2"/>',
+    cake: '<path d="M10 34h44v20H10z" fill="#fff"/><path d="M10 42c6 4 10-4 16 0s10-4 16 0 8-4 12 0M18 34v-8M32 34v-8M46 34v-8M18 20v-2M32 20v-2M46 20v-2"/>',
+    box: '<path d="M8 24h48v30H8z" fill="#fff"/><path d="M8 24l6-12h36l6 12M32 12v42M24 18h16"/>',
+    drink: '<path d="M18 16h28l-4 42H22z" fill="#fff"/><path d="M34 16l6-10M20 30h24"/>'
+  };
+  const svg = (k, c = '#C94A1F', w = 2.6) => `<svg viewBox="0 0 64 64" fill="none" stroke="${c}" stroke-width="${w * 1.2}" stroke-linecap="round" stroke-linejoin="round">${I[k]}</svg>`;
+  document.querySelectorAll('[data-ic]').forEach(e => e.outerHTML = `<span class="ic">${svg(e.dataset.ic, e.closest('.lamb,.grills') ? '#F07A52' : '#C94A1F')}</span>`);
+  document.querySelectorAll('[data-ic2]').forEach(e => e.innerHTML = svg(e.dataset.ic2));
+
+  // tabs (scroll-spy)
+  const cats = [['shawarma','الشاورما','shawarma'],['lamb','ضاني','lamb'],['sandwiches','ساندويتشات','burger'],['crispy','كرسبي','crispy'],['meals','وجبات','plate'],
+    ['sharqi','الشرقي','pot'],['grills','مشاوي','grill'],['pizza','بيتزا','pizza'],['salads','سلطات','salad'],['cake','كيك','cake'],['drinks','مشروبات','drink']];
+  const tabs = document.getElementById('tabs');
+  tabs.innerHTML = cats.map(([id, n, ic]) => `<a class="tab" href="#${id}" data-t="${id}">${svg(ic)}${n}</a>`).join('');
+  // Only the tab strip scrolls sideways. Never call scrollIntoView here: it also moves
+  // the page vertically and fights the user's finger (the "stuck at ضاني" bug).
+  let activeId = null;
+  const setActive = id => {
+    if (id === activeId) return;
+    activeId = id;
+    tabs.querySelectorAll('.tab').forEach(t => t.classList.toggle('on', t.dataset.t === id));
+    const tab = tabs.querySelector('.on');
+    if (tab) tabs.scrollTo({ left: tab.offsetLeft - (tabs.clientWidth - tab.offsetWidth) / 2, behavior: 'smooth' });
+  };
+  const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) setActive(e.target.id); }),
+    { rootMargin: '-45% 0px -50% 0px' });
+  cats.forEach(([id]) => io.observe(document.getElementById(id)));
+
+  // ① shawarma groups (real names & prices)
+  const shaw = [
+    ['ساندويشات', [['بيتا شاورما',12],['فرشوحة شاورما',20,'الأكثر طلباً'],['فينو شاورما',20],['فرشوحة دبل',22],['فرشوحة دبل لحمة',25],['فرشوحة دبل الدبل',27]]],
+    ['سوري وصفيحة', [['سوري عادي',30],['صفيحة عادي',30],['سوري جبنة وزيتون',35],['صفيحة جبنة وزيتون',35],['شاورما نابلسي',35]]],
+    ['وجبات كبيرة', [['وجبة شاورما لشخص',30],['جامبو بلدنا',30],['عربي بلدنا (أساور)',35]]],
+    ['بالكيلو', [['كيلو شاورما',100]]]
+  ];
+  document.getElementById('shawList').innerHTML = shaw.map(([g, items]) => `<div class="group"><h4>${g}</h4>${items.map(([n, p, t]) =>
+    `<div class="line"><span class="nm">${n}</span>${t ? `<span class="tagx">${t}</span>` : ''}<span class="dots"></span><span class="cap"><span class="price">${p}₪</span></span><button class="add" data-add>+</button></div>`).join('')}</div>`).join('');
+  document.getElementById('starArt').innerHTML = '<svg viewBox="0 0 124 340"><defs><linearGradient id="mg" x1="0" x2="1"><stop offset="0" stop-color="#7A3F25"/><stop offset=".45" stop-color="#A65A33"/><stop offset=".8" stop-color="#C8743F"/><stop offset="1" stop-color="#E08A4E"/></linearGradient></defs><rect x="50" y="0" width="24" height="340" rx="12" fill="#FFF6EF"/><rect x="18" y="44" width="88" height="14" rx="7" fill="#3A241C"/><path d="M8 66 C8 48 116 48 116 66 L96 266 C94 284 30 284 28 266 Z" fill="url(#mg)"/><g fill="none" stroke-linecap="round"><path d="M14 96 q48 12 96 0" stroke="#5E2F1B" stroke-width="5" opacity=".5"/><path d="M18 146 q44 12 88 0" stroke="#F4A36B" stroke-width="4" opacity=".5"/><path d="M22 196 q40 12 80 0" stroke="#5E2F1B" stroke-width="5" opacity=".5"/><path d="M26 236 q36 10 72 0" stroke="#F4A36B" stroke-width="4" opacity=".5"/></g><rect x="30" y="290" width="64" height="10" rx="5" fill="#3A241C"/></svg>';
+
+  // ② lamb
+  document.getElementById('lambRow').innerHTML = [['بيتا شاورما ضاني',20,'shawarma'],['فرشوحة ضاني',30,'wrap'],['فرشوحة دبل ضاني',35,'wrap'],['كيلو شاورما ضاني',170,'lamb',1]].map(([n,p,ic,k]) =>
+    `<article class="lc${k ? ' kilo' : ''}"><span class="ic">${svg(ic, k ? '#fff' : '#F07A52')}</span><h3>${n}</h3><div class="row"><span class="price">${p}₪</span><button class="add${k ? ' light' : ''}" data-add>+</button></div></article>`).join('');
+
+  // ③ sandwiches
+  const sand = [['ألا كينج','burger'],['تشكين بيتزا','pizza'],['دجاج بالجبنة','burger'],['اسكالوبيني','burger'],['برجر دجاج (كرسبي)','crispy'],['برجر لحمة','burger'],['زنجر','crispy'],
+    ['دجاج بالكاري','burger'],['بلدنا الملكي','burger'],['تشكن فاهيتا','wrap'],['فطيرة ذهبية','pie',35],['فطيرة مسحب بالجبنة','pie',35],['تشكن رول ذهبي','roll',35]];
+  document.getElementById('sandGrid').innerHTML = sand.map(([n, ic, p = 30]) => `<article class="sc"><div class="ic">${svg(ic)}</div><h3>${n}</h3><div class="row"><span class="price">${p}₪</span><button class="add" data-add>+</button></div></article>`).join('');
+
+  // ④ crispy boxes
+  document.getElementById('boxRow').innerHTML = [['وجبة كرسبي عائلي',8,120,'للعيلة'],['وجبة كريسبيانو',3,50],['وجبة زنجر',6,50],['أصابع كرسبي',6,30],['دبوس كرسبي',4,45]].map(([n, pc, p, tag]) =>
+    `<article class="box"><div class="lid"><span class="pcs">${pc} <small>قطع</small></span></div>${tag ? '<span class="tagx" style="justify-self:start">'+tag+'</span>' : ''}<h3>${n}</h3><span class="q">شو جوا الوجبة؟ (بانتظار المطعم)</span><div class="row"><span class="price">${p}₪</span><button class="add" data-add>+</button></div></article>`).join('');
+
+  // ⑤ meals
+  document.getElementById('mealGrid').innerHTML = [['ستيك دجاج بالمشروم',45],['تشكين سترجنوف',45],['مشاوي دجاج مشكل',45],['مسحب دجاج',45,'مع خضار مشوي'],['سكالوبيني',45],['مشكل مشاوي',40,'كباب، ستيك، شيش، مسحب دجاج']].map(([n, p, d]) =>
+    `<article class="mc"><div class="plate">${svg('plate')}</div><div><h3>${n}</h3>${d ? `<p>${d}</p>` : ''}</div><div class="side"><span class="price">${p}₪</span><button class="add" data-add>+</button></div></article>`).join('');
+
+  // ⑥ sharqi: groups with size columns, like the printed menu
+  const sh = {
+    'دجاج': { cols: ['دجاجة','نصف','ربع'], rows: [['أرز مع دجاج',[80,40,25]],['فتة مع دجاج',[90,45,30]],['مسخن فلسطيني',[80,40,25]]] },
+    'لحوم': { reco: true, cols: ['كيلو','نصف','ربع'], rows: [['أرز مع لحمة عجل',[80,40,25]],['فتة مع لحمة عجل',[90,45,30]],['منسف بلحمة عجل',[140,70,40]],['منسف بلحمة ضاني',[180,90,50]]] },
+    'فخارات': { cols: ['كيلو','نصف','لشخص'], rows: [['فخارة مع دجاجة وخضار',[140,70,null]],['فخارة مع لحمة عجل وخضار',[140,70,null]],['وجبة كفتة لشخص واحد',[null,null,30],'طحينة، خضار، صلصة']] }
+  };
+  const shTabs = document.getElementById('shTabs'), shBody = document.getElementById('shBody');
+  const renderSh = k => {
+    const g = sh[k];
+    shTabs.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.textContent === k));
+    shBody.innerHTML = (g.reco ? '<p class="reco">📞 الطلب على التوصية: احجز قبل بيوم</p>' : '') +
+      '<div class="sh-cards">' + g.rows.map(([n, ps, d]) => `
+        <article class="sh-card">
+          <div class="top"><span class="dish">${svg(k === 'فخارات' ? 'pot' : 'plate')}</span><h3>${n}${d ? `<small>${d}</small>` : ''}</h3></div>
+          <div class="sizes">${ps.map((p, i) => p ? `<button type="button" class="size" data-add aria-label="${n} ${g.cols[i]} ${p} شيكل"><span>${g.cols[i]}</span><b>${p}₪</b></button>` : '').join('')}</div>
+        </article>`).join('') + '</div>';
+  };
+  shTabs.innerHTML = Object.keys(sh).map(k => `<button type="button">${k}</button>`).join('');
+  shTabs.addEventListener('click', e => { if (e.target.tagName === 'BUTTON') renderSh(e.target.textContent); });
+  renderSh('دجاج');
+
+  // ⑦ embers
+  document.getElementById('embers').innerHTML = Array.from({ length: 14 }, (_, i) => `<i style="left:${5 + i * 7}%;animation-delay:${(i * .37) % 3.6}s"></i>`).join('');
+
+  // ⑧ pizza
+  document.getElementById('pzRow').innerHTML = [['بيتزا خضار'],['بيتزا مرجاريتا']].map(([n]) =>
+    `<article class="pz"><div class="pie" style="position:relative">${'<i></i>'.repeat(5)}</div><div><h3>${n}</h3><div class="row"><div class="seg" data-seg="15,30"><button class="on">S صغير</button><button>M وسط</button></div><span class="price" data-out>15₪</span><button class="add" data-add>+</button></div></div></article>`).join('');
+  document.querySelectorAll('.pie').forEach(p => p.querySelectorAll('i').forEach((i, k) => { i.style.top = (28 + (k * 37) % 50) + '%'; i.style.left = (22 + (k * 53) % 56) + '%'; }));
+
+  // ⑨ salads
+  document.getElementById('salList').innerHTML = [['سلطة خضراء',12],['خيار باللبن',10],['ذرة بالمايونيز',10],['ملفوف بالمايونيز',10],['سلطة كولسلو',10],['سلطة مشكل',10]].map(([n, p]) =>
+    `<div class="line"><span class="nm">${n}</span><span class="dots"></span><span class="price">${p}₪</span><button class="add" data-add>+</button></div>`).join('');
+
+  // ⑪ drinks
+  const fills = { 'عصير مانجا': '#F7B26A', 'ليمون بالنعنع': '#E6E2B0', 'عصير موسمي': '#F07A52', 'مشروب غازي': '#5E2F1B' };
+  document.getElementById('cups').innerHTML = [['عصير مانجا',15],['ليمون بالنعنع',15],['عصير موسمي',15],['مشروب غازي',4]].map(([n, p]) =>
+    `<article class="cup"><div class="glass"><div class="fill" style="background:${fills[n]}"></div><svg viewBox="0 0 64 84" fill="none" stroke="#3A241C" stroke-width="3" stroke-linejoin="round"><path d="M6 20h52l-6 60H12z"/><path d="M40 20l8-16"/></svg></div><h3>${n}</h3><span class="price">${p}₪</span><button class="add" data-add>+</button></article>`).join('');
+
+  // segmented price pickers
+  document.querySelectorAll('[data-seg]').forEach(seg => {
+    const prices = seg.dataset.seg.split(','), out = seg.closest('article').querySelector('[data-out]');
+    seg.querySelectorAll('button').forEach((b, i) => b.addEventListener('click', () => {
+      seg.querySelectorAll('button').forEach(x => x.classList.remove('on')); b.classList.add('on'); out.textContent = prices[i] + '₪';
+    }));
+  });
+
+  // demo cart
+  let n = 0, total = 0;
+  const bar = document.getElementById('cartbar'), cnt = document.getElementById('count'), tot = document.getElementById('total');
+  const addToCart = (qty, amount) => {
+    n += qty; total += amount; cnt.textContent = n; tot.textContent = total; bar.classList.add('on');
+    cnt.classList.remove('pop'); void cnt.offsetWidth; cnt.classList.add('pop');
+  };
+
+  // ---------- item detail sheet ----------
+  const ITEM = '.star, #shawList .line, .lc, .sc, .box, .mc, .sh-card, .gc, .pz, .ck, .cup, #salList .line';
+  const ADDONS = {
+    shawarma: [['ثومية زيادة', 2], ['جبنة', 3], ['بطاطا جوا الساندويش', 3]],
+    lamb: [['ثومية زيادة', 2], ['بطاطا جوا الساندويش', 3]],
+    sandwiches: [['بطاطا زيادة', 5], ['صوص ثومية', 5]],
+    crispy: [['صوص زيادة', 3], ['بطاطا زيادة', 5]],
+    meals: [['خبز زيادة', 2], ['سلطة خضراء', 12]], sharqi: [['خبز زيادة', 2], ['سلطة خضراء', 12]], grills: [['خبز زيادة', 2], ['سلطة خضراء', 12]],
+    pizza: [['جبنة زيادة', 5]]
+  };
+  const sheet = document.getElementById('sheet'), sheetBg = document.getElementById('sheetBg');
+  const $ = id => document.getElementById(id);
+  let cur = null, lastFocus = null;
+  const num = s => parseInt(String(s).replace(/\D/g, '')) || 0;
+
+  function readItem(el) {
+    const sec = el.closest('section');
+    const h = el.querySelector('h3, .nm');
+    const name = (h.childNodes[0]?.textContent || h.textContent).trim();
+    const desc = el.querySelector('h3 small, p, .skewers')?.textContent.trim().replace(/\s+/g, ' ') || '';
+    let sizes;
+    if (el.querySelector('.size')) sizes = [...el.querySelectorAll('.size')].map(b => ({ label: b.querySelector('span').textContent, price: num(b.querySelector('b').textContent) }));
+    else if (el.querySelector('[data-seg]')) {
+      const seg = el.querySelector('[data-seg]'), ps = seg.dataset.seg.split(',');
+      sizes = [...seg.querySelectorAll('button')].map((b, i) => ({ label: b.textContent, price: +ps[i] }));
+    } else sizes = [{ label: 'عادي', price: num(el.querySelector('.price')?.textContent) }];
+    const icon = (el.querySelector('.ic svg, .plate svg, .dish svg, .art svg, .glass svg') || sec.querySelector('.cat-head .ic svg'))?.outerHTML || '';
+    return { id: sec.id, cat: sec.querySelector('.cat-head h2').textContent.trim(), name, desc, sizes, icon, addons: ADDONS[sec.id] || [] };
+  }
+
+  function priceNow() {
+    const s = cur.sizes[cur.size].price;
+    const a = [...$('shAddons').querySelectorAll('input:checked')].reduce((t, i) => t + +i.value, 0);
+    return (s + a) * cur.qty;
+  }
+  const refresh = () => { $('qVal').textContent = cur.qty; $('shTotal').textContent = priceNow() + '₪'; };
+
+  function openSheet(el) {
+    cur = { ...readItem(el), size: 0, qty: 1 };
+    $('shCat').textContent = cur.cat; $('shName').textContent = cur.name;
+    $('shDesc').textContent = cur.desc || 'وصف الصنف بيضيفه المطعم من لوحة الإدارة.';
+    $('shArt').querySelector('svg')?.remove(); $('shArt').insertAdjacentHTML('beforeend', cur.icon);
+    $('shSizesBlk').hidden = cur.sizes.length < 2;
+    $('shSizes').innerHTML = cur.sizes.map((s, i) => `<button type="button" class="opt" aria-pressed="${i === 0}" data-i="${i}"><span>${s.label}</span><b>${s.price}₪</b></button>`).join('');
+    $('shAddonsBlk').hidden = !cur.addons.length;
+    $('shAddons').innerHTML = cur.addons.map(([a, p]) => `<label class="addon"><input type="checkbox" value="${p}">${a}<em>+${p}₪</em></label>`).join('');
+    $('shNote').value = '';
+    refresh();
+    lastFocus = document.activeElement;
+    sheetBg.hidden = false; requestAnimationFrame(() => { sheetBg.classList.add('on'); sheet.classList.add('on'); });
+    sheet.setAttribute('aria-hidden', 'false'); document.body.style.overflow = 'hidden';
+    sheet.querySelector('.scroll').scrollTop = 0;
+    setTimeout(() => $('shClose').focus(), 50);
+  }
+  function closeSheet() {
+    sheet.classList.remove('on'); sheetBg.classList.remove('on'); sheet.setAttribute('aria-hidden', 'true'); document.body.style.overflow = '';
+    sheet.style.transform = '';
+    setTimeout(() => { sheetBg.hidden = true; }, 300); lastFocus?.focus?.();
+  }
+
+  document.addEventListener('click', e => {
+    if (e.target.closest('[data-add], .seg, #sheet, .tabs, a')) return;
+    const el = e.target.closest(ITEM); if (el) openSheet(el);
+  });
+  $('shSizes').addEventListener('click', e => {
+    const b = e.target.closest('.opt'); if (!b) return;
+    $('shSizes').querySelectorAll('.opt').forEach(o => o.setAttribute('aria-pressed', String(o === b))); cur.size = +b.dataset.i; refresh();
+  });
+  $('shAddons').addEventListener('change', refresh);
+  $('qMinus').addEventListener('click', () => { cur.qty = Math.max(1, cur.qty - 1); refresh(); });
+  $('qPlus').addEventListener('click', () => { cur.qty = Math.min(20, cur.qty + 1); refresh(); });
+  $('shAdd').addEventListener('click', () => { addToCart(cur.qty, priceNow()); closeSheet(); });
+  $('shClose').addEventListener('click', closeSheet);
+  sheetBg.addEventListener('click', closeSheet);
+  addEventListener('keydown', e => {
+    if (!sheet.classList.contains('on')) return;
+    if (e.key === 'Escape') closeSheet();
+    if (e.key === 'Tab') { // keep focus inside the sheet
+      const f = [...sheet.querySelectorAll('button, input, textarea')].filter(x => !x.closest('[hidden]'));
+      if (e.shiftKey && document.activeElement === f[0]) { e.preventDefault(); f.at(-1).focus(); }
+      else if (!e.shiftKey && document.activeElement === f.at(-1)) { e.preventDefault(); f[0].focus(); }
+    }
+  });
+  // swipe down on the handle / picture to close (phones)
+  let y0 = null;
+  sheet.addEventListener('touchstart', e => { if (e.target.closest('.grab, .hero') && innerWidth < 760) y0 = e.touches[0].clientY; }, { passive: true });
+  sheet.addEventListener('touchmove', e => { if (y0 === null) return; const d = Math.max(0, e.touches[0].clientY - y0); sheet.style.transform = `translateY(${d}px)`; }, { passive: true });
+  sheet.addEventListener('touchend', e => { if (y0 === null) return; const d = e.changedTouches[0].clientY - y0; y0 = null; if (d > 110) closeSheet(); else sheet.style.transform = ''; });
+  document.addEventListener('click', e => {
+    const b = e.target.closest('[data-add]'); if (!b) return;
+    const priceEl = b.classList.contains('size') ? b.querySelector('b') : b.closest('article,.line,.sauce')?.querySelector('[data-out],.price');
+    if (b.classList.contains('size')) { b.classList.add('added'); setTimeout(() => b.classList.remove('added'), 600); }
+    addToCart(1, parseInt((priceEl?.textContent || '0').replace(/\D/g, '')) || 0);
+  });
+</script>
+</body>
+</html>

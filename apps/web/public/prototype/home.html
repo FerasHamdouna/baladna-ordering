@@ -1,0 +1,396 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>بلدنا — الصفحة الرئيسية (prototype v2)</title>
+<style>
+  @font-face { font-family: 'Lalezar'; src: url(fonts/lalezar-ar.woff2) format('woff2'); font-display: block; }
+  @font-face { font-family: 'Tajawal'; font-weight: 500; src: url(fonts/tajawal-500-ar.woff2) format('woff2'); }
+  @font-face { font-family: 'Tajawal'; font-weight: 700; src: url(fonts/tajawal-700-ar.woff2) format('woff2'); }
+  @font-face { font-family: 'Tajawal'; font-weight: 800; src: url(fonts/tajawal-800-ar.woff2) format('woff2'); }
+
+  :root {
+    --orange: #EA5B2F; --orange-600: #C94A1F; --orange-400: #F07A52; --peach: #FBE3D3; --cream-ink: #FFF6EF;
+    --brown: #4E3127; --brown-700: #3A241C; --cream: #F7F2EE; --muted: #5C5C5C; --line: #E8E4E1;
+    --display: 'Lalezar', sans-serif; --body: 'Tajawal', 'Segoe UI', sans-serif;
+    --pad: clamp(16px, 4vw, 56px); --max: 1240px; --ease: cubic-bezier(.22,1,.36,1);
+  }
+  * { box-sizing: border-box; margin: 0; }
+  html, body { overflow-x: clip; }
+  html { scroll-behavior: smooth; }
+  body { background: var(--cream); color: var(--brown); font-family: var(--body); }
+  a { color: inherit; text-decoration: none; }
+  .wrap { max-width: var(--max); margin-inline: auto; padding-inline: var(--pad); }
+  section { padding-block: clamp(56px, 9vw, 110px); }
+
+  /* section badges for discussion — ?clean=1 hides them */
+  [data-sec] { position: relative; }
+  [data-sec]::before { content: attr(data-sec); position: absolute; z-index: 20; top: 10px; left: 10px; background: #1A1A1A; color: #fff;
+    font: 700 12px/1 system-ui, sans-serif; padding: 6px 10px; border-radius: 99px; direction: ltr; pointer-events: none; }
+  .clean [data-sec]::before { display: none; }
+
+  .label { display: inline-block; background: var(--orange); color: #fff; font-weight: 800; font-size: clamp(13px, 1.4vw, 16px);
+    padding: 8px 22px 16px; clip-path: polygon(0 0,100% 0,100% 72%,50% 100%,0 72%); border-radius: 6px; }
+  .h2 { font-family: var(--display); font-size: clamp(34px, 4.6vw, 64px); line-height: 1.1; font-weight: 400; }
+  .lead { color: var(--muted); font-size: clamp(15px, 1.4vw, 18px); line-height: 1.7; font-weight: 500; max-width: 48ch; }
+  .sec-head { display: grid; gap: 14px; justify-items: start; margin-bottom: clamp(24px, 4vw, 44px); }
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 48px; border-radius: 14px; padding: 13px 24px; font: 800 16px var(--body); border: 0; cursor: pointer; }
+  .btn.primary { background: var(--orange); color: #fff; box-shadow: 0 8px 24px rgba(234,91,47,.3); }
+  .btn.ghost { background: #fff; color: var(--brown); border: 1.5px solid var(--line); }
+  .btn.dark { background: var(--brown-700); color: #fff; }
+  .sticker { position: absolute; z-index: 3; font-family: var(--display); font-size: clamp(15px, 1.5vw, 21px); padding: 6px 16px 8px; border-radius: 99px;
+    border: 3px solid var(--brown-700); box-shadow: 4px 4px 0 var(--brown-700); background: var(--peach); color: var(--orange-600); white-space: nowrap; rotate: var(--r, -6deg); }
+
+  /* gentle reveal on scroll */
+  .rv { opacity: 0; transform: translateY(22px); transition: opacity .7s var(--ease), transform .7s var(--ease); transition-delay: var(--d, 0s); }
+  .rv.in { opacity: 1; transform: none; }
+
+  /* nav */
+  nav { position: sticky; top: 0; z-index: 30; background: color-mix(in srgb, var(--cream) 88%, transparent); backdrop-filter: blur(8px); }
+  nav .wrap { display: flex; align-items: center; justify-content: space-between; padding-block: 14px; }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 18px; }
+  .mark { width: 40px; height: 40px; border-radius: 50%; background: var(--orange); display: grid; place-items: center; }
+  .links { display: flex; gap: 26px; font-weight: 700; font-size: 15px; }
+  .links a.on { color: var(--orange); }
+  .cart { width: 44px; height: 44px; border-radius: 12px; border: 1.5px solid var(--line); background: #fff; display: grid; place-items: center; }
+  .nav-actions { display: flex; gap: 8px; align-items: center; }
+
+  /* mobile menu */
+  .burger { display: none; width: 44px; height: 44px; border-radius: 12px; border: 0; background: var(--orange); cursor: pointer; place-content: center; gap: 5px; }
+  .burger span { display: block; width: 20px; height: 2.5px; border-radius: 2px; background: #fff; }
+  .burger span:nth-child(2) { width: 14px; margin-inline-start: auto; }
+  .backdrop { position: fixed; inset: 0; z-index: 50; background: rgba(26,16,12,.45); opacity: 0; transition: opacity .3s; }
+  .backdrop.on { opacity: 1; }
+  .drawer { position: fixed; z-index: 60; top: 0; bottom: 0; right: 0; width: min(86vw, 360px); background: var(--brown-700); color: #fff; padding: 18px 22px 24px;
+    display: flex; flex-direction: column; gap: 22px; transform: translateX(105%); transition: transform .4s var(--ease); overflow-y: auto; box-shadow: -10px 0 40px rgba(0,0,0,.25); }
+  .drawer.on { transform: none; }
+  .drawer-top { display: flex; justify-content: space-between; align-items: center; }
+  .drawer-top .brand { color: #fff; }
+  .close { width: 44px; height: 44px; border-radius: 12px; border: 1.5px solid rgba(255,255,255,.2); background: transparent; color: #fff; font-size: 18px; cursor: pointer; }
+  .drawer-links { list-style: none; padding: 0; display: grid; gap: 2px; counter-reset: n; }
+  .drawer-links li { counter-increment: n; }
+  .drawer-links a { display: flex; align-items: baseline; gap: 12px; padding: 10px 0; font-family: var(--display); font-size: 32px; line-height: 1.2; border-bottom: 1px solid rgba(255,255,255,.08); }
+  .drawer-links a::before { content: '0' counter(n); font-family: system-ui, sans-serif; font-size: 13px; font-weight: 800; color: var(--orange-400); }
+  .drawer.on .drawer-links li { animation: din .45s var(--ease) both; }
+  .drawer.on .drawer-links li:nth-child(2) { animation-delay: .05s; } .drawer.on .drawer-links li:nth-child(3) { animation-delay: .1s; }
+  .drawer.on .drawer-links li:nth-child(4) { animation-delay: .15s; } .drawer.on .drawer-links li:nth-child(5) { animation-delay: .2s; }
+  @keyframes din { from { opacity: 0; transform: translateX(24px); } }
+  .drawer-cta { width: 100%; }
+  .drawer-contact { display: flex; gap: 8px; }
+  .drawer-contact a { flex: 1; text-align: center; border: 1.5px solid rgba(255,255,255,.2); border-radius: 12px; padding: 11px 6px; font-weight: 800; font-size: 14px; }
+  .drawer-tag { margin-top: auto; font-family: var(--display); font-size: 26px; color: var(--orange); }
+  body.locked { overflow: hidden; }
+
+  /* ========== ① HERO (approved) ========== */
+  .hero { padding-block: clamp(16px, 4vh, 48px) 24px; }
+  .hero-grid { display: grid; grid-template-columns: 1fr 1.15fr; align-items: center; gap: clamp(24px, 4vw, 56px); }
+  .hero-text { display: grid; gap: 18px; justify-items: start; }
+  .tagline { font-family: var(--display); font-size: clamp(40px, 5.4vw, 84px); line-height: 1.05; }
+  .ctas { display: flex; gap: 12px; flex-wrap: wrap; }
+  .card { position: relative; justify-self: center; width: 100%; max-width: 620px; padding: 8% 7% 9%; display: grid; place-items: center; }
+  .card::before { content: ''; position: absolute; inset: 0; background: var(--orange); border-radius: 44px; box-shadow: 10px 10px 0 var(--brown-700); }
+  .lockup { --fs: clamp(64px, 9.2vw, 144px); position: relative; z-index: 1; display: flex; align-items: flex-end; font-size: var(--fs); line-height: 1; }
+  .word { font-family: var(--display); color: var(--cream-ink); white-space: nowrap; line-height: .9; }
+  .spit { width: .62em; height: 1.7em; margin-inline-start: -.24em; margin-bottom: .085em; flex: none; position: relative; z-index: 1; }
+  .grill { width: .66em; height: 1.62em; margin-inline-start: .06em; margin-bottom: .02em; flex: none; }
+  .spit svg, .grill svg { width: 100%; height: 100%; display: block; overflow: visible; }
+  .sheen { animation: sheen 2.8s linear infinite; } @keyframes sheen { from { transform: translateX(-60px); } to { transform: translateX(140px); } }
+  .panel { animation: flicker 2.6s ease-in-out infinite; } @keyframes flicker { 0%,100% { filter: brightness(1); } 40% { filter: brightness(1.18); } }
+  .tapes { position: relative; z-index: 3; height: clamp(120px, 13vw, 160px); }
+  .tape { position: absolute; left: -4%; right: -4%; top: 50%; translate: 0 -50%; overflow: hidden; direction: ltr; padding: 10px 0; font-family: var(--display); font-size: clamp(20px, 2.3vw, 30px); }
+  .tape.front { z-index: 2; rotate: 3deg; background: var(--orange); color: #fff; }
+  .tape.back { z-index: 1; rotate: -3deg; background: var(--brown-700); color: var(--orange-400); }
+  .track { display: flex; width: max-content; animation: marquee 38s linear infinite; }
+  .tape.back .track { animation-direction: reverse; animation-duration: 44s; }
+  .item { direction: rtl; display: inline-flex; align-items: center; gap: 26px; padding-inline: 13px; white-space: nowrap; }
+  .item::after { content: ''; width: 9px; height: 9px; border-radius: 50%; background: currentColor; opacity: .7; }
+  @keyframes marquee { from { transform: translateX(-50%); } to { transform: translateX(0); } }
+
+  /* ========== ② PHOTOS: auto-scrolling strip (chosen: option 1) ========== */
+  .ph { position: relative; overflow: hidden; background: var(--peach); }
+  .ph img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .slot { position: absolute; inset: 0; display: grid; place-items: center; align-content: center; gap: 4px; text-align: center; color: var(--orange-600); font-weight: 800; font-size: 13px;
+    background: radial-gradient(circle at 30% 20%, rgba(255,255,255,.6), transparent 55%), var(--peach); padding: 8px; }
+  .slot::before { content: ''; width: 26px; height: 22px; background: no-repeat center/contain url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 20' fill='none' stroke='%23C94A1F' stroke-width='2'%3E%3Crect x='1' y='4' width='22' height='15' rx='3'/%3E%3Cpath d='M8 4l2-3h4l2 3'/%3E%3Ccircle cx='12' cy='11.5' r='4'/%3E%3C/svg%3E"); }
+  .photos-sec { padding-bottom: clamp(40px, 6vw, 70px); }
+  .strip { overflow: hidden; direction: ltr; mask-image: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent); padding-block: 8px; }
+  .strip .track { display: flex; gap: 14px; width: max-content; animation: slide 40s linear infinite; }
+  .strip:hover .track { animation-play-state: paused; }
+  .strip .ph { width: 220px; height: 170px; border-radius: 20px; flex: none; }
+  .strip .ph:nth-child(odd) { rotate: -1.5deg; } .strip .ph:nth-child(even) { rotate: 1.5deg; margin-top: 10px; }
+  @keyframes slide { from { transform: translateX(-50%); } to { transform: translateX(0); } }
+  .insta { margin-top: 18px; display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; color: var(--muted); font-weight: 600; }
+
+  /* ========== ③ OFFERS: coupons + countdown (chosen: option 1) ========== */
+  .offers-bar { display: flex; justify-content: space-between; align-items: end; gap: 14px; flex-wrap: wrap; margin-bottom: 24px; }
+  .offers-bar .sec-head { margin-bottom: 0; }
+  .timer { display: inline-flex; gap: 6px; align-items: center; direction: ltr; font-family: system-ui, sans-serif; font-weight: 800; }
+  .timer span { background: var(--brown-700); color: #fff; border-radius: 8px; padding: 6px 8px; min-width: 38px; text-align: center; font-variant-numeric: tabular-nums; }
+  .coupons { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+  .coupon { position: relative; display: grid; grid-template-columns: 1fr 108px; background: var(--orange); color: #fff; border-radius: 22px; overflow: hidden;
+    -webkit-mask: radial-gradient(circle 14px at calc(100% - 108px) 0, #0000 98%, #000) top/100% 51% no-repeat, radial-gradient(circle 14px at calc(100% - 108px) 100%, #0000 98%, #000) bottom/100% 51% no-repeat; }
+  .coupon .main { padding: 18px; display: grid; gap: 6px; }
+  .coupon .kind { font-weight: 800; font-size: 13px; background: rgba(255,255,255,.18); border-radius: 99px; padding: 3px 10px; justify-self: start; }
+  .coupon h3 { font-family: var(--display); font-size: 24px; font-weight: 400; line-height: 1.15; }
+  .coupon p { color: #FFE3D6; font-weight: 600; font-size: 14px; }
+  .coupon .btn { justify-self: start; margin-top: 6px; background: #fff; color: var(--brown-700); min-height: 42px; padding: 9px 16px; font-size: 15px; }
+  .coupon .side { border-inline-start: 3px dashed rgba(255,255,255,.55); display: grid; place-items: center; align-content: center; gap: 2px; background: var(--brown-700); text-align: center; padding: 8px; }
+  .coupon .side .big { font-family: var(--display); font-size: 34px; line-height: 1; color: var(--orange-400); }
+  .coupon .side small { font-weight: 700; font-size: 12px; color: #D9C6BA; }
+  .coupon .side .was { color: #A9958A; font-size: 13px; text-decoration: line-through; font-weight: 700; }
+  .note { margin-top: 14px; font-size: 13px; color: var(--muted); font-weight: 600; }
+
+  /* ========== ④ PAYMENT (short) ========== */
+  .pay-sec { padding-block: clamp(36px, 6vw, 64px); }
+  .pay-band { display: grid; grid-template-columns: 1.2fr 1fr; gap: 28px; align-items: center; background: #fff; border: 1.5px solid var(--line); border-radius: 28px; padding: clamp(20px, 3.5vw, 36px); }
+  .pay-text { display: grid; gap: 12px; justify-items: start; }
+  .pay-text .lead b { color: var(--brown); }
+  .pay-side { display: grid; gap: 14px; }
+  .pay-logos { display: flex; gap: 12px; flex-wrap: wrap; }
+  .pay-logo { display: inline-flex; align-items: center; gap: 10px; background: var(--cream); border: 1.5px solid var(--line); border-radius: 16px; padding: 10px 16px 10px 12px; font-weight: 800; font-size: 17px; }
+  .pay-logo i { width: 38px; height: 38px; border-radius: 12px; display: grid; place-items: center; color: #fff; font-style: normal; font-family: var(--display); font-size: 18px; }
+  .pay-flow { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-weight: 800; font-size: 14px; }
+  .pay-flow span { background: var(--peach); color: var(--orange-600); border-radius: 99px; padding: 7px 12px; }
+  .pay-flow em { font-style: normal; color: var(--muted); }
+
+  /* ========== ⑤ VISIT US ========== */
+  .visit-grid { display: grid; grid-template-columns: 1fr 1.1fr; gap: 24px; align-items: stretch; }
+  .info { display: grid; gap: 14px; align-content: start; }
+  .info-row { display: flex; gap: 14px; align-items: flex-start; background: #fff; border: 1.5px solid var(--line); border-radius: 18px; padding: 16px; }
+  .info-row .ic { width: 44px; height: 44px; flex: none; border-radius: 14px; background: var(--peach); display: grid; place-items: center; }
+  .info-row b { display: block; font-weight: 800; margin-bottom: 2px; }
+  .info-row span { color: var(--muted); font-weight: 500; line-height: 1.5; }
+  .open { display: inline-flex; gap: 8px; align-items: center; font-weight: 800; color: #1F7A3A; }
+  .open i { width: 9px; height: 9px; border-radius: 50%; background: #2DBE5B; box-shadow: 0 0 0 4px rgba(45,190,91,.18); }
+  .map { position: relative; border-radius: 28px; overflow: hidden; min-height: 340px; background: var(--peach); border: 1.5px solid var(--line); }
+  .map svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .pin { position: absolute; top: 44%; left: 50%; translate: -50% -100%; display: grid; justify-items: center; gap: 6px; animation: bob 2.4s ease-in-out infinite; }
+  @keyframes bob { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
+  .pin .bub { background: var(--brown-700); color: #fff; font-weight: 800; border-radius: 12px; padding: 8px 12px; font-size: 14px; white-space: nowrap; }
+  .pin .dot { width: 54px; height: 54px; border-radius: 50% 50% 50% 0; rotate: -45deg; background: var(--orange); display: grid; place-items: center; box-shadow: 0 8px 18px rgba(234,91,47,.4); }
+  .pin .dot span { rotate: 45deg; }
+  .map .open-maps { position: absolute; bottom: 14px; left: 14px; }
+  .contact-btns { display: flex; gap: 10px; flex-wrap: wrap; }
+
+  /* ========== ⑥ FOOTER ========== */
+  footer { background: var(--brown-700); color: #E9DCD3; padding-top: 48px; overflow: hidden; }
+  .foot { display: grid; grid-template-columns: 1.4fr 1fr 1fr 1fr; gap: 28px; padding-bottom: 32px; }
+  .foot .bigword { font-family: var(--display); font-size: clamp(64px, 9vw, 140px); color: var(--orange); line-height: .9; }
+  .foot h4 { color: #fff; font-size: 16px; font-weight: 800; margin-bottom: 12px; }
+  .foot ul { list-style: none; padding: 0; display: grid; gap: 9px; font-weight: 600; color: #CDBCB1; }
+  .foot .social { display: flex; gap: 10px; margin-top: 14px; }
+  .foot .social a { width: 42px; height: 42px; border-radius: 12px; background: rgba(255,255,255,.08); display: grid; place-items: center; }
+  .copyright { border-top: 1px solid rgba(255,255,255,.1); padding-block: 14px; display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; color: #A9958A; font-size: 13px; font-weight: 600; }
+  footer .tape { position: relative; rotate: 0deg; translate: none; left: 0; right: 0; }
+
+  .sticky-order { display: none; }
+
+  /* ---------- mobile ---------- */
+  @media (max-width: 860px) {
+    .links { display: none; }
+    .burger { display: grid; }
+    .hero-grid, .pay-band, .visit-grid { grid-template-columns: 1fr; }
+    .hero-text { order: 2; justify-items: center; text-align: center; }
+    .ctas { justify-content: center; width: 100%; } .ctas .btn { flex: 1 1 100%; }
+    .card { order: 1; padding: 11% 5%; } .card::before { border-radius: 28px; box-shadow: 6px 6px 0 var(--brown-700); }
+    .lockup { --fs: 20.5vw; }
+    .tagline { font-size: 44px; }
+    .coupons { grid-template-columns: 1fr; }
+    .strip .ph { width: 160px; height: 130px; }
+    .foot { grid-template-columns: 1fr 1fr; } .foot > :first-child { grid-column: 1 / -1; }
+    .sticky-order { display: flex; position: fixed; z-index: 40; inset: auto 12px 12px; background: var(--brown-700); color: #fff; border-radius: 18px;
+      padding: 10px 10px 10px 16px; align-items: center; justify-content: space-between; box-shadow: 0 10px 30px rgba(58,36,28,.35); font-weight: 700; }
+    .sticky-order .btn { min-height: 42px; padding: 9px 16px; font-size: 15px; }
+    footer { padding-bottom: 80px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation: none !important; transition: none !important; }
+    .rv { opacity: 1; transform: none; } html { scroll-behavior: auto; }
+  }
+</style>
+</head>
+<body>
+<script>if (new URLSearchParams(location.search).get('clean')) document.documentElement.classList.add('clean')</script>
+
+<nav>
+  <div class="wrap">
+    <a class="brand" href="#"><span class="mark"><svg width="24" height="24" viewBox="0 0 24 24" fill="none"><path d="M7 2.5v19" stroke="#fff" stroke-width="3.4" stroke-linecap="round"/><circle cx="13.2" cy="14.6" r="6.3" stroke="#fff" stroke-width="3.4"/></svg></span>بلدنا</a>
+    <div class="links"><a class="on" href="#">الرئيسية</a><a href="#">المنيو</a><a href="#offers">العروض</a><a href="#pay">طرق الدفع</a><a href="#visit">زورونا</a></div>
+    <div class="nav-actions">
+      <a class="cart" href="#" aria-label="السلة"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#4E3127" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 7h14l-1.2 11.2a2 2 0 0 1-2 1.8H8.2a2 2 0 0 1-2-1.8L5 7Z"/><path d="M9 7V6a3 3 0 0 1 6 0v1"/></svg></a>
+      <button class="burger" id="burger" type="button" aria-label="القائمة" aria-expanded="false" aria-controls="drawer"><span></span><span></span><span></span></button>
+    </div>
+  </div>
+</nav>
+
+<!-- mobile menu drawer -->
+<div class="backdrop" id="backdrop" hidden></div>
+<aside class="drawer" id="drawer" aria-label="القائمة" aria-hidden="true">
+  <div class="drawer-top">
+    <a class="brand" href="#"><span class="mark"><svg width="24" height="24" viewBox="0 0 24 24" fill="none"><path d="M7 2.5v19" stroke="#fff" stroke-width="3.4" stroke-linecap="round"/><circle cx="13.2" cy="14.6" r="6.3" stroke="#fff" stroke-width="3.4"/></svg></span>بلدنا</a>
+    <button class="close" id="closeDrawer" type="button" aria-label="إغلاق القائمة">✕</button>
+  </div>
+  <ol class="drawer-links">
+    <li><a href="#" data-close>الرئيسية</a></li>
+    <li><a href="#" data-close>المنيو</a></li>
+    <li><a href="#offers" data-close>العروض</a></li>
+    <li><a href="#pay" data-close>طرق الدفع</a></li>
+    <li><a href="#visit" data-close>زورونا</a></li>
+  </ol>
+  <a class="btn primary drawer-cta" href="#" data-close>شوف المنيو واطلب ‹</a>
+  <div class="drawer-contact">
+    <a href="https://wa.me/970597766566">واتساب</a><a href="tel:0597766566">اتصال</a><a href="https://www.instagram.com/baladna.rest">إنستغرام</a>
+  </div>
+  <p class="drawer-tag">الطعم على أصوله</p>
+</aside>
+
+<!-- ===================== ① HERO ===================== -->
+<header class="hero" data-sec="① Hero">
+  <div class="wrap hero-grid">
+    <div class="hero-text">
+      <span class="label">شاورما طازة كل يوم</span>
+      <p class="tagline">الطعم على أصولـــه</p>
+      <p class="lead">شاورما، كريسبي، ومأكولات شرقية من مطبخ بلدنا في غزة. اطلب من طاولتك أو جهّز طلبك من البيت واستلمه سخن.</p>
+      <div class="ctas"><a class="btn primary" href="#">شوف المنيو واطلب ‹</a><a class="btn ghost" href="#offers">عروض اليوم</a></div>
+    </div>
+    <div class="card">
+      <span class="sticker" style="--r:-10deg;top:-4%;right:6%">طازة!</span>
+      <span class="sticker" style="--r:6deg;bottom:-5%;right:10%;background:#fff">سخنة من الصاج</span>
+      <span class="sticker" style="--r:-6deg;top:-4%;left:8%;background:var(--brown-700);color:#fff;box-shadow:4px 4px 0 var(--orange-600)">+ ثومية</span>
+      <h1 class="lockup" aria-label="بلدنا">
+        <span class="word" aria-hidden="true">بلدنـــــ</span>
+        <span class="spit" aria-hidden="true"><svg viewBox="0 0 124 340"><defs><linearGradient id="mg" x1="0" x2="1"><stop offset="0" stop-color="#7A3F25"/><stop offset=".45" stop-color="#A65A33"/><stop offset=".8" stop-color="#C8743F"/><stop offset="1" stop-color="#E08A4E"/></linearGradient><clipPath id="cc"><path d="M8 66 C8 48 116 48 116 66 L96 266 C94 284 30 284 28 266 Z"/></clipPath></defs><rect x="50" y="0" width="24" height="340" rx="12" fill="#FFF6EF"/><rect x="18" y="44" width="88" height="14" rx="7" fill="#3A241C"/><path d="M8 66 C8 48 116 48 116 66 L96 266 C94 284 30 284 28 266 Z" fill="url(#mg)"/><g clip-path="url(#cc)" fill="none" stroke-linecap="round"><path d="M0 86 q31 10 62 0 t62 0" stroke="#5E2F1B" stroke-width="5" opacity=".5"/><path d="M0 116 q31 9 62 0 t62 0" stroke="#F4A36B" stroke-width="4" opacity=".5"/><path d="M0 146 q31 10 62 0 t62 0" stroke="#5E2F1B" stroke-width="5" opacity=".5"/><path d="M0 176 q31 9 62 0 t62 0" stroke="#F4A36B" stroke-width="4" opacity=".5"/><path d="M0 206 q31 10 62 0 t62 0" stroke="#5E2F1B" stroke-width="5" opacity=".5"/><path d="M0 236 q31 9 62 0 t62 0" stroke="#F4A36B" stroke-width="4" opacity=".5"/><rect class="sheen" x="0" y="40" width="16" height="260" rx="8" fill="#FFE7D2" stroke="none" opacity=".35"/></g><rect x="30" y="290" width="64" height="10" rx="5" fill="#3A241C"/></svg></span>
+        <span class="grill" aria-hidden="true"><svg viewBox="0 0 130 320"><defs><radialGradient id="gg" cx=".55" cy=".5" r=".7"><stop offset="0" stop-color="#FFD2A8"/><stop offset=".35" stop-color="#F07A52"/><stop offset=".75" stop-color="#EA5B2F"/><stop offset="1" stop-color="#C94A1F"/></radialGradient><pattern id="mp" width="10" height="10" patternUnits="userSpaceOnUse"><path d="M0 0H10M0 0V10" stroke="#9E3517" stroke-width="1.6" opacity=".55"/></pattern></defs><rect x="10" y="8" width="100" height="292" rx="16" fill="#3A241C"/><rect class="panel" x="24" y="24" width="72" height="80" rx="8" fill="url(#gg)"/><rect x="24" y="24" width="72" height="80" rx="8" fill="url(#mp)"/><rect class="panel" x="24" y="116" width="72" height="80" rx="8" fill="url(#gg)"/><rect x="24" y="116" width="72" height="80" rx="8" fill="url(#mp)"/><rect class="panel" x="24" y="208" width="72" height="80" rx="8" fill="url(#gg)"/><rect x="24" y="208" width="72" height="80" rx="8" fill="url(#mp)"/><rect x="16" y="300" width="88" height="10" rx="5" fill="#3A241C"/></svg></span>
+      </h1>
+    </div>
+  </div>
+</header>
+<div class="tapes" aria-hidden="true">
+  <div class="tape front"><div class="track" data-items="شاورما|كريسبي|مشاوي|فرشوحة|صاروخ شاورما|الطعم على أصوله"></div></div>
+  <div class="tape back"><div class="track" data-items="فرشوحة دبل الدبل|وجبة زنجر|دبوس كرسبي|فينو شاورما|ألا كينج|ليمون بالنعنع"></div></div>
+</div>
+
+<!-- ===================== ② PHOTOS ===================== -->
+<section id="photos" class="photos-sec" data-sec="② صور من المطعم">
+  <div class="wrap"><div class="sec-head rv"><span class="label">من مطبخنا</span><h2 class="h2">هيك بنشتغل كل يوم</h2></div></div>
+  <div class="strip"><div class="track" data-photos></div></div>
+  <div class="wrap"><div class="insta rv"><span>بدك تشوف أكثر؟ كل يوم بننزل فيديوهات جديدة</span><a class="btn ghost" href="https://www.instagram.com/baladna.rest">تابعنا على إنستغرام @baladna.rest</a></div></div>
+</section>
+
+<!-- ===================== ③ OFFERS ===================== -->
+<section id="offers" data-sec="③ العروض" style="background:#fff">
+  <div class="wrap">
+    <div class="offers-bar">
+      <div class="sec-head rv"><span class="label">عروض بلدنا</span><h2 class="h2">عروض اليوم 🔥</h2></div>
+      <span class="rv" style="font-weight:700">ينتهي عرض اليوم بعد: <span class="timer"><span data-h>05</span>:<span data-m>12</span>:<span data-s>40</span></span></span>
+    </div>
+    <div class="coupons">
+      <article class="coupon rv"><div class="main"><span class="kind">عرض اليوم</span><h3>وجبة شاورما لشخص</h3><p>ساندويش + بطاطا + ثومية + مشروب</p><a class="btn" href="#">اطلب العرض</a></div><div class="side"><small>بس</small><span class="big">30₪</span><span class="was">37₪</span><small>وفّر 7₪</small></div></article>
+      <article class="coupon rv" style="--d:.08s"><div class="main"><span class="kind">للعيلة</span><h3>وجبة كرسبي عائلي</h3><p>الجمعة والسبت فقط</p><a class="btn" href="#">اطلب العرض</a></div><div class="side"><small>بس</small><span class="big">120₪</span><span class="was">135₪</span><small>وفّر 15₪</small></div></article>
+      <article class="coupon rv" style="--d:.16s"><div class="main"><span class="kind">كل خميس</span><h3>خميس الفرشوحة</h3><p>فرشوحة دبل الدبل بسعر خاص</p><a class="btn" href="#">اطلب العرض</a></div><div class="side"><small>بس</small><span class="big">24₪</span><span class="was">27₪</span><small>-11%</small></div></article>
+    </div>
+    <p class="note">* أسعار ومحتوى العروض أمثلة للتصميم، والمطعم بيحددها من لوحة الإدارة.</p>
+  </div>
+</section>
+
+<!-- ===================== ④ PAYMENT ===================== -->
+<section id="pay" class="pay-sec" data-sec="④ طرق الدفع">
+  <div class="wrap">
+    <div class="pay-band rv">
+      <div class="pay-text">
+        <span class="label">طرق الدفع</span>
+        <h2 class="h2">كيف بتدفع؟</h2>
+        <p class="lead">بالتحويل من <b>بنك فلسطين</b> أو <b>PalPay</b>، وبترفع صورة الإشعار مع طلبك، والكاشير بأكّد على طول.</p>
+      </div>
+      <div class="pay-side">
+        <div class="pay-logos">
+          <span class="pay-logo"><i style="background:#3A241C">ب</i>بنك فلسطين</span>
+          <span class="pay-logo"><i style="background:#EA5B2F">P</i>PalPay</span>
+        </div>
+        <div class="pay-flow" aria-label="الخطوات باختصار">
+          <span>حوّل</span><em>←</em><span>ارفع الإشعار</span><em>←</em><span>الكاشير بأكّد ✓</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== ⑤ VISIT US ===================== -->
+<section id="visit" data-sec="⑤ زورونا" style="background:#fff">
+  <div class="wrap">
+    <div class="sec-head rv"><span class="label">زورونا</span><h2 class="h2">بنستناكم ببلدنا</h2></div>
+    <div class="visit-grid">
+      <div class="info">
+        <div class="info-row rv"><span class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#C94A1F" stroke-width="2" stroke-linecap="round"><path d="M12 21s-7-6.2-7-12a7 7 0 0 1 14 0c0 5.8-7 12-7 12Z"/><circle cx="12" cy="9" r="2.5"/></svg></span><div><b>العنوان</b><span>غزة - الرمال، الجندي المجهول، شارع عبد القادر الحسيني</span></div></div>
+        <div class="info-row rv" style="--d:.08s"><span class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#C94A1F" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span><div><b>ساعات الدوام</b><span class="open"><i></i>مفتوح الآن</span><br><span>(الساعات الحقيقية بانتظار تأكيد المطعم)</span></div></div>
+        <div class="info-row rv" style="--d:.16s"><span class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#C94A1F" stroke-width="2" stroke-linecap="round"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></svg></span><div><b>للطلب والحجز</b><span dir="ltr">0597766566</span><br><span>متوفر خدمة التوصيل (بانتظار التأكيد)</span></div></div>
+        <div class="contact-btns rv" style="--d:.24s"><a class="btn primary" href="https://wa.me/970597766566">واتساب</a><a class="btn dark" href="tel:0597766566">اتصل فينا</a></div>
+      </div>
+      <div class="map rv" style="--d:.1s" aria-label="خريطة توضيحية">
+        <svg viewBox="0 0 600 400" preserveAspectRatio="xMidYMid slice"><rect width="600" height="400" fill="#FBE3D3"/><g stroke="#fff" stroke-linecap="round"><path d="M-20 120 L640 60" stroke-width="26"/><path d="M-20 300 L640 250" stroke-width="20"/><path d="M180 -20 L260 420" stroke-width="22"/><path d="M430 -20 L390 420" stroke-width="16"/></g><g fill="#F6D2BC"><rect x="40" y="150" width="110" height="80" rx="10"/><rect x="300" y="110" width="70" height="110" rx="10"/><rect x="460" y="120" width="110" height="90" rx="10"/><rect x="60" y="320" width="90" height="60" rx="10"/><rect x="460" y="290" width="100" height="80" rx="10"/></g></svg>
+        <div class="pin"><span class="bub">مطعم بلدنا</span><span class="dot"><span><svg width="22" height="22" viewBox="0 0 24 24" fill="none"><path d="M7 2.5v19" stroke="#fff" stroke-width="3.4" stroke-linecap="round"/><circle cx="13.2" cy="14.6" r="6.3" stroke="#fff" stroke-width="3.4"/></svg></span></span></div>
+        <a class="btn ghost open-maps" href="#">افتح بالخرائط ↗</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== ⑥ FOOTER ===================== -->
+<footer data-sec="⑥ Footer">
+  <div class="wrap foot">
+    <div><div class="bigword">بلدنـــا</div><p style="margin-top:10px;font-weight:600;color:#CDBCB1">مطعم ومطبخ بلدنا · الطعم على أصوله<br>للمأكولات الشرقية والغربية</p>
+      <div class="social"><a href="https://www.instagram.com/baladna.rest" aria-label="إنستغرام"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="#fff"/></svg></a><a href="https://www.facebook.com/Baladna.Rest" aria-label="فيسبوك"><svg width="20" height="20" viewBox="0 0 24 24" fill="#fff"><path d="M14 8h3V4h-3a4 4 0 0 0-4 4v2H8v4h2v6h4v-6h3l1-4h-4V8Z"/></svg></a><a href="https://wa.me/970597766566" aria-label="واتساب"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><path d="M4 20l1.4-4A8 8 0 1 1 8 18.6Z"/></svg></a></div>
+    </div>
+    <div><h4>الموقع</h4><ul><li>المنيو</li><li>العروض</li><li>اطلب للاستلام</li><li>تتبّع طلبي</li></ul></div>
+    <div><h4>معلومات</h4><ul><li>طرق الدفع</li><li>زورونا</li><li>ساعات الدوام</li></ul></div>
+    <div><h4>تواصل</h4><ul><li dir="ltr" style="text-align:right">0597766566</li><li>@baladna.rest</li><li>غزة - الرمال</li></ul></div>
+  </div>
+  <div class="wrap copyright"><span>© 2026 مطعم ومطبخ بلدنا</span><span>صُنع في غزة بحب</span></div>
+</footer>
+
+<div class="sticky-order"><span>طلبك: 2 أصناف · 32 ₪</span><a class="btn primary" href="#">كمّل الطلب</a></div>
+
+<script>
+  // tapes
+  document.querySelectorAll('.track[data-items]').forEach(t => {
+    t.innerHTML = t.dataset.items.split('|').map(s => `<span class="item">${s}</span>`).join('').repeat(4);
+  });
+
+  // ② photo strip: one real photo + labelled slots, repeated for a seamless loop
+  const labels = ['السيخ', 'واجهة المطعم', 'فرشوحة عالصاج', 'طبق مشاوي', 'الصالة', 'وجبة كرسبي', 'الشيف', 'كيك بلدنا'];
+  const one = labels.map((l, i) => i === 0 ? '<div class="ph"><img src="photo-spit.jpg" alt="سيخ الشاورما في مطعم بلدنا"></div>' : `<div class="ph"><div class="slot">${l}</div></div>`).join('');
+  document.querySelector('[data-photos]').innerHTML = one + one;
+
+  // ③ demo countdown (in the app: from the offer's end time)
+  let left = 5 * 3600 + 12 * 60 + 40;
+  const pad = n => String(n).padStart(2, '0');
+  const tick = () => {
+    document.querySelectorAll('[data-h]').forEach(e => e.textContent = pad(Math.floor(left / 3600)));
+    document.querySelectorAll('[data-m]').forEach(e => e.textContent = pad(Math.floor(left % 3600 / 60)));
+    document.querySelectorAll('[data-s]').forEach(e => e.textContent = pad(left % 60));
+    left = Math.max(0, left - 1);
+  };
+  tick(); setInterval(tick, 1000);
+
+  // mobile menu: open/close, Esc, backdrop, focus back to the button
+  const burger = document.getElementById('burger'), drawer = document.getElementById('drawer'), backdrop = document.getElementById('backdrop');
+  const setMenu = open => {
+    drawer.classList.toggle('on', open); drawer.setAttribute('aria-hidden', String(!open));
+    burger.setAttribute('aria-expanded', String(open)); document.body.classList.toggle('locked', open);
+    if (open) { backdrop.hidden = false; requestAnimationFrame(() => backdrop.classList.add('on')); drawer.querySelector('.drawer-links a').focus(); }
+    else { backdrop.classList.remove('on'); setTimeout(() => { backdrop.hidden = true; }, 300); burger.focus(); }
+  };
+  burger.addEventListener('click', () => setMenu(true));
+  document.getElementById('closeDrawer').addEventListener('click', () => setMenu(false));
+  backdrop.addEventListener('click', () => setMenu(false));
+  drawer.querySelectorAll('[data-close]').forEach(a => a.addEventListener('click', () => setMenu(false)));
+  addEventListener('keydown', e => { if (e.key === 'Escape' && drawer.classList.contains('on')) setMenu(false); });
+
+  // gentle reveal
+  const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), { threshold: .15 });
+  document.querySelectorAll('.rv').forEach(el => io.observe(el));
+
+</script>
+</body>
+</html>

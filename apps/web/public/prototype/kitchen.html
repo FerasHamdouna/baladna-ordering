@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>بلدنا — شاشة المطبخ (prototype v1)</title>
+<style>
+  @font-face { font-family: 'Lalezar'; src: url(fonts/lalezar-ar.woff2) format('woff2'); font-display: block; }
+  @font-face { font-family: 'Tajawal'; font-weight: 700; src: url(fonts/tajawal-700-ar.woff2) format('woff2'); }
+  @font-face { font-family: 'Tajawal'; font-weight: 800; src: url(fonts/tajawal-800-ar.woff2) format('woff2'); }
+  :root { --bg: #17100D; --panel: #22180F; --card: #2C2019; --line: #3E2E25; --ink: #F7EDE6; --muted: #BFAFA5;
+    --orange: #EA5B2F; --orange-400: #F07A52; --green: #2DBE5B; --amber: #F2A93B; --red: #E5484D;
+    --display: 'Lalezar', sans-serif; --body: 'Tajawal', 'Segoe UI', sans-serif; --ease: cubic-bezier(.22,1,.36,1); }
+  * { box-sizing: border-box; margin: 0; }
+  html, body { height: 100%; }
+  body { background: var(--bg); color: var(--ink); font-family: var(--body); display: grid; grid-template-rows: auto 1fr; overflow: hidden; }
+  button { font: inherit; color: inherit; }
+
+  .top { display: flex; align-items: center; gap: 14px; padding: 10px 16px; background: var(--panel); border-bottom: 1px solid var(--line); }
+  .top h1 { font-family: var(--display); font-weight: 400; font-size: 28px; color: var(--orange); }
+  .pill { background: rgba(255,255,255,.07); border-radius: 99px; padding: 6px 14px; font-weight: 800; }
+  .pill b { color: var(--orange-400); font-size: 20px; margin-inline-end: 4px; }
+  .sp { flex: 1; }
+  .clock { font-family: system-ui, sans-serif; font-weight: 800; font-size: 26px; font-variant-numeric: tabular-nums; direction: ltr; }
+  .tb { min-height: 48px; min-width: 48px; border-radius: 12px; border: 1.5px solid var(--line); background: transparent; cursor: pointer; font-size: 20px; }
+
+  .wrap { display: grid; grid-template-columns: 1fr 280px; min-height: 0; }
+  /* ticket rail: horizontal scroll, oldest first (right side in RTL) */
+  .rail { display: flex; gap: 14px; padding: 16px; overflow-x: auto; align-items: flex-start; scroll-snap-type: x proximity; }
+  .t { flex: none; width: 300px; max-height: 100%; background: var(--card); border-radius: 18px; display: flex; flex-direction: column; border-top: 8px solid var(--green); scroll-snap-align: start;
+    box-shadow: 0 10px 30px rgba(0,0,0,.35); }
+  .t.amber { border-top-color: var(--amber); } .t.red { border-top-color: var(--red); }
+  .t.red .timer { background: var(--red); color: #fff; animation: flash 1s infinite; }
+  @keyframes flash { 50% { opacity: .6; } }
+  .t.enter { animation: slide .5s var(--ease); }
+  @keyframes slide { from { transform: translateX(-40px); opacity: 0; } }
+  .t.doing { outline: 3px solid var(--orange); }
+  .th { display: grid; grid-template-columns: 1fr auto; gap: 4px 10px; padding: 12px 14px; border-bottom: 1px dashed var(--line); }
+  .th .code { font-family: var(--display); font-size: 34px; line-height: 1; }
+  .timer { align-self: start; font-family: system-ui, sans-serif; font-weight: 800; font-size: 22px; font-variant-numeric: tabular-nums; direction: ltr; background: rgba(255,255,255,.08); border-radius: 10px; padding: 4px 10px; }
+  .where { grid-column: 1 / -1; display: flex; gap: 8px; flex-wrap: wrap; }
+  .where span { border-radius: 99px; padding: 4px 12px; font-weight: 800; font-size: 15px; background: rgba(255,255,255,.08); }
+  .where .dine { background: #4B3A8F; } .where .pickup { background: var(--orange); } .where .pre { background: #195E78; }
+  .tb-items { list-style: none; padding: 12px 14px; display: grid; gap: 12px; overflow-y: auto; }
+  .li { display: grid; grid-template-columns: 44px 1fr; gap: 10px; align-items: start; cursor: pointer; }
+  .li .q { height: 44px; border-radius: 12px; background: var(--orange); color: #fff; font-family: var(--display); font-size: 26px; display: grid; place-items: center; }
+  .li b { font-size: 21px; font-weight: 800; line-height: 1.25; }
+  .li small { display: block; color: var(--muted); font-weight: 700; font-size: 16px; }
+  .li .mod { color: var(--orange-400); }
+  .li.done b, .li.done small { text-decoration: line-through; opacity: .45; }
+  .tnote { margin: 0 14px 12px; background: #3B2414; border: 2px solid var(--amber); color: #FFD9A0; border-radius: 12px; padding: 10px 12px; font-weight: 800; font-size: 18px; }
+  .tf { padding: 12px 14px; border-top: 1px dashed var(--line); margin-top: auto; }
+  .go { width: 100%; min-height: 64px; border-radius: 14px; border: 0; font-family: var(--display); font-size: 26px; cursor: pointer; }
+  .go.start { background: var(--orange); color: #fff; }
+  .go.ready { background: var(--green); color: #fff; }
+  .go:active { transform: scale(.98); }
+
+  /* ready column */
+  .side { background: var(--panel); border-inline-start: 1px solid var(--line); padding: 14px; display: flex; flex-direction: column; gap: 10px; overflow-y: auto; }
+  .side h2 { font-weight: 800; font-size: 18px; color: var(--green); }
+  .rd { background: rgba(45,190,91,.1); border: 1.5px solid rgba(45,190,91,.35); border-radius: 14px; padding: 10px 12px; display: flex; align-items: center; justify-content: space-between; }
+  .rd .code { font-family: var(--display); font-size: 26px; }
+  .rd small { color: var(--muted); font-weight: 800; }
+  .empty { color: var(--muted); font-weight: 800; font-size: 20px; text-align: center; margin: auto; padding: 40px; }
+  .undo { position: fixed; bottom: 16px; left: 50%; translate: -50% 0; background: #fff; color: #1a1a1a; border-radius: 14px; padding: 10px 14px; font-weight: 800; display: flex; gap: 12px; align-items: center; box-shadow: 0 10px 30px rgba(0,0,0,.4); }
+  .undo button { min-height: 40px; border-radius: 10px; border: 0; background: #1a1a1a; color: #fff; font-weight: 800; padding: 0 14px; cursor: pointer; }
+  .demo { position: fixed; bottom: 12px; right: 12px; background: #fff; color: #1a1a1a; border: 2px dashed #1a1a1a; border-radius: 12px; padding: 8px; font: 800 12px system-ui, sans-serif; display: flex; gap: 6px; align-items: center; }
+  .demo button { min-height: 36px; border-radius: 8px; border: 1.5px solid #1a1a1a; background: #fff; font-weight: 800; padding: 0 10px; cursor: pointer; color: #1a1a1a; }
+
+  @media (max-width: 760px) {
+    body { overflow: auto; height: auto; }
+    .wrap { grid-template-columns: 1fr; }
+    .rail { flex-direction: column; overflow-x: visible; }
+    .t { width: 100%; }
+    .top .pill:nth-of-type(n+2) { display: none; }
+    .side { border: 0; }
+  }
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+</style>
+</head>
+<body>
+<header class="top">
+  <h1>المطبخ</h1>
+  <span class="pill"><b id="cNew">0</b>جديد</span>
+  <span class="pill"><b id="cDoing">0</b>بيتجهّز</span>
+  <span class="pill"><b id="cReady">0</b>جاهز</span>
+  <span class="sp"></span>
+  <span class="clock" id="clock">15:42</span>
+  <button class="tb" id="sound" aria-pressed="true" title="الصوت">🔔</button>
+</header>
+<div class="wrap">
+  <main class="rail" id="rail" aria-label="الطلبات"></main>
+  <aside class="side"><h2>✓ جاهز (بانتظار التسليم)</h2><div id="ready" style="display:grid;gap:10px"></div></aside>
+</div>
+<div class="demo"><span>DEMO:</span><button id="simNew">طلب جديد</button><button id="simPre">طلب مسبق: الزبون وصل</button><button id="fast">⏩ +5 دقايق</button></div>
+
+<script>
+  const $ = id => document.getElementById(id);
+  const TYPE = { dine: 'طاولة', pickup: 'استلام', pre: 'طلب مسبق · وصل' };
+  // minutes since the cashier confirmed the payment
+  let tickets = [
+    { code: 'B-022', st: 'preparing', type: 'dine', table: 3, min: 17, items: [[1, 'فتة مع دجاج', 'دجاجة'], [2, 'خبز زيادة', '']] },
+    { code: 'B-026', st: 'preparing', type: 'pickup', name: 'أبو خالد', min: 9, items: [[2, 'فرشوحة دبل الدبل', '+ ثومية زيادة'], [1, 'بطاطا', '']], note: 'واحدة منهم بدون بصل' },
+    { code: 'B-030', st: 'confirmed', type: 'dine', table: 7, min: 3, items: [[1, 'وجبة كرسبي عائلي', '8 قطع'], [2, 'مشروب غازي', '']] },
+    { code: 'B-031', st: 'confirmed', type: 'pickup', name: 'محمد', min: 1, items: [[2, 'بيتا شاورما', '+ ثومية زيادة'], [1, 'أرز مع دجاج', 'ربع'], [1, 'ليمون بالنعنع', '']] }
+  ];
+  let ready = [{ code: 'B-024', where: 'طاولة 5', min: 2 }, { code: 'B-025', where: 'استلام · رامي', min: 5 }];
+  let enter = null, undo = null;
+  const color = m => m >= 15 ? 'red' : m >= 8 ? 'amber' : '';
+
+  function render() {
+    tickets.sort((a, b) => b.min - a.min); // oldest first
+    $('rail').innerHTML = tickets.map(t => `
+      <article class="t ${color(t.min)} ${t.st === 'preparing' ? 'doing' : ''} ${t.code === enter ? 'enter' : ''}" data-code="${t.code}">
+        <div class="th"><span class="code">${t.code}</span><span class="timer">${String(t.min).padStart(2, '0')}:00</span>
+          <div class="where"><span class="${t.type}">${TYPE[t.type]}${t.table ? ' ' + t.table : ''}</span>${t.name ? `<span>${t.name}</span>` : ''}${t.st === 'preparing' ? '<span>🔥 بيتجهّز</span>' : '<span>🆕 جديد</span>'}</div></div>
+        <ul class="tb-items">${t.items.map(([q, n, m], i) => `<li class="li" data-i="${i}"><span class="q">${q}</span><span><b>${n}</b>${m ? `<small class="mod">${m}</small>` : ''}</span></li>`).join('')}</ul>
+        ${t.note ? `<p class="tnote">📝 ${t.note}</p>` : ''}
+        <div class="tf">${t.st === 'confirmed' ? '<button class="go start" data-go="start">بلّشنا</button>' : '<button class="go ready" data-go="ready">جاهز ✓</button>'}</div>
+      </article>`).join('') || '<p class="empty">ما في طلبات هلأ 👌</p>';
+    $('ready').innerHTML = ready.map(r => `<div class="rd"><span><span class="code">${r.code}</span><br><small>${r.where}</small></span><small>${r.min} د</small></div>`).join('') || '<p style="color:var(--muted);font-weight:800">فاضي</p>';
+    $('cNew').textContent = tickets.filter(t => t.st === 'confirmed').length;
+    $('cDoing').textContent = tickets.filter(t => t.st === 'preparing').length;
+    $('cReady').textContent = ready.length;
+    enter = null;
+  }
+  $('rail').addEventListener('click', e => {
+    const card = e.target.closest('.t'); if (!card) return;
+    const t = tickets.find(x => x.code === card.dataset.code);
+    const li = e.target.closest('.li'); if (li) { li.classList.toggle('done'); return; } // tap a line to tick it off
+    const go = e.target.dataset.go;
+    if (go === 'start') { t.st = 'preparing'; render(); }
+    if (go === 'ready') {
+      tickets = tickets.filter(x => x !== t);
+      ready.unshift({ code: t.code, where: t.table ? 'طاولة ' + t.table : 'استلام' + (t.name ? ' · ' + t.name : ''), min: 0 });
+      render(); showUndo(t);
+    }
+  });
+  function showUndo(t) {
+    document.querySelector('.undo')?.remove(); clearTimeout(undo);
+    const u = document.createElement('div'); u.className = 'undo'; u.innerHTML = `<span>✓ ${t.code} جاهز (الكاشير والزبون وصلهم تنبيه)</span><button>تراجع</button>`;
+    u.querySelector('button').onclick = () => { ready = ready.filter(r => r.code !== t.code); tickets.push(t); u.remove(); render(); };
+    document.body.append(u); undo = setTimeout(() => u.remove(), 5000);
+  }
+  const beep = () => { if ($('sound').getAttribute('aria-pressed') !== 'true') return; try { const a = new AudioContext(); [0, 220].forEach(d => { const o = a.createOscillator(); o.frequency.value = 660; o.connect(a.destination); o.start(a.currentTime + d / 1000); o.stop(a.currentTime + d / 1000 + .15); }); } catch {} };
+  let n = 32;
+  $('simNew').onclick = () => { const code = 'B-0' + n++; tickets.push({ code, st: 'confirmed', type: 'dine', table: 2, min: 0, items: [[1, 'صاروخ شاورما', ''], [1, 'عصير مانجا', '']] }); enter = code; render(); beep(); };
+  $('simPre').onclick = () => { const code = 'B-0' + n++; tickets.push({ code, st: 'confirmed', type: 'pre', name: 'سارة', min: 0, items: [[1, 'صاروخ شاورما', ''], [1, 'ليمون بالنعنع', '']] }); enter = code; render(); beep(); };
+  $('fast').onclick = () => { tickets.forEach(t => t.min += 5); ready.forEach(r => r.min += 5); render(); };
+  $('sound').onclick = () => { const on = $('sound').getAttribute('aria-pressed') === 'true'; $('sound').setAttribute('aria-pressed', String(!on)); $('sound').textContent = on ? '🔕' : '🔔'; };
+  setInterval(() => { $('clock').textContent = new Date().toTimeString().slice(0, 5); }, 1000);
+  render();
+</script>
+</body>
+</html>
