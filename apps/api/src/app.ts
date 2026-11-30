@@ -7,6 +7,8 @@ import type { Db } from './db/client'
 import { corsOriginFn } from './cors'
 import { registerErrorHandler } from './errors'
 import { adminRoutes } from './modules/admin/admin.routes'
+import { homeRoutes } from './modules/home/home.routes'
+import { mediaRoutes } from './modules/media/media.routes'
 import { menuRoutes } from './modules/menu/menu.routes'
 import { MULTIPART_LIMITS, orderRoutes } from './modules/orders/orders.routes'
 import { getOrderPublic, type OrderDeps, startExpirySweeper, toOrderPublic } from './modules/orders/orders.service'
@@ -17,14 +19,23 @@ import { staffOrderRoutes } from './modules/staff/staff-orders.routes'
 import { isInKitchen, type StaffOrderDeps, toKitchenOrder, toStaffOrder } from './modules/staff/staff-orders.service'
 import { staffAuthRoutes } from './modules/staff/staff.routes'
 import { tableCallRoutes } from './modules/table-calls/table-calls'
+import { tableRoutes } from './modules/tables/tables.routes'
 import { createRateLimiter, type RateLimiter } from './rate-limit'
 import { createRealtime, type Realtime } from './realtime/socket'
+import { CloudinaryMediaStorage, CloudinaryReceiptStorage, parseCloudinaryUrl } from './storage/cloudinary'
+import { LocalMediaStorage, type MediaStorage } from './storage/media-storage'
 import { LocalReceiptStorage, type ReceiptStorage } from './storage/receipt-storage'
 
 declare module 'fastify' {
   interface FastifyInstance {
     realtime: Realtime
-    rateLimits: { create: RateLimiter; receipt: RateLimiter; tableCall: RateLimiter; staffLogin: LoginLockout }
+    rateLimits: {
+      create: RateLimiter
+      receipt: RateLimiter
+      tableCall: RateLimiter
+      tableFind: RateLimiter
+      staffLogin: LoginLockout
+    }
   }
 }
 
@@ -33,6 +44,8 @@ export interface AppDeps {
   db: Db
   /** Defaults to local disk under RECEIPTS_DIR. */
   storage?: ReceiptStorage
+  /** Public menu photos. Defaults to local disk under MEDIA_DIR. */
+  media?: MediaStorage
   /** Injectable clock (tests). */
   now?: () => Date
 }
@@ -45,14 +58,17 @@ export async function buildApp(deps: AppDeps, opts: FastifyServerOptions = {}) {
   await app.register(cors, {
     origin: corsOriginFn(config),
     methods: ['GET', 'HEAD', 'POST', 'PATCH', 'OPTIONS'],
-    allowedHeaders: ['content-type', 'x-order-token', 'if-none-match', 'authorization'],
+    allowedHeaders: ['content-type', 'x-order-token', 'x-device-id', 'if-none-match', 'authorization'],
     // The staff session cookie (fetch(..., { credentials: 'include' })).
     credentials: true,
   })
   app.decorateRequest('staff', null)
   await app.register(multipart, { limits: MULTIPART_LIMITS })
 
-  const storage = deps.storage ?? new LocalReceiptStorage(config.RECEIPTS_DIR)
+  const cloud = config.CLOUDINARY_URL ? parseCloudinaryUrl(config.CLOUDINARY_URL) : null
+  const storage =
+    deps.storage ?? (cloud ? new CloudinaryReceiptStorage(cloud) : new LocalReceiptStorage(config.RECEIPTS_DIR))
+  const media = deps.media ?? (cloud ? new CloudinaryMediaStorage(cloud) : new LocalMediaStorage(config.MEDIA_DIR))
   const now = deps.now ?? (() => new Date())
   const orderDeps: OrderDeps = { db, storage, now, publish: () => {} }
   const staffAuth = createStaffAuth(db, config)
@@ -89,6 +105,7 @@ export async function buildApp(deps: AppDeps, opts: FastifyServerOptions = {}) {
     }),
     receipt: createRateLimiter({ max: 20, windowMs: 10 * 60_000 }),
     tableCall: createRateLimiter({ max: 6, windowMs: 5 * 60_000 }),
+    tableFind: createRateLimiter({ max: 8, windowMs: 10 * 60_000 }),
     staffLogin: createLoginLockout({
       max: config.STAFF_LOGIN_MAX_FAILURES,
       windowMs: config.STAFF_LOGIN_LOCKOUT_SEC * 1000,
@@ -102,6 +119,7 @@ export async function buildApp(deps: AppDeps, opts: FastifyServerOptions = {}) {
     limits.create.close()
     limits.receipt.close()
     limits.tableCall.close()
+    limits.tableFind.close()
     limits.staffLogin.close()
   })
 
@@ -109,12 +127,15 @@ export async function buildApp(deps: AppDeps, opts: FastifyServerOptions = {}) {
   app.get('/health', async () => ({ ok: true, statuses: Object.keys(ORDER_STATUS_LABEL_AR).length }))
 
   await app.register(menuRoutes(db))
+  await app.register(homeRoutes({ db, media, now }))
+  await app.register(mediaRoutes(media))
+  await app.register(tableRoutes(db, limits.tableFind))
   await app.register(settingsRoutes(db, staffAuth))
   await app.register(orderRoutes(orderDeps, limits))
   await app.register(receiptRoutes(storage, config.RECEIPT_URL_SECRET))
   await app.register(staffAuthRoutes({ db, config, auth: staffAuth, lockout: limits.staffLogin }))
   await app.register(staffOrderRoutes(staffOrderDeps, staffAuth))
-  await app.register(adminRoutes({ db, now, disconnectStaff: (id) => realtime.disconnectStaff(id) }, staffAuth))
+  await app.register(adminRoutes({ db, media, now, disconnectStaff: (id) => realtime.disconnectStaff(id) }, staffAuth))
   await app.register(
     tableCallRoutes(
       {

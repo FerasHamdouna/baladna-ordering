@@ -17,8 +17,21 @@ const nextConfig: NextConfig = {
     '10.*.*.*',
     '192.168.*.*',
     '172.*.*.*',
-    ...(process.env.DEV_ORIGINS ?? '').split(',').map((s) => s.trim()).filter(Boolean),
+    ...(process.env.DEV_ORIGINS ?? '')
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean),
   ],
+  // Photos uploaded from the admin in production live on Cloudinary's CDN.
+  images: {
+    remotePatterns: [{ protocol: 'https', hostname: 'res.cloudinary.com' }],
+  },
+  // Menu photos stored by the API's local storage (`/media/menu/...`) load from the site's own
+  // origin, so the same URL works on the server render and on a phone. Cloud URLs are absolute.
+  async rewrites() {
+    const api = (process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:4000').replace(/\/+$/, '')
+    return [{ source: '/media/:path*', destination: `${api}/media/:path*` }]
+  },
   turbopack: {
     rules: {
       // Tailwind only processes the global stylesheet; CSS Modules stay plain modules.

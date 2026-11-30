@@ -34,6 +34,20 @@ const EnvSchema = z.object({
     .string()
     .default(fileURLToPath(new URL('../storage/receipts', import.meta.url)))
     .transform((v) => resolve(v)),
+  /** Local storage for public menu photos (dev). Keep it out of git. */
+  MEDIA_DIR: z
+    .string()
+    .default(fileURLToPath(new URL('../storage/media', import.meta.url)))
+    .transform((v) => resolve(v)),
+  /**
+   * cloudinary://<api_key>:<api_secret>@<cloud_name>. When set, photos and receipts go to
+   * Cloudinary instead of the local folders above. Required in production: Render's disk is
+   * wiped on every restart.
+   */
+  CLOUDINARY_URL: z
+    .string()
+    .regex(/^cloudinary:\/\/[^:]+:[^@]+@[^/?#]+/, 'CLOUDINARY_URL must be cloudinary://<key>:<secret>@<cloud>')
+    .optional(),
   /** HMAC key for signed receipt URLs. Required (32+ chars) in production. */
   RECEIPT_URL_SECRET: z.string().min(32).optional(),
   /** Lifetime of a signed receipt URL. */
@@ -67,6 +81,12 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     process.exit(1)
   }
   const cfg = parsed.data
+  if (!cfg.CLOUDINARY_URL && cfg.NODE_ENV === 'production') {
+    console.error(
+      'CLOUDINARY_URL is required in production (local uploads vanish on restart). See apps/api/.env.example.',
+    )
+    process.exit(1)
+  }
   if (!cfg.RECEIPT_URL_SECRET) {
     if (cfg.NODE_ENV === 'production') {
       console.error('RECEIPT_URL_SECRET (32+ chars) is required in production. See apps/api/.env.example.')

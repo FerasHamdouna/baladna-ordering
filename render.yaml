@@ -1,0 +1,32 @@
+# Render Blueprint for the API (Fastify + Socket.IO). New > Blueprint > pick this repo.
+# Secrets marked `sync: false` are typed in the Render dashboard, never committed.
+services:
+  - type: web
+    name: baladna-api
+    runtime: node
+    plan: free
+    region: frankfurt
+    buildCommand: npm install --include=dev --no-audit --no-fund
+    # Free plan has no pre-deploy hook: apply pending migrations on every start (idempotent).
+    startCommand: npm run db:migrate -w @baladna/api && npm start -w @baladna/api
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_VERSION
+        value: '22'
+      - key: NODE_ENV
+        value: production
+      - key: TRUST_PROXY
+        value: 'true'
+      # Web on Vercel and API on Render are different sites.
+      - key: STAFF_COOKIE_SAMESITE
+        value: none
+      - key: DATABASE_URL # Neon direct (non-pooled) connection string, ?sslmode=require
+        sync: false
+      - key: CORS_ORIGIN # e.g. https://baladna.vercel.app
+        sync: false
+      - key: CLOUDINARY_URL # cloudinary://<api_key>:<api_secret>@<cloud_name>
+        sync: false
+      - key: RECEIPT_URL_SECRET
+        generateValue: true
+      - key: STAFF_SESSION_SECRET
+        generateValue: true
