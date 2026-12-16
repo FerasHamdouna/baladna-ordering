@@ -2,7 +2,6 @@
 
 > مرجع تصميم للموقع والمنيو الرقمي الجديد (mobile-first).
 > المصادر: صورتا المنيو المطبوع، حساب إنستغرام [@baladna.rest](https://www.instagram.com/baladna.rest)، والموقع القديم (motioncraft-ai.kulshy.online/sites/mtaam-omtbkh-bldna-p52).
-> صور مرجعية في [`brand-refs/`](brand-refs/).
 > تاريخ الجمع: 2026-11-20
 
 ---

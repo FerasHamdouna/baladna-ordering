@@ -53,4 +53,4 @@
   - `apps/api/src/realtime/socket.ts`: الـ realtime.
   - `apps/api/.env.example`: المتغيرات.
 - **المشترك:** `packages/shared/src/{ordering,staff,admin,menu}.ts`.
-- **التوثيق:** `docs/` (PRD، الهوية، `menu-data.json`، `future-features.md`، `inspiration.md`، `mockups/`).
+- **التوثيق:** `docs/` (PRD، الهوية، `menu-data.json`، `future-features.md`، `mockups/`).

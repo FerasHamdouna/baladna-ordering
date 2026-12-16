@@ -1,5 +1,11 @@
 # بلدنا Baladna
 
+Digital menu and ordering system for a restaurant: customer website and QR table ordering, cashier and kitchen screens with real-time updates, and an owner dashboard for the menu, photos and reports.
+
+**Stack:** Next.js, TypeScript, Tailwind CSS, Fastify, Socket.IO, Drizzle ORM, PostgreSQL, zod, npm workspaces.
+
+Built by **Feras Hamdouna**, Full Stack Developer. [Portfolio](https://ferashamdouna.vercel.app/en?utm_source=github&utm_medium=repo) · [GitHub](https://github.com/FerasHamdouna)
+
 Website, digital menu and ordering system for مطعم ومطبخ بلدنا (Gaza). Product spec: [docs/PRD.md](docs/PRD.md), brand: [docs/brand-identity.md](docs/brand-identity.md).
 
 ## Layout (npm workspaces)
@@ -7,10 +13,10 @@ Website, digital menu and ordering system for مطعم ومطبخ بلدنا (Ga
 ```
 apps/
   web/            Next.js 16 + Tailwind 4: customer site, menu, staff screens
-  api/            Node API: skeleton for now (Fastify + Socket.IO + Drizzle/Neon planned)
+  api/            Fastify + Socket.IO + Drizzle ORM on PostgreSQL
 packages/
   shared/         zod schemas + types used by both (menu shapes, order state machine)
-docs/             PRD, brand, menu data, mockups, inspiration
+docs/             PRD, brand, menu data, mockups
 ```
 
 ### apps/web/src
